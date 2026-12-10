@@ -1,10 +1,10 @@
 const $ = id => document.getElementById(id);
 const words = {
- es:['Carpeta de destino','Buscar en subcarpetas','Individual','Mosaico','Repetir lista','Miniaturas animadas','Buscar archivos','Elige una carpeta','Arrastra un vídeo aquí','No se pudo reproducir','Limpiar carpeta','Restablecer app','Incluir imágenes','¿Restablecer preferencias y limpiar la caché? Tus archivos se conservan.','Pantalla completa','Cancelar','Biblioteca','Nombre','Más recientes','Más antiguos','Mayor tamaño','Menor tamaño','Todo tamaño','Toda fecha','Todo tipo','Videos','Al azar','Volver arriba','Barajar grilla'],
- en:['Target folder','Include subfolders','Single','Mosaic','Loop playlist','Animated thumbnails','Search files','Choose a folder','Drag a video here','Could not play','Clear folder','Reset app','Include images','Reset preferences and clear the cache? Your files will be kept.','Fullscreen','Cancel','Library','Name','Newest','Oldest','Largest','Smallest','Any size','Any date','Any type','Videos','Shuffle','Back to top','Shuffle grid'],
- pt:['Pasta de destino','Incluir subpastas','Individual','Mosaico','Repetir lista','Miniaturas animadas','Buscar arquivos','Escolha uma pasta','Arraste um vídeo aqui','Não foi possível reproduzir','Limpar pasta','Redefinir app','Incluir imagens','Redefinir preferências e limpar o cache? Seus arquivos serão mantidos.','Tela cheia','Cancelar','Biblioteca','Nome','Mais recentes','Mais antigos','Maior tamanho','Menor tamanho','Qualquer tamanho','Qualquer data','Qualquer tipo','Vídeos','Aleatório','Voltar ao topo','Embaralhar grade']
+ es:['Carpeta de destino','Buscar en subcarpetas','Individual','Mosaico','Repetir lista','Miniaturas animadas','Buscar archivos','Elige una carpeta','Arrastra un vídeo aquí','No se pudo reproducir','Limpiar carpeta','Restablecer app','Incluir imágenes','¿Restablecer preferencias y limpiar la caché? Tus archivos se conservan.','Pantalla completa','Cancelar','Biblioteca','Nombre','Más recientes','Más antiguos','Mayor tamaño','Menor tamaño','Todo tamaño','Toda fecha','Todo tipo','Videos','Al azar','Volver arriba','Barajar grilla','← Volver'],
+ en:['Target folder','Include subfolders','Single','Mosaic','Loop playlist','Animated thumbnails','Search files','Choose a folder','Drag a video here','Could not play','Clear folder','Reset app','Include images','Reset preferences and clear the cache? Your files will be kept.','Fullscreen','Cancel','Library','Name','Newest','Oldest','Largest','Smallest','Any size','Any date','Any type','Videos','Shuffle','Back to top','Shuffle grid','← Back'],
+ pt:['Pasta de destino','Incluir subpastas','Individual','Mosaico','Repetir lista','Miniaturas animadas','Buscar arquivos','Escolha uma pasta','Arraste um vídeo aqui','Não foi possível reproduzir','Limpar pasta','Redefinir app','Incluir imagens','Redefinir preferências e limpar o cache? Seus arquivos serão mantidos.','Tela cheia','Cancelar','Biblioteca','Nome','Mais recentes','Mais antigos','Maior tamanho','Menor tamanho','Qualquer tamanho','Qualquer data','Qualquer tipo','Vídeos','Aleatório','Voltar ao topo','Embaralhar grade','← Voltar']
 };
-const keys=['folder','nested','single','mosaic','loop','preview','search','empty','drop','error','clear','reset','images','confirm','fullscreen','cancel','browse','name','new','old','large','small','size','date','type','videos','dice','top','shuffleGrid'];
+const keys=['folder','nested','single','mosaic','loop','preview','search','empty','drop','error','clear','reset','images','confirm','fullscreen','cancel','browse','name','new','old','large','small','size','date','type','videos','dice','top','shuffleGrid','back'];
 const t = key => words[$('language').value][keys.indexOf(key)];
 let entries=[], slots=[], index=0, mosaic=false, browsing=true, zoom=Number(localStorage.zoom)||120;
 
@@ -40,6 +40,30 @@ function advance(step, manual=true){
   }
   render();
 }
+let returnView=null;
+function openIndividual(entry,view){
+  const selected=entries.indexOf(entry);
+  if(selected<0)return;
+  returnView={view,scroll:$('list').scrollTop};
+  index=selected;
+  browsing=false;
+  mosaic=false;
+  render();
+}
+
+$('back').onclick=()=>{
+  if(!returnView)return;
+  const {view,scroll}=returnView;
+  returnView=null;
+  browsing=view==='library';
+  mosaic=view==='mosaic';
+  render();
+  if(browsing){
+    renderList();
+    $('list').scrollTop=scroll;
+  }
+};
+
 function render(){
   for(const video of $('stage').querySelectorAll('video')){video.removeAttribute('src');video.load();}
   $('stage').replaceChildren();
@@ -49,6 +73,7 @@ function render(){
   $('single').setAttribute('aria-pressed',!mosaic&&!browsing);
   $('mosaic').setAttribute('aria-pressed',mosaic&&!browsing);
   const inMosaic=mosaic&&!browsing;
+  $('back').hidden=!returnView||browsing||mosaic;
   $('mosaicDice').hidden=!inMosaic;
   $('dice').hidden=inMosaic;
   $('gridDice').hidden=inMosaic;
@@ -65,6 +90,19 @@ function render(){
     if(entry){
       const media=makeMedia(entry);
       if(!mosaic&&!entry.gif&&!entry.photo) media.addEventListener('ended',()=>advance(1,false));
+      if(mosaic){
+        media.controls=false;
+        tile.classList.add('open-individual');
+        tile.tabIndex=0;
+        tile.setAttribute('role','button');
+        tile.setAttribute('aria-label',entry.name);
+        tile.onclick=()=>openIndividual(entry,'mosaic');
+        tile.onkeydown=event=>{
+          if(event.key!=='Enter'&&event.key!==' ')return;
+          event.preventDefault();
+          openIndividual(entry,'mosaic');
+        };
+      }
       tile.append(media);
       const caption=document.createElement('div');caption.className='caption';caption.textContent=entry.name;tile.append(caption);
     }else tile.textContent=t('drop');
@@ -196,9 +234,8 @@ function renderList(){
     badge.textContent=entry.photo?'▧':entry.gif?'GIF':'▶';row.append(badge);
     row.ondragstart=event=>event.dataTransfer.setData('text/plain','entry:'+entry.id);
     row.onclick=()=>{
+      if(browsing){openIndividual(entry,'library');return;}
       index=i;
-      if(browsing)mosaic=false;
-      browsing=false;
       if(mosaic){
         const count=Number($('count').value);
         const empty=Array.from({length:count},(_,slot)=>slot).find(slot=>!slots[slot]);
@@ -291,7 +328,7 @@ function renderList(){
 }
 async function scan(){
   $('choose').disabled=true;$('nested').disabled=true;$('images').disabled=true;$('clear').disabled=true;$('reset').disabled=true;
-  try{entries=await window.library.scan($('nested').checked,$('images').checked);index=0;gridOrder.clear();if($('sort').value==='shuffle')$('sort').value='name';slots=entries.slice(0,Number($('count').value));$('status').textContent=entries.length;render();renderList();}
+  try{entries=await window.library.scan($('nested').checked,$('images').checked);index=0;returnView=null;gridOrder.clear();if($('sort').value==='shuffle')$('sort').value='name';slots=entries.slice(0,Number($('count').value));$('status').textContent=entries.length;render();renderList();}
   catch(error){$('status').textContent=error.message;}
   finally{$('choose').disabled=false;$('nested').disabled=false;$('images').disabled=false;$('clear').disabled=false;$('reset').disabled=false;}
 }
@@ -302,7 +339,7 @@ async function clearSelection(reset){
   try{
     if(reset) await window.library.reset();
     else await window.library.clear();
-    entries=[];slots=[];index=0;browsing=true;gridOrder.clear();mosaicSource='';
+    entries=[];slots=[];index=0;browsing=true;returnView=null;gridOrder.clear();mosaicSource='';
     $('path').textContent='';$('status').textContent='';$('search').value='';
     for(const id of ['size','date','type'])$(id).value='';
     $('sort').value='name';
@@ -327,9 +364,9 @@ $('reset').onclick=()=>{
 $('resetDialog').onclose=()=>{
   if($('resetDialog').returnValue==='reset') clearSelection(true);
 };
-$('browse').onclick=()=>{browsing=true;render();renderList();};
+$('browse').onclick=()=>{returnView=null;browsing=true;render();renderList();};
 $('single').onclick=()=>{browsing=false;mosaic=false;render();};
-$('mosaic').onclick=()=>{syncMosaic();browsing=false;mosaic=true;render();};
+$('mosaic').onclick=()=>{returnView=null;syncMosaic();browsing=false;mosaic=true;render();};
 $('count').onchange=()=>{for(let i=0;i<Number($('count').value);i++) if(!slots[i])slots[i]=filteredEntries()[i]?.entry;render();};
 $('previous').onclick=()=>advance(-1);
 $('next').onclick=()=>advance(1);
