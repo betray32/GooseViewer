@@ -84,3 +84,6 @@ dialog{background:#1c1325;border-color:#694878}
 #master{width:clamp(50px,8vw,110px)}
 .reveal-menu{position:absolute;z-index:4;white-space:nowrap;background:#241531}
 .reveal-menu[hidden]{display:none}
+
+#previous,#next{min-width:2.4rem;padding:.1rem .65rem;font-size:1.7rem;font-weight:700;line-height:1.1}
+#status{color:#b9a6c9;font-variant-numeric:tabular-nums;margin-left:.4rem;padding-left:.8rem;border-left:1px solid #523563}
