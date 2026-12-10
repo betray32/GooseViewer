@@ -405,7 +405,7 @@ function renderList(){
     };
     const media=makeMedia(entry,true);
     if(media.tagName==='VIDEO'){
-      media.preload='auto';
+      media.preload='metadata';
       media.addEventListener('loadedmetadata',()=>{
         if(media.paused&&media.duration>0.15)media.currentTime=0.1;
       },{once:true});

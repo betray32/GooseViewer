@@ -24,16 +24,25 @@ const images = /^(jpg|jpeg|png|webp|avif|bmp|ico)$/i;
 app.commandLine.appendSwitch('disable-http-cache');
 
 async function scan(folder, nested, includeImages, output) {
-  for (const entry of await readdir(folder,{withFileTypes:true})) {
-    const path = join(folder,entry.name);
-    if (entry.isDirectory() && nested) await scan(path,nested,includeImages,output);
-    const extension = extname(path).slice(1);
-    const photo = images.test(extension);
-    if (!entry.isFile() || !(formats.test(extension) || (includeImages && photo))) continue;
-    const id = randomUUID();
-    const info = await stat(path).catch(() => null);
-    if (!info) continue;
-    output.push({id,path,name:basename(path),photo,bytes:info.size,modified:info.mtimeMs,gif:/\.gif$/i.test(path)});
+  const files = [];
+  const pending = [folder];
+  while (pending.length) {
+    const current = pending.pop();
+    const items = await readdir(current,{withFileTypes:true}).catch(() => []);
+    for (const entry of items) {
+      const path = join(current,entry.name);
+      if (entry.isDirectory()) { if (nested) pending.push(path); continue; }
+      if (!entry.isFile()) continue;
+      const extension = extname(path).slice(1);
+      const photo = images.test(extension);
+      if (formats.test(extension) || (includeImages && photo)) files.push({path,photo});
+    }
+  }
+  for (let i = 0; i < files.length; i += 64) {
+    await Promise.all(files.slice(i,i+64).map(async ({path,photo}) => {
+      const info = await stat(path).catch(() => null);
+      if (info) output.push({id:randomUUID(),path,name:basename(path),photo,bytes:info.size,modified:info.mtimeMs,gif:/\.gif$/i.test(path)});
+    }));
   }
 }
 const ffmpeg = process.env.GOOSE_FFMPEG || (app.isPackaged && process.platform === 'win32' ? join(process.resourcesPath,'ffmpeg.exe') : 'ffmpeg');
@@ -86,14 +95,15 @@ else app.whenReady().then(() => {
     const entry=ownedEntry(event,id);
     if(!entry)return null;
     if(entry.duration!==undefined)return entry.duration;
-    return new Promise(resolve=>{
+    return entry.durationPending??=new Promise(resolve=>{
       const child=spawn(ffmpeg,['-nostdin','-hide_banner','-i',entry.path],{windowsHide:true,stdio:['ignore','ignore','pipe']});
       let output='';
       child.stderr.on('data',chunk=>{if(output.length<65536)output+=chunk.toString();});
-      child.once('error',()=>resolve(null));
+      child.once('error',()=>{delete entry.durationPending;resolve(null);});
       child.once('close',()=>{
         const match=/Duration: (\d+):(\d+):(\d+(?:\.\d+)?)/.exec(output);
         entry.duration=match?Number(match[1])*3600+Number(match[2])*60+Number(match[3]):null;
+        delete entry.durationPending;
         resolve(entry.duration);
       });
     });
