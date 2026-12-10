@@ -125,21 +125,52 @@ body{background:radial-gradient(ellipse at 70% 0,var(--bg-glow) 0,transparent 48
 #dockHandle[hidden]{display:none}
 #dockToggle{position:absolute;top:-4px;width:3.2rem;height:1.2rem;padding:0;display:grid;place-items:center;border-radius:0 0 11px 11px;background:var(--panel);border-color:var(--line-card);color:var(--accent-soft);box-shadow:0 5px 12px #0005}
 #dockToggle svg{display:block}
-.dock-collapsed .control-dock{display:none}
-.dock-collapsed #dockHandle{height:1.25rem}
-.dock-collapsed #dockToggle{top:0}
+.dock-collapsed .control-dock header{display:none}
+.dock-collapsed .control-dock nav{border-top:0}
 #skins{display:inline-grid;place-items:center;width:2.4rem;height:2rem;padding:0;color:var(--accent-soft)}
 #skins svg{display:block}
 button[data-icon]{display:inline-grid;place-items:center;line-height:0}
 button[data-icon] svg,.player-controls button svg,#path .path-icon svg{display:block}
 #minus,#plus{width:2rem;height:1.8rem;padding:0}
-#dice,#mosaicDice,#gridDice{width:2.3rem;height:2rem;padding:0;color:var(--accent-soft)}
-#gridDice{width:2.3rem;height:2.1rem}
 #fullscreen{width:2.4rem;height:2rem;padding:0}
 .player-controls button{min-width:1.9rem;min-height:1.7rem;padding:2px 6px;display:inline-grid;place-items:center}
 .player-controls button[aria-pressed=true]{color:var(--on-accent)}
 #top{display:grid;place-items:center;color:var(--on-accent)}
 #path .path-icon{display:grid;place-items:center;color:var(--accent-soft)}
-#dockTools{position:absolute;right:16px;top:0;display:none}
-.dock-collapsed #dockTools{display:flex;align-items:center;top:2px}
-.dock-collapsed #dockHandle{height:2.5rem}
+#settings{display:inline-grid;place-items:center;width:2.4rem;height:2rem;padding:0;color:var(--accent-soft)}
+#navTools{display:none;margin-left:auto;align-items:center;gap:6px}
+.dock-collapsed #navTools{display:inline-flex}
+#settingsDialog{width:min(94vw,46rem);max-height:min(90vh,42rem);overflow:auto;padding:1rem 1.15rem;box-shadow:0 20px 60px #0009}
+.settings-head{display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.settings-head h2{margin:0;font-size:1.25rem}
+#settingsClose{width:2.1rem;height:2.1rem;padding:0}
+#settingsDialog h3{margin:1rem 0 .15rem;font-size:1rem;color:var(--tint)}
+#settingsDialog .hint{margin:0 0 .8rem;color:var(--text-muted);font-size:.85rem}
+#layoutGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.7rem}
+#layoutGrid button{display:flex;flex-direction:column;align-items:stretch;gap:.45rem;text-align:left;padding:.55rem;white-space:normal;min-width:0;font-weight:400;background:var(--field);border-color:var(--line-2);color:var(--text);box-shadow:none}
+#layoutGrid button strong{font-size:.95rem;display:flex;align-items:center;justify-content:space-between;gap:.4rem}
+#layoutGrid button small{color:var(--text-muted);font-size:.78rem;line-height:1.3}
+#layoutGrid button[aria-checked=true]{background:linear-gradient(115deg,color-mix(in srgb,var(--accent) 22%,transparent),color-mix(in srgb,var(--accent-2) 22%,transparent));border-color:var(--accent-line);box-shadow:0 0 0 1px var(--accent-line),0 4px 16px color-mix(in srgb,var(--glow) 22%,transparent)}
+#layoutGrid .tick{color:var(--accent-soft);font-weight:900}
+.lp{display:block;width:100%;height:auto;border-radius:8px}
+.lp .frame{fill:var(--bg);stroke:var(--line-card)}
+.lp .bar{fill:var(--panel-3);stroke:var(--line-2)}
+.lp .tile{fill:color-mix(in srgb,var(--accent) 38%,transparent);stroke:var(--accent-line)}
+.lp .lib{fill:var(--panel-3);stroke:var(--line-2)}
+.lp .card{fill:color-mix(in srgb,var(--accent-2) 30%,transparent);stroke:var(--line-card)}
+@media(orientation:landscape){
+ html[data-layout="landscape"] main{grid-template-columns:minmax(0,1fr) minmax(190px,27%)}
+ html[data-layout="compact"] main{grid-template-columns:minmax(0,1fr) minmax(140px,15%)}
+}
+html[data-layout="cinema"] main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) clamp(120px,28%,270px)}
+html[data-layout="cinema"] aside{border-left:0;border-top:1px solid var(--line-soft)}
+#stage{grid-template-columns:repeat(var(--columns,1),minmax(0,1fr))}
+html[data-layout="cinema"] main{grid-template-rows:minmax(0,1fr) clamp(140px,32%,290px)}
+html[data-layout="cinema"] body:not(.browsing) .library-heading{display:none}
+@media(orientation:portrait){
+ main{grid-template-rows:minmax(0,1fr) minmax(150px,32%)}
+ body:not(.browsing) .library-heading{display:none}
+}
+body:not(.browsing) aside{padding-top:.4rem}
+.control-dock{max-height:46vh;overflow-y:auto;overflow-x:hidden}
+#skinMenu{position:fixed;top:0;left:0;right:auto;width:max-content;max-height:calc(100vh - 16px);overflow:auto}
