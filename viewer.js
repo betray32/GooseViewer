@@ -1,10 +1,10 @@
 const $ = id => document.getElementById(id);
 const words = {
- es:['Carpeta de destino','Buscar en subcarpetas','Individual','Mosaico','Repetir lista','Miniaturas animadas','Buscar archivos','Elige una carpeta','Arrastra un vídeo aquí','No se pudo reproducir','Limpiar carpeta','Restablecer app','Incluir imágenes','¿Restablecer preferencias y limpiar la caché? Tus archivos se conservan.'],
- en:['Target folder','Include subfolders','Single','Mosaic','Loop playlist','Animated thumbnails','Search files','Choose a folder','Drag a video here','Could not play','Clear folder','Reset app','Include images','Reset preferences and clear the cache? Your files will be kept.'],
- pt:['Pasta de destino','Incluir subpastas','Individual','Mosaico','Repetir lista','Miniaturas animadas','Buscar arquivos','Escolha uma pasta','Arraste um vídeo aqui','Não foi possível reproduzir','Limpar pasta','Redefinir app','Incluir imagens','Redefinir preferências e limpar o cache? Seus arquivos serão mantidos.']
+ es:['Carpeta de destino','Buscar en subcarpetas','Individual','Mosaico','Repetir lista','Miniaturas animadas','Buscar archivos','Elige una carpeta','Arrastra un vídeo aquí','No se pudo reproducir','Limpiar carpeta','Restablecer app','Incluir imágenes','¿Restablecer preferencias y limpiar la caché? Tus archivos se conservan.','Pantalla completa','Cancelar'],
+ en:['Target folder','Include subfolders','Single','Mosaic','Loop playlist','Animated thumbnails','Search files','Choose a folder','Drag a video here','Could not play','Clear folder','Reset app','Include images','Reset preferences and clear the cache? Your files will be kept.','Fullscreen','Cancel'],
+ pt:['Pasta de destino','Incluir subpastas','Individual','Mosaico','Repetir lista','Miniaturas animadas','Buscar arquivos','Escolha uma pasta','Arraste um vídeo aqui','Não foi possível reproduzir','Limpar pasta','Redefinir app','Incluir imagens','Redefinir preferências e limpar o cache? Seus arquivos serão mantidos.','Tela cheia','Cancelar']
 };
-const keys=['folder','nested','single','mosaic','loop','preview','search','empty','drop','error','clear','reset','images','confirm'];
+const keys=['folder','nested','single','mosaic','loop','preview','search','empty','drop','error','clear','reset','images','confirm','fullscreen','cancel'];
 const t = key => words[$('language').value][keys.indexOf(key)];
 let entries=[], slots=[], index=0, mosaic=false, zoom=Number(localStorage.zoom)||120;
 let observer;
@@ -119,15 +119,24 @@ async function clearSelection(reset){
     $('clear').disabled=true;
     if(reset){
       localStorage.clear();
-      location.reload();
-      return;
+      $('language').value='es';
+      $('nested').checked=true;$('images').checked=false;
+      $('preview').checked=true;$('loop').checked=true;$('count').value='4';
+      mosaic=false;
+      setZoom(120);language();
     }
     render();renderList();
   }catch(error){$('status').textContent=error.message;}
   finally{$('choose').disabled=false;}
 }
 $('clear').onclick=()=>clearSelection(false);
-$('reset').onclick=()=>{if(window.confirm(t('confirm')))clearSelection(true);};
+$('reset').onclick=()=>{
+  $('resetDialog').returnValue='';
+  $('resetDialog').showModal();
+};
+$('resetDialog').onclose=()=>{
+  if($('resetDialog').returnValue==='reset') clearSelection(true);
+};
 $('single').onclick=()=>{mosaic=false;render();};
 $('mosaic').onclick=()=>{mosaic=true;render();};
 $('count').onchange=()=>{for(let i=0;i<Number($('count').value);i++) if(!slots[i])slots[i]=entries[index+i];render();};
@@ -140,3 +149,20 @@ function language(){localStorage.language=$('language').value;document.documentE
 $('language').value=words[localStorage.language]?localStorage.language:'es';
 $('language').onchange=language;setZoom(zoom);language();
 
+
+async function toggleFullscreen(){
+  try{
+    if(document.fullscreenElement) await document.exitFullscreen();
+    else await document.documentElement.requestFullscreen();
+  }catch(error){$('status').textContent=error.message;}
+}
+$('fullscreen').onclick=toggleFullscreen;
+document.addEventListener('fullscreenchange',()=>{
+  $('fullscreen').setAttribute('aria-pressed',Boolean(document.fullscreenElement));
+});
+document.addEventListener('keydown',event=>{
+  if(event.key==='F11'&&!event.repeat){
+    event.preventDefault();
+    toggleFullscreen();
+  }
+});

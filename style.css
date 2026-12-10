@@ -14,3 +14,5 @@ aside,#list{min-width:0}
 aside input{width:100%}
 @media(max-width:760px){#stage[data-count]{--columns:2}#stage[data-count="1"]{--columns:1}.entry video,.entry img{width:40px;height:28px}header,nav{gap:.3rem;padding:.32rem}.caption{padding:.12rem .25rem}}
 @media(max-width:850px),(max-height:650px){header,nav{font-size:14px;gap:5px;padding:5px 8px}header strong{font-size:17px}header button,nav button,header select,nav select{padding:3px 6px}#path{min-width:0}#stage{padding:5px;gap:5px}.caption{font-size:12px;padding:2px 4px}} main{grid-template-rows:minmax(0,1fr)}
+@media(orientation:portrait){ main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(85px,23%)} aside{border-left:0;border-top:1px solid #303c43} #stage[data-count]{--columns:2} #stage[data-count="1"]{--columns:1} }
+dialog{max-width:min(90vw,34rem);background:#202a31;color:#edf4f3;border:1px solid #43525c;border-radius:.6rem}dialog::backdrop{background:#0009}
