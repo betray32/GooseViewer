@@ -208,3 +208,10 @@ body:not(.browsing) aside{padding-top:.4rem}
 }
 @media(max-height:620px) and (orientation:landscape){main{grid-template-rows:minmax(0,1fr)}html[data-layout="cinema"] main{grid-template-rows:minmax(0,1fr) clamp(64px,20%,150px)}}
 #list .entry{contain:layout paint style}
+#reset{display:inline-grid;place-items:center;width:2.4rem;height:2rem;padding:0;color:var(--accent-soft)}
+#resetDialog{width:min(92vw,26rem);padding:1.1rem 1.2rem;box-shadow:0 20px 60px #0009}
+#resetDialog h2{margin:0 0 .4rem;font-size:1.15rem}
+#resetDialog p{margin:0 0 1.1rem;color:var(--text-muted);line-height:1.45}
+.dialog-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.6rem}
+button.danger{background:linear-gradient(115deg,#d92d4b,#ff5a36);border-color:#ff7a66;color:#fff;font-weight:700}
+button.danger:hover:not(:disabled){background:linear-gradient(115deg,#e8405e,#ff714f);border-color:#ffa090;box-shadow:0 0 15px #ff5a3655}
