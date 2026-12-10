@@ -7,11 +7,22 @@ const { spawn } = require('node:child_process');
 const { Readable } = require('node:stream');
 protocol.registerSchemesAsPrivileged([{scheme:'goose', privileges:{standard:true, secure:true, stream:true}}]);
 const media = new Map();
+const libraries = new Map();
+
+function clearLibraryMedia(library) {
+  for (const id of library.mediaIds) media.delete(id);
+  library.mediaIds.clear();
+}
+
+function resetLibrary(library) {
+  library.generation++;
+  library.target = undefined;
+  clearLibraryMedia(library);
+}
 const formats = /^(mp4|m4v|webm|mov|mkv|avi|mpeg|mpg|wmv|flv|ts|m2ts|ogv|3gp|vob|asf|rmvb|gif)$/i;
 const images = /^(jpg|jpeg|png|webp|avif|bmp|ico)$/i;
 app.commandLine.appendSwitch('disable-http-cache');
-let target;
-let generation = 0;
+
 async function scan(folder, nested, includeImages, output) {
   for (const entry of await readdir(folder,{withFileTypes:true})) {
     const path = join(folder,entry.name);
@@ -25,7 +36,8 @@ async function scan(folder, nested, includeImages, output) {
     output.push({id,path,name:basename(path),photo,bytes:info.size,modified:info.mtimeMs,gif:/\.gif$/i.test(path)});
   }
 }
-app.whenReady().then(() => {
+if (!app.requestSingleInstanceLock()) app.quit();
+else app.whenReady().then(() => {
   protocol.handle('goose', request => {
     const url = new URL(request.url);
     const entry = media.get(url.hostname);
@@ -39,40 +51,56 @@ app.whenReady().then(() => {
     request.signal.addEventListener('abort',() => child.kill(),{once:true});
     return new Response(Readable.toWeb(child.stdout),{headers:{'Content-Type':'video/mp4'}});
   });
-  ipcMain.handle('choose',async () => {
-    const result = await dialog.showOpenDialog({properties:['openDirectory']});
-    if (!result.canceled) target = result.filePaths[0];
-    return result.canceled ? null : target;
+  ipcMain.handle('choose',async event => {
+    const library = libraries.get(event.sender.id);
+    const win = BrowserWindow.fromWebContents(event.sender);
+    if (!library || !win) return null;
+    const result = await dialog.showOpenDialog(win,{properties:['openDirectory']});
+    if (result.canceled || win.isDestroyed()) return null;
+    library.generation++;
+    library.target = result.filePaths[0];
+    return library.target;
   });
-  ipcMain.handle('clear-folder', () => {
-    generation++;
-    target = undefined;
-    media.clear();
+  ipcMain.handle('clear-folder', event => {
+    const library = libraries.get(event.sender.id);
+    if (library) resetLibrary(library);
   });
   ipcMain.handle('reset', async event => {
-    generation++;
-    target = undefined;
-    media.clear();
+    const library = libraries.get(event.sender.id);
+    if (library) resetLibrary(library);
     await event.sender.session.clearCache();
   });
-  ipcMain.handle('scan',async (_,nested,includeImages) => {
-    const scanGeneration = ++generation;
-    if (!target) return [];
+  ipcMain.handle('scan',async (event,nested,includeImages) => {
+    const senderId = event.sender.id;
+    const library = libraries.get(senderId);
+    if (!library?.target) return [];
+    const scanGeneration = ++library.generation;
     const entries = [];
-    await scan(target,nested,includeImages,entries);
-    if (scanGeneration !== generation) return [];
-    media.clear();
-    for (const entry of entries) media.set(entry.id,entry);
+    await scan(library.target,nested,includeImages,entries);
+    if (!libraries.has(senderId) || scanGeneration !== library.generation) return [];
+    clearLibraryMedia(library);
+    for (const entry of entries) {
+      media.set(entry.id,entry);
+      library.mediaIds.add(entry.id);
+    }
     return entries.sort((a,b)=>a.path.localeCompare(b.path,undefined,{numeric:true})).map(({id,name,gif,photo,bytes,modified})=>({id,name,gif,photo,bytes,modified}));
   });
   const open = () => {
     const win = new BrowserWindow({width:1440,height:950,minWidth:560,minHeight:420,backgroundColor:'#111519',icon:join(__dirname,'build','icon.png'),
       webPreferences:{preload:join(__dirname,'preload.cjs'),sandbox:true,contextIsolation:true}});
+    const id = win.webContents.id;
+    const library = {target:undefined,generation:0,mediaIds:new Set()};
+    libraries.set(id,library);
+    win.on('closed',()=>{
+      clearLibraryMedia(library);
+      libraries.delete(id);
+    });
     win.webContents.setWindowOpenHandler(()=>({action:'deny'}));
     win.webContents.on('will-navigate',event=>event.preventDefault());
     win.loadFile('index.html');
   };
   open();
+  app.on('second-instance',open);
   app.on('activate',()=>{if (!BrowserWindow.getAllWindows().length) open();});
 });
 app.on('window-all-closed',()=>{if(process.platform!=='darwin') app.quit();});
