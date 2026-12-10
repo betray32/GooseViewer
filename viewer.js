@@ -196,7 +196,9 @@ function renderList(){
     badge.textContent=entry.photo?'▧':entry.gif?'GIF':'▶';row.append(badge);
     row.ondragstart=event=>event.dataTransfer.setData('text/plain','entry:'+entry.id);
     row.onclick=()=>{
-      index=i;browsing=false;
+      index=i;
+      if(browsing)mosaic=false;
+      browsing=false;
       if(mosaic){
         const count=Number($('count').value);
         const empty=Array.from({length:count},(_,slot)=>slot).find(slot=>!slots[slot]);
@@ -355,3 +357,4 @@ document.addEventListener('keydown',event=>{
     toggleFullscreen();
   }
 });
+
