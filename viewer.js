@@ -1,10 +1,10 @@
 const $ = id => document.getElementById(id);
 const words = {
- es:['Carpeta de destino','Buscar en subcarpetas','Individual','Mosaico','Repetir lista','Miniaturas animadas','Buscar archivos','Elige una carpeta','Arrastra un vídeo aquí','No se pudo reproducir','Limpiar carpeta','Restablecer app','Incluir imágenes','¿Restablecer preferencias y limpiar la caché? Tus archivos se conservan.','Pantalla completa','Cancelar','Biblioteca','Nombre','Más recientes','Más antiguos','Mayor tamaño','Menor tamaño','Todo tamaño','Toda fecha','Todo tipo','Videos','Al azar','Volver arriba'],
- en:['Target folder','Include subfolders','Single','Mosaic','Loop playlist','Animated thumbnails','Search files','Choose a folder','Drag a video here','Could not play','Clear folder','Reset app','Include images','Reset preferences and clear the cache? Your files will be kept.','Fullscreen','Cancel','Library','Name','Newest','Oldest','Largest','Smallest','Any size','Any date','Any type','Videos','Shuffle','Back to top'],
- pt:['Pasta de destino','Incluir subpastas','Individual','Mosaico','Repetir lista','Miniaturas animadas','Buscar arquivos','Escolha uma pasta','Arraste um vídeo aqui','Não foi possível reproduzir','Limpar pasta','Redefinir app','Incluir imagens','Redefinir preferências e limpar o cache? Seus arquivos serão mantidos.','Tela cheia','Cancelar','Biblioteca','Nome','Mais recentes','Mais antigos','Maior tamanho','Menor tamanho','Qualquer tamanho','Qualquer data','Qualquer tipo','Vídeos','Aleatório','Voltar ao topo']
+ es:['Carpeta de destino','Buscar en subcarpetas','Individual','Mosaico','Repetir lista','Miniaturas animadas','Buscar archivos','Elige una carpeta','Arrastra un vídeo aquí','No se pudo reproducir','Limpiar carpeta','Restablecer app','Incluir imágenes','¿Restablecer preferencias y limpiar la caché? Tus archivos se conservan.','Pantalla completa','Cancelar','Biblioteca','Nombre','Más recientes','Más antiguos','Mayor tamaño','Menor tamaño','Todo tamaño','Toda fecha','Todo tipo','Videos','Al azar','Volver arriba','Barajar grilla'],
+ en:['Target folder','Include subfolders','Single','Mosaic','Loop playlist','Animated thumbnails','Search files','Choose a folder','Drag a video here','Could not play','Clear folder','Reset app','Include images','Reset preferences and clear the cache? Your files will be kept.','Fullscreen','Cancel','Library','Name','Newest','Oldest','Largest','Smallest','Any size','Any date','Any type','Videos','Shuffle','Back to top','Shuffle grid'],
+ pt:['Pasta de destino','Incluir subpastas','Individual','Mosaico','Repetir lista','Miniaturas animadas','Buscar arquivos','Escolha uma pasta','Arraste um vídeo aqui','Não foi possível reproduzir','Limpar pasta','Redefinir app','Incluir imagens','Redefinir preferências e limpar o cache? Seus arquivos serão mantidos.','Tela cheia','Cancelar','Biblioteca','Nome','Mais recentes','Mais antigos','Maior tamanho','Menor tamanho','Qualquer tamanho','Qualquer data','Qualquer tipo','Vídeos','Aleatório','Voltar ao topo','Embaralhar grade']
 };
-const keys=['folder','nested','single','mosaic','loop','preview','search','empty','drop','error','clear','reset','images','confirm','fullscreen','cancel','browse','name','new','old','large','small','size','date','type','videos','dice','top'];
+const keys=['folder','nested','single','mosaic','loop','preview','search','empty','drop','error','clear','reset','images','confirm','fullscreen','cancel','browse','name','new','old','large','small','size','date','type','videos','dice','top','shuffleGrid'];
 const t = key => words[$('language').value][keys.indexOf(key)];
 let entries=[], slots=[], index=0, mosaic=false, browsing=true, zoom=Number(localStorage.zoom)||120;
 
@@ -85,6 +85,12 @@ function filteredEntries(){
       &&(!size||sizeGroup===size)&&(!type||kind===type);
   });
   const order=$('sort').value;
+  if(order==='shuffle'){
+    const videos=matches.filter(({entry})=>gridOrder.has(entry.id));
+    videos.sort((a,b)=>gridOrder.get(a.entry.id)-gridOrder.get(b.entry.id));
+    let cursor=0;
+    return matches.map(match=>gridOrder.has(match.entry.id)?videos[cursor++]:match);
+  }
   if(order!=='name')matches.sort(({entry:a},{entry:b})=>{
     if(order==='new')return b.modified-a.modified;
     if(order==='old')return a.modified-b.modified;
@@ -94,24 +100,34 @@ function filteredEntries(){
   return matches;
 }
 
+let gridOrder=new Map();
+function shuffle(items){
+  for(let i=items.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [items[i],items[j]]=[items[j],items[i]];
+  }
+  return items;
+}
 $('dice').onclick=()=>{
   const pool=filteredEntries().filter(({entry})=>!entry.gif&&!entry.photo);
   if(!pool.length)return;
-  const limit=mosaic?Math.min(pool.length,Number($('count').value)):1;
-  if(!mosaic&&pool.length>1){
-    const current=pool.findIndex(match=>match.i===index);
-    if(current>=0)pool.splice(current,1);
-  }
-  for(let i=0;i<limit;i++){
-    const j=i+Math.floor(Math.random()*(pool.length-i));
-    [pool[i],pool[j]]=[pool[j],pool[i]];
-  }
-  index=pool[0].i;
-  if(mosaic)slots=pool.slice(0,limit).map(match=>match.entry);
-  browsing=false;render();
+  const alternatives=pool.filter(match=>match.i!==index);
+  const choices=alternatives.length?alternatives:pool;
+  index=choices[Math.floor(Math.random()*choices.length)].i;
+  mosaic=false;browsing=false;render();
+};
+$('gridDice').onclick=()=>{
+  const ids=shuffle(entries.filter(entry=>!entry.gif&&!entry.photo).map(entry=>entry.id));
+  gridOrder=new Map(ids.map((id,i)=>[id,i]));
+  $('sort').value='shuffle';
+  renderList();
 };
 $('top').onclick=()=>$('list').scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
-for(const id of ['sort','size','date','type'])$(id).onchange=()=>renderList();
+for(const id of ['size','date','type'])$(id).onchange=()=>renderList();
+$('sort').onchange=()=>{
+  if($('sort').value==='shuffle'&&!gridOrder.size){$('gridDice').click();return;}
+  renderList();
+};
 
 let releaseList = () => {};
 function renderList(){
@@ -120,7 +136,9 @@ function renderList(){
   const matching=filteredEntries();
   $('total').textContent=matching.length;
   $('top').hidden=true;
-  $('dice').disabled=!matching.some(({entry})=>!entry.gif&&!entry.photo);
+  const videoCount=matching.filter(({entry})=>!entry.gif&&!entry.photo).length;
+  $('dice').disabled=videoCount===0;
+  $('gridDice').disabled=videoCount<2;
   const spacer=document.createElement('div');
   spacer.className='library-spacer';
   list.replaceChildren(spacer);
@@ -221,7 +239,7 @@ function renderList(){
 }
 async function scan(){
   $('choose').disabled=true;$('nested').disabled=true;$('images').disabled=true;$('clear').disabled=true;$('reset').disabled=true;
-  try{entries=await window.library.scan($('nested').checked,$('images').checked);index=0;slots=entries.slice(0,Number($('count').value));$('status').textContent=entries.length;render();renderList();}
+  try{entries=await window.library.scan($('nested').checked,$('images').checked);index=0;gridOrder.clear();if($('sort').value==='shuffle')$('sort').value='name';slots=entries.slice(0,Number($('count').value));$('status').textContent=entries.length;render();renderList();}
   catch(error){$('status').textContent=error.message;}
   finally{$('choose').disabled=false;$('nested').disabled=false;$('images').disabled=false;$('clear').disabled=false;$('reset').disabled=false;}
 }
@@ -232,7 +250,7 @@ async function clearSelection(reset){
   try{
     if(reset) await window.library.reset();
     else await window.library.clear();
-    entries=[];slots=[];index=0;browsing=true;
+    entries=[];slots=[];index=0;browsing=true;gridOrder.clear();
     $('path').textContent='';$('status').textContent='';$('search').value='';
     for(const id of ['size','date','type'])$(id).value='';
     $('sort').value='name';
@@ -266,7 +284,7 @@ $('next').onclick=()=>advance(1);
 $('preview').onchange=renderList;$('search').oninput=renderList;
 function setZoom(value){zoom=Math.max(80,Math.min(180,value));localStorage.zoom=zoom;document.documentElement.style.fontSize=zoom+'%';$('zoom').textContent=zoom+'%';}
 $('minus').onclick=()=>setZoom(zoom-10);$('plus').onclick=()=>setZoom(zoom+10);$('zoom').onclick=()=>setZoom(120);
-function language(){localStorage.language=$('language').value;document.documentElement.lang=$('language').value;for(const id of ['dice','top']){$(id).title=t(id);$(id).setAttribute('aria-label',t(id));}for(const node of document.querySelectorAll('[data-t]'))node.textContent=t(node.dataset.t);$('search').placeholder=t('search');render();}
+function language(){localStorage.language=$('language').value;document.documentElement.lang=$('language').value;for(const id of ['dice','top']){$(id).title=t(id);$(id).setAttribute('aria-label',t(id));}$('gridDice').title=t('shuffleGrid');$('gridDice').setAttribute('aria-label',t('shuffleGrid'));for(const node of document.querySelectorAll('[data-t]'))node.textContent=t(node.dataset.t);$('search').placeholder=t('search');render();}
 $('language').value=words[localStorage.language]?localStorage.language:'es';
 $('language').onchange=language;setZoom(zoom);language();renderList();
 
