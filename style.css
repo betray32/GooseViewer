@@ -51,3 +51,4 @@ dialog{background:#1c1325;border-color:#694878}
 @media(max-width:850px),(max-height:650px){header,nav{margin:4px 6px 0}main{padding:5px 6px 6px}.brand img{width:22px;height:22px}}
 @media(prefers-reduced-motion:reduce){button{transition:none}}
 .library-empty{grid-column:1/-1;color:#c3afce;margin:.7rem .25rem} #path:empty{display:none}
+.brand img{image-rendering:auto}
