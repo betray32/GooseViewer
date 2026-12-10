@@ -68,3 +68,4 @@ dialog{background:#1c1325;border-color:#694878}
 #path{flex:1 1 90px;max-width:240px}
 #gridDice{font-size:.83em;padding:4px 9px;border-color:#9963c0;background:linear-gradient(135deg,#4a235c,#241532)}
 @media(max-width:850px),(max-height:650px){.control-dock{margin:5px 6px 1px}.control-dock header,.control-dock nav{padding:4px 6px;gap:4px}.control-dock .brand img{width:28px;height:28px}.folder-controls{flex-basis:320px}.window-controls{margin-left:0}}
+#dice[hidden],#gridDice[hidden],#mosaicDice[hidden]{display:none}

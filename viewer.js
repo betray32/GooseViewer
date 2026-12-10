@@ -48,7 +48,10 @@ function render(){
   $('total').textContent=entries.length;
   $('single').setAttribute('aria-pressed',!mosaic&&!browsing);
   $('mosaic').setAttribute('aria-pressed',mosaic&&!browsing);
-  $('mosaicDice').hidden=browsing||!mosaic;
+  const inMosaic=mosaic&&!browsing;
+  $('mosaicDice').hidden=!inMosaic;
+  $('dice').hidden=inMosaic;
+  $('gridDice').hidden=inMosaic;
   $('mosaicDice').disabled=!entries.some(entry=>!entry.gif&&!entry.photo);
   $('count').disabled=!mosaic;
   const count=mosaic?Number($('count').value):1;
@@ -172,8 +175,10 @@ function renderList(){
   list.scrollTop=0;
   const mounted=new Map();
   let frame=0;
+  let hovered=null;
 
   function unmount(row){
+    if(hovered===row)hovered=null;
     const media=row.querySelector('video,img');
     if(media){
       media.removeAttribute('src');
@@ -207,6 +212,23 @@ function renderList(){
       },{once:true});
     }
     row.prepend(media);
+    row.addEventListener('pointerenter',event=>{
+      if(!browsing||event.pointerType==='touch')return;
+      hovered=row;
+      if(media.tagName==='VIDEO'){
+        if(media.readyState>=1)media.currentTime=0;
+        else media.load();
+      }else if(entry.gif){
+        media.removeAttribute('src');
+        media.src=source(entry);
+      }
+      schedule();
+    });
+    row.addEventListener('pointerleave',()=>{
+      if(hovered!==row)return;
+      hovered=null;
+      schedule();
+    });
     return row;
   }
 
@@ -229,7 +251,7 @@ function renderList(){
     for(const [i,row] of mounted){
       if(i<start||i>=end){unmount(row);mounted.delete(i);}
     }
-    let playing=0;
+    let playing=hovered&&browsing&&hovered.querySelector('video')?1:0;
     for(let i=start;i<end;i++){
       let row=mounted.get(i);
       if(!row){
@@ -239,8 +261,9 @@ function renderList(){
       Object.assign(row.style,{left:(i%columns)*(cardWidth+gap)+'px',top:Math.floor(i/columns)*pitch+'px',width:cardWidth+'px',height:height+'px'});
       const video=row.querySelector('video');
       if(!video) continue;
-      const animate=$('preview').checked&&!document.hidden&&playing<3;
-      if(animate){playing++;if(video.paused)video.play().catch(()=>{});}
+      const priority=browsing&&hovered===row;
+      const animate=!document.hidden&&(priority||($('preview').checked&&playing<3));
+      if(animate){if(!priority)playing++;if(video.paused)video.play().catch(()=>{});}
       else {video.pause();if(video.readyState===1&&video.currentTime===0)video.currentTime=0.05;}
     }
   }
