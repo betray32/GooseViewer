@@ -1,12 +1,12 @@
 const $ = id => document.getElementById(id);
 const words = {
- es:['Carpeta de destino','Buscar en subcarpetas','Individual','Mosaico','Repetir lista','Miniaturas animadas','Buscar archivos','Elige una carpeta','Arrastra un vídeo aquí','No se pudo reproducir','Limpiar carpeta','Restablecer app','Incluir imágenes','¿Restablecer preferencias y limpiar la caché? Tus archivos se conservan.','Pantalla completa','Cancelar'],
- en:['Target folder','Include subfolders','Single','Mosaic','Loop playlist','Animated thumbnails','Search files','Choose a folder','Drag a video here','Could not play','Clear folder','Reset app','Include images','Reset preferences and clear the cache? Your files will be kept.','Fullscreen','Cancel'],
- pt:['Pasta de destino','Incluir subpastas','Individual','Mosaico','Repetir lista','Miniaturas animadas','Buscar arquivos','Escolha uma pasta','Arraste um vídeo aqui','Não foi possível reproduzir','Limpar pasta','Redefinir app','Incluir imagens','Redefinir preferências e limpar o cache? Seus arquivos serão mantidos.','Tela cheia','Cancelar']
+ es:['Carpeta de destino','Buscar en subcarpetas','Individual','Mosaico','Repetir lista','Miniaturas animadas','Buscar archivos','Elige una carpeta','Arrastra un vídeo aquí','No se pudo reproducir','Limpiar carpeta','Restablecer app','Incluir imágenes','¿Restablecer preferencias y limpiar la caché? Tus archivos se conservan.','Pantalla completa','Cancelar','Biblioteca'],
+ en:['Target folder','Include subfolders','Single','Mosaic','Loop playlist','Animated thumbnails','Search files','Choose a folder','Drag a video here','Could not play','Clear folder','Reset app','Include images','Reset preferences and clear the cache? Your files will be kept.','Fullscreen','Cancel','Library'],
+ pt:['Pasta de destino','Incluir subpastas','Individual','Mosaico','Repetir lista','Miniaturas animadas','Buscar arquivos','Escolha uma pasta','Arraste um vídeo aqui','Não foi possível reproduzir','Limpar pasta','Redefinir app','Incluir imagens','Redefinir preferências e limpar o cache? Seus arquivos serão mantidos.','Tela cheia','Cancelar','Biblioteca']
 };
-const keys=['folder','nested','single','mosaic','loop','preview','search','empty','drop','error','clear','reset','images','confirm','fullscreen','cancel'];
+const keys=['folder','nested','single','mosaic','loop','preview','search','empty','drop','error','clear','reset','images','confirm','fullscreen','cancel','browse'];
 const t = key => words[$('language').value][keys.indexOf(key)];
-let entries=[], slots=[], index=0, mosaic=false, zoom=Number(localStorage.zoom)||120;
+let entries=[], slots=[], index=0, mosaic=false, browsing=true, zoom=Number(localStorage.zoom)||120;
 let observer;
 function source(entry){return 'goose://'+entry.id+'/media';}
 function makeMedia(entry, preview=false){
@@ -36,12 +36,16 @@ function advance(step, manual=true){
 function render(){
   for(const video of $('stage').querySelectorAll('video')){video.removeAttribute('src');video.load();}
   $('stage').replaceChildren();
-  $('single').setAttribute('aria-pressed',!mosaic);
-  $('mosaic').setAttribute('aria-pressed',mosaic);
+  document.body.classList.toggle('browsing',browsing);
+  $('browse').setAttribute('aria-pressed',browsing);
+  $('total').textContent=entries.length;
+  $('single').setAttribute('aria-pressed',!mosaic&&!browsing);
+  $('mosaic').setAttribute('aria-pressed',mosaic&&!browsing);
   $('count').disabled=!mosaic;
   const count=mosaic?Number($('count').value):1;
   const stage=$('stage');
   stage.dataset.count=count;
+  if(browsing)return;
   if(!entries.length){const empty=document.createElement('p');empty.className='empty';empty.textContent=t('empty');stage.append(empty);return;}
   for(let i=0;i<count;i++){
     const entry=mosaic?slots[i]:entries[index];
@@ -96,9 +100,16 @@ function renderList(){
     const row=document.createElement('button');row.className='entry';row.dataset.index=i;row.draggable=true;
     const title=document.createElement('span');title.textContent=entry.name;row.append(title);
     row.ondragstart=event=>event.dataTransfer.setData('text/plain','entry:'+entry.id);
-    row.onclick=()=>{index=i;if(mosaic){const empty=slots.findIndex(item=>!item);const slot=empty>=0?empty:slots.length<Number($('count').value)?slots.length:0;slots[slot]=entry;}render();};
+    row.onclick=()=>{index=i;browsing=false;if(mosaic){const empty=slots.findIndex(item=>!item);const slot=empty>=0?empty:slots.length<Number($('count').value)?slots.length:0;slots[slot]=entry;}render();};
+    const badge=document.createElement('small');badge.textContent=entry.photo?'▧':entry.gif?'GIF':'▶';row.append(badge);
     fragment.append(row);if($('preview').checked||entry.photo)observer.observe(row);
   });
+  if(!entries.length){
+    const empty=document.createElement('p');
+    empty.className='library-empty';
+    empty.textContent=t('empty');
+    fragment.append(empty);
+  }
   list.append(fragment);
 }
 async function scan(){
@@ -114,7 +125,7 @@ async function clearSelection(reset){
   try{
     if(reset) await window.library.reset();
     else await window.library.clear();
-    entries=[];slots=[];index=0;
+    entries=[];slots=[];index=0;browsing=true;
     $('path').textContent='';$('status').textContent='';$('search').value='';
     $('clear').disabled=true;
     if(reset){
@@ -137,8 +148,9 @@ $('reset').onclick=()=>{
 $('resetDialog').onclose=()=>{
   if($('resetDialog').returnValue==='reset') clearSelection(true);
 };
-$('single').onclick=()=>{mosaic=false;render();};
-$('mosaic').onclick=()=>{mosaic=true;render();};
+$('browse').onclick=()=>{browsing=true;render();};
+$('single').onclick=()=>{browsing=false;mosaic=false;render();};
+$('mosaic').onclick=()=>{browsing=false;mosaic=true;render();};
 $('count').onchange=()=>{for(let i=0;i<Number($('count').value);i++) if(!slots[i])slots[i]=entries[index+i];render();};
 $('previous').onclick=()=>advance(-1);
 $('next').onclick=()=>advance(1);
