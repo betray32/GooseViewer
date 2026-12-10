@@ -64,7 +64,7 @@ app.whenReady().then(() => {
     return entries.sort((a,b)=>a.path.localeCompare(b.path,undefined,{numeric:true})).map(({id,name,gif,photo})=>({id,name,gif,photo}));
   });
   const open = () => {
-    const win = new BrowserWindow({width:1440,height:950,minWidth:560,minHeight:420,backgroundColor:'#111519',
+    const win = new BrowserWindow({width:1440,height:950,minWidth:560,minHeight:420,backgroundColor:'#111519',icon:join(__dirname,'build','icon.png'),
       webPreferences:{preload:join(__dirname,'preload.cjs'),sandbox:true,contextIsolation:true}});
     win.webContents.setWindowOpenHandler(()=>({action:'deny'}));
     win.webContents.on('will-navigate',event=>event.preventDefault());
