@@ -729,7 +729,7 @@ function renderList(){
     const nextKey=columns+'|'+cardWidth+'|'+height;
     const relayout=nextKey!==layoutKey;layoutKey=nextKey;
     const previews=$('preview').checked,scrolling=performance.now()-lastScroll<100;
-    let pending=false;
+    let pending=false,budget=6;
     const firstRow=Math.floor(list.scrollTop/pitch);
     const endRow=Math.ceil((list.scrollTop+list.clientHeight)/pitch);
     const start=firstRow*columns,end=Math.min(matching.length,endRow*columns);
@@ -747,16 +747,19 @@ function renderList(){
         row.fresh=false;
         Object.assign(row.style,{left:(i%columns)*(cardWidth+gap)+'px',top:Math.floor(i/columns)*pitch+'px',width:cardWidth+'px',height:height+'px'});
       }
-      if(scrolling&&!row.querySelector('video,img'))pending=true;
-      else row.attach();
+      if(!row.querySelector('video,img')){
+        if(scrolling||budget<=0)pending=true;
+        else{budget--;row.attach();}
+      }
       const video=row.querySelector('video');
       if(!video) continue;
       const priority=browsing&&hovered===row;
-      const animate=!document.hidden&&(priority||(previews&&playing<3));
+      const animate=!document.hidden&&(priority||(previews&&!scrolling&&playing<3));
+      if(previews&&scrolling)pending=true;
       if(animate){if(!priority)playing++;if(video.paused)video.play().catch(()=>{});}
       else {video.pause();if(video.readyState===1&&video.currentTime===0)video.currentTime=0.05;}
     }
-    if(pending){clearTimeout(idleTimer);idleTimer=setTimeout(schedule,120);}
+    if(pending){clearTimeout(idleTimer);idleTimer=setTimeout(schedule,scrolling?120:40);}
   }
   function schedule(){
     if(!frame) frame=requestAnimationFrame(update);
