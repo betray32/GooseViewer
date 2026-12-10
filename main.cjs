@@ -19,6 +19,7 @@ function resetLibrary(library) {
   library.target = undefined;
   clearLibraryMedia(library);
 }
+const collator = new Intl.Collator(undefined,{numeric:true});
 const formats = /^(mp4|m4v|webm|mov|mkv|avi|mpeg|mpg|wmv|flv|ts|m2ts|ogv|3gp|vob|asf|rmvb|gif)$/i;
 const images = /^(jpg|jpeg|png|webp|avif|bmp|ico)$/i;
 app.commandLine.appendSwitch('disable-http-cache');
@@ -77,7 +78,7 @@ function fileResponse(entry, request){
   }
   headers['Content-Length']=String(Math.max(0,end-start+1));
   if(request.method==='HEAD'||size===0)return new Response(null,{status:range?206:200,headers});
-  const stream=createReadStream(entry.path,{start,end,signal:request.signal});
+  const stream=createReadStream(entry.path,{start,end,signal:request.signal,highWaterMark:524288});
   return new Response(Readable.toWeb(stream),{status:range?206:200,headers});
 }
 if (!app.requestSingleInstanceLock()) app.quit();
@@ -159,7 +160,7 @@ else app.whenReady().then(() => {
       media.set(entry.id,entry);
       library.mediaIds.add(entry.id);
     }
-    return entries.sort((a,b)=>a.path.localeCompare(b.path,undefined,{numeric:true})).map(({id,name,gif,photo,bytes,modified})=>({id,name,gif,photo,bytes,modified}));
+    return entries.sort((a,b)=>collator.compare(a.path,b.path)).map(({id,name,gif,photo,bytes,modified})=>({id,name,gif,photo,bytes,modified}));
   });
   const open = () => {
     const win = new BrowserWindow({width:1440,height:950,minWidth:560,minHeight:420,backgroundColor:'#111519',icon:join(__dirname,'build','icon.png'),

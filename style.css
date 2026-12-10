@@ -77,8 +77,8 @@ dialog{background:var(--panel);border-color:var(--line-card)}
 .player-controls button{padding:3px 6px}
 .player-controls input[type=range],#master{accent-color:var(--accent-soft);min-width:0}
 .player-controls input[aria-label]{margin:0}
-.player-controls input:first-of-type{flex:1 1 85px}
-.player-controls input:last-of-type{width:clamp(35px,6vw,85px)}
+.player-controls .position{flex:1 1 85px;min-width:60px}
+.player-controls .volume{width:clamp(40px,6vw,90px);flex:none}
 .player-controls output{font-variant-numeric:tabular-nums;white-space:nowrap}
 #masterLabel{display:inline-flex;align-items:center;gap:4px}
 #master{width:clamp(50px,8vw,110px)}
@@ -174,3 +174,37 @@ html[data-layout="cinema"] body:not(.browsing) .library-heading{display:none}
 body:not(.browsing) aside{padding-top:.4rem}
 .control-dock{max-height:46vh;overflow-y:auto;overflow-x:hidden}
 #skinMenu{position:fixed;top:0;left:0;right:auto;width:max-content;max-height:calc(100vh - 16px);overflow:auto}
+
+.player-controls{align-items:center}
+.player-controls>*{min-width:0}
+.player-tools{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin-left:auto;justify-content:flex-end;max-width:100%}
+.player-tools>*{flex:none}
+.player-controls button[hidden]{display:none}
+.speed-btn{min-width:3rem;font-variant-numeric:tabular-nums;font-weight:700}
+.zoom-btn{gap:4px;font-size:.78rem;font-weight:700}
+.zoom-btn span:empty{display:none}
+.reset-chip{display:inline-flex!important;align-items:center;gap:3px;padding:2px 7px!important;font-size:.78rem;font-weight:700;color:var(--accent-soft);border-color:var(--accent-line)!important}
+.reset-chip[hidden]{display:none!important}
+.player-controls button[aria-pressed=true].speed-btn,.player-controls button[aria-pressed=true].zoom-btn{color:var(--on-accent)}
+.player-pop{position:absolute;right:8px;bottom:8px;z-index:6;display:grid;gap:.5rem;width:min(16rem,calc(100% - 16px));max-height:calc(100% - 16px);overflow:auto;padding:.6rem;border:1px solid var(--line-card);border-radius:12px;background:var(--panel);color:var(--text);box-shadow:0 10px 28px #0008}
+.player-pop[hidden]{display:none}
+.player-pop strong{font-size:.9rem}
+.player-pop .chips{display:flex;flex-wrap:wrap;gap:4px}
+.player-pop .chips button{flex:1 1 2.6rem;padding:3px 4px;font-size:.8rem;font-variant-numeric:tabular-nums}
+.player-pop input[type=range]{width:100%;margin:0}
+.player-pop small{color:var(--text-muted);line-height:1.35}
+.video-viewport.zoomed{cursor:grab;touch-action:none}
+.video-viewport.zoomed video{cursor:grab}
+.video-viewport.panning,.video-viewport.panning video{cursor:grabbing}
+.zoom-map{position:absolute;left:8px;top:8px;z-index:5;width:clamp(64px,16%,130px);border:1px solid var(--line-card);border-radius:7px;background:color-mix(in srgb,var(--panel) 72%,transparent);box-shadow:0 4px 12px #0007;cursor:crosshair;touch-action:none;overflow:hidden}
+.zoom-map[hidden]{display:none}
+.zoom-map i{position:absolute;border:2px solid var(--accent);border-radius:3px;background:color-mix(in srgb,var(--accent) 28%,transparent);pointer-events:none;box-sizing:border-box}
+.player-controls .zoom-btn{display:inline-flex;flex-direction:row;align-items:center;justify-content:center;white-space:nowrap}
+.player-controls .speed-btn{white-space:nowrap}
+@media(max-height:620px){
+ .control-dock{max-height:36vh}
+ html[data-layout="cinema"] main{grid-template-rows:minmax(0,1fr) clamp(64px,20%,150px)}
+ main{grid-template-rows:minmax(0,1fr) minmax(64px,22%)}
+}
+@media(max-height:620px) and (orientation:landscape){main{grid-template-rows:minmax(0,1fr)}html[data-layout="cinema"] main{grid-template-rows:minmax(0,1fr) clamp(64px,20%,150px)}}
+#list .entry{contain:layout paint style}
