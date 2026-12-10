@@ -90,12 +90,12 @@ dialog{background:var(--panel);border-color:var(--line-card)}
 #status{color:var(--text-muted);font-variant-numeric:tabular-nums;margin-left:.4rem;padding-left:.8rem;border-left:1px solid var(--line-2)}
 
 #path:empty{display:none}
-.control-dock #path{flex:0 1 380px;max-width:380px;min-width:0;display:inline-flex;align-items:center;gap:.55rem;padding:.28rem .75rem .28rem .55rem;border:1px solid var(--accent-line);border-radius:999px;background:linear-gradient(115deg,color-mix(in srgb,var(--accent) 15%,transparent),color-mix(in srgb,var(--accent-2) 15%,transparent));box-shadow:0 0 14px color-mix(in srgb,var(--glow) 27%,transparent),inset 0 0 0 1px #ffffff0d;color:var(--text);animation:pathIn .35s ease-out}
-#path .path-icon{flex:none;font-size:1.05rem;line-height:1}
+.control-dock #path{flex:0 1 300px;max-width:300px;min-width:0;display:inline-flex;align-items:center;gap:.45rem;padding:.16rem .5rem .16rem .42rem;border:1px solid var(--accent-line);border-radius:999px;background:linear-gradient(115deg,color-mix(in srgb,var(--accent) 15%,transparent),color-mix(in srgb,var(--accent-2) 15%,transparent));box-shadow:0 0 14px color-mix(in srgb,var(--glow) 27%,transparent),inset 0 0 0 1px #ffffff0d;color:var(--text);animation:pathIn .35s ease-out}
+#path .path-icon{flex:none;font-size:.9rem;line-height:1}
 #path .path-text{display:flex;flex-direction:column;min-width:0;line-height:1.15}
-#path strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.95rem;color:var(--text-strong)}
-#path small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:rtl;text-align:left;font-size:.72rem;color:var(--text-muted)}
-#path .path-check{flex:none;display:grid;place-items:center;width:1.25rem;height:1.25rem;border-radius:50%;background:linear-gradient(135deg,#7cf0c4,#2fbf8e);color:#0b2a20;font-size:.75rem;font-weight:900;box-shadow:0 0 10px #4be3ac88}
+#path strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.82rem;color:var(--text-strong)}
+#path small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;font-size:.68rem;color:var(--text-muted)}
+#path .path-check{flex:none;display:grid;place-items:center;width:1.05rem;height:1.05rem;border-radius:50%;background:linear-gradient(135deg,#7cf0c4,#2fbf8e);color:#0b2a20;font-size:.62rem;font-weight:900;box-shadow:0 0 10px #4be3ac88}
 @keyframes pathIn{from{opacity:0;transform:translateY(-4px) scale(.97)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.control-dock #path{animation:none}}
 
@@ -119,3 +119,26 @@ body{background:radial-gradient(ellipse at 70% 0,var(--bg-glow) 0,transparent 48
 #skinMenu .swatch{flex:none;width:1.5rem;height:1.5rem;border-radius:50%;border:2px solid var(--line-card);background:linear-gradient(135deg,var(--sw-a) 0 50%,var(--sw-b) 50% 100%)}
 #skinMenu .tick{margin-left:auto;color:var(--accent-soft);font-weight:900}
 .tile video,.tile img{background:var(--media-bg)}
+
+#dockHandle{position:relative;z-index:6;display:flex;justify-content:center;height:0;flex:none}
+#dockHandle[hidden]{display:none}
+#dockToggle{position:absolute;top:-4px;width:3.2rem;height:1.2rem;padding:0;display:grid;place-items:center;border-radius:0 0 11px 11px;background:var(--panel);border-color:var(--line-card);color:var(--accent-soft);box-shadow:0 5px 12px #0005}
+#dockToggle svg{display:block}
+.dock-collapsed .control-dock{display:none}
+.dock-collapsed #dockHandle{height:1.25rem}
+.dock-collapsed #dockToggle{top:0}
+#skins{display:inline-grid;place-items:center;width:2.4rem;height:2rem;padding:0;color:var(--accent-soft)}
+#skins svg{display:block}
+button[data-icon]{display:inline-grid;place-items:center;line-height:0}
+button[data-icon] svg,.player-controls button svg,#path .path-icon svg{display:block}
+#minus,#plus{width:2rem;height:1.8rem;padding:0}
+#dice,#mosaicDice,#gridDice{width:2.3rem;height:2rem;padding:0;color:var(--accent-soft)}
+#gridDice{width:2.3rem;height:2.1rem}
+#fullscreen{width:2.4rem;height:2rem;padding:0}
+.player-controls button{min-width:1.9rem;min-height:1.7rem;padding:2px 6px;display:inline-grid;place-items:center}
+.player-controls button[aria-pressed=true]{color:var(--on-accent)}
+#top{display:grid;place-items:center;color:var(--on-accent)}
+#path .path-icon{display:grid;place-items:center;color:var(--accent-soft)}
+#dockTools{position:absolute;right:16px;top:0;display:none}
+.dock-collapsed #dockTools{display:flex;align-items:center;top:2px}
+.dock-collapsed #dockHandle{height:2.5rem}

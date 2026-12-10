@@ -1,11 +1,36 @@
 const $ = id => document.getElementById(id);
 const words = {
- es:['Carpeta de destino','Buscar en subcarpetas','Individual','Mosaico','Repetir lista','Miniaturas animadas','Buscar archivos','Elige una carpeta','Arrastra un vídeo aquí','No se pudo reproducir','Limpiar carpeta','Restablecer app','Incluir imágenes','¿Restablecer preferencias y limpiar la caché? Tus archivos se conservan.','Pantalla completa','Cancelar','Biblioteca','Nombre','Más recientes','Más antiguos','Mayor tamaño','Menor tamaño','Todo tamaño','Toda fecha','Todo tipo','Videos','Al azar','Volver arriba','Barajar grilla','← Volver','Volumen maestro','Mostrar en carpeta','Girar 90°','Repetir video','Reproducir o pausar','Silenciar o activar audio','Posición','Volumen del reproductor','archivos','Escaneando…','Skins'],
- en:['Target folder','Include subfolders','Single','Mosaic','Loop playlist','Animated thumbnails','Search files','Choose a folder','Drag a video here','Could not play','Clear folder','Reset app','Include images','Reset preferences and clear the cache? Your files will be kept.','Fullscreen','Cancel','Library','Name','Newest','Oldest','Largest','Smallest','Any size','Any date','Any type','Videos','Shuffle','Back to top','Shuffle grid','← Back','Master volume','Show in folder','Rotate 90°','Repeat video','Play or pause','Mute or unmute','Position','Player volume','files','Scanning…','Skins'],
- pt:['Pasta de destino','Incluir subpastas','Individual','Mosaico','Repetir lista','Miniaturas animadas','Buscar arquivos','Escolha uma pasta','Arraste um vídeo aqui','Não foi possível reproduzir','Limpar pasta','Redefinir app','Incluir imagens','Redefinir preferências e limpar o cache? Seus arquivos serão mantidos.','Tela cheia','Cancelar','Biblioteca','Nome','Mais recentes','Mais antigos','Maior tamanho','Menor tamanho','Qualquer tamanho','Qualquer data','Qualquer tipo','Vídeos','Aleatório','Voltar ao topo','Embaralhar grade','← Voltar','Volume mestre','Mostrar na pasta','Girar 90°','Repetir vídeo','Reproduzir ou pausar','Ativar ou silenciar áudio','Posição','Volume do player','arquivos','Escaneando…','Skins']
+ es:['Carpeta de destino','Buscar en subcarpetas','Individual','Mosaico','Repetir lista','Miniaturas animadas','Buscar archivos','Elige una carpeta','Arrastra un vídeo aquí','No se pudo reproducir','Limpiar carpeta','Restablecer app','Incluir imágenes','¿Restablecer preferencias y limpiar la caché? Tus archivos se conservan.','Pantalla completa','Cancelar','Biblioteca','Nombre','Más recientes','Más antiguos','Mayor tamaño','Menor tamaño','Todo tamaño','Toda fecha','Todo tipo','Videos','Al azar','Volver arriba','Barajar grilla','← Volver','Volumen maestro','Mostrar en carpeta','Girar 90°','Repetir video','Reproducir o pausar','Silenciar o activar audio','Posición','Volumen del reproductor','archivos','Escaneando…','Skins','Ocultar panel','Mostrar panel'],
+ en:['Target folder','Include subfolders','Single','Mosaic','Loop playlist','Animated thumbnails','Search files','Choose a folder','Drag a video here','Could not play','Clear folder','Reset app','Include images','Reset preferences and clear the cache? Your files will be kept.','Fullscreen','Cancel','Library','Name','Newest','Oldest','Largest','Smallest','Any size','Any date','Any type','Videos','Shuffle','Back to top','Shuffle grid','← Back','Master volume','Show in folder','Rotate 90°','Repeat video','Play or pause','Mute or unmute','Position','Player volume','files','Scanning…','Skins','Hide panel','Show panel'],
+ pt:['Pasta de destino','Incluir subpastas','Individual','Mosaico','Repetir lista','Miniaturas animadas','Buscar arquivos','Escolha uma pasta','Arraste um vídeo aqui','Não foi possível reproduzir','Limpar pasta','Redefinir app','Incluir imagens','Redefinir preferências e limpar o cache? Seus arquivos serão mantidos.','Tela cheia','Cancelar','Biblioteca','Nome','Mais recentes','Mais antigos','Maior tamanho','Menor tamanho','Qualquer tamanho','Qualquer data','Qualquer tipo','Vídeos','Aleatório','Voltar ao topo','Embaralhar grade','← Voltar','Volume mestre','Mostrar na pasta','Girar 90°','Repetir vídeo','Reproduzir ou pausar','Ativar ou silenciar áudio','Posição','Volume do player','arquivos','Escaneando…','Skins','Ocultar painel','Mostrar painel']
 };
-const keys=['folder','nested','single','mosaic','loop','preview','search','empty','drop','error','clear','reset','images','confirm','fullscreen','cancel','browse','name','new','old','large','small','size','date','type','videos','dice','top','shuffleGrid','back','master','reveal','rotate','repeatVideo','play','mute','position','volume','files','scanning','skins'];
+const keys=['folder','nested','single','mosaic','loop','preview','search','empty','drop','error','clear','reset','images','confirm','fullscreen','cancel','browse','name','new','old','large','small','size','date','type','videos','dice','top','shuffleGrid','back','master','reveal','rotate','repeatVideo','play','mute','position','volume','files','scanning','skins','hidePanel','showPanel'];
 const t = key => words[$('language').value][keys.indexOf(key)];
+const ICONS={
+ play:'<path d="M7 4.5v15l12-7.5z" fill="currentColor"/>',
+ pause:'<rect x="6" y="4.5" width="4" height="15" rx="1.2" fill="currentColor"/><rect x="14" y="4.5" width="4" height="15" rx="1.2" fill="currentColor"/>',
+ volume:'<path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.8 5.5a9.5 9.5 0 0 1 0 13"/>',
+ mute:'<path d="M11 5 6 9H3v6h3l5 4z"/><path d="m22 9-6 6"/><path d="m16 9 6 6"/>',
+ repeat:'<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',
+ rotate:'<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>',
+ folder:'<path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9l-.8-1.2A2 2 0 0 0 7.9 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2z"/>',
+ dice:'<rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.2" cy="8.2" r="1.3" fill="currentColor" stroke="none"/><circle cx="15.8" cy="8.2" r="1.3" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.3" fill="currentColor" stroke="none"/><circle cx="8.2" cy="15.8" r="1.3" fill="currentColor" stroke="none"/><circle cx="15.8" cy="15.8" r="1.3" fill="currentColor" stroke="none"/>',
+ expand:'<path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/>',
+ shrink:'<path d="M8 3v3a2 2 0 0 1-2 2H3"/><path d="M21 8h-3a2 2 0 0 1-2-2V3"/><path d="M3 16h3a2 2 0 0 1 2 2v3"/><path d="M16 21v-3a2 2 0 0 1 2-2h3"/>',
+ zoomOut:'<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/><path d="M8 11h6"/>',
+ zoomIn:'<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/><path d="M8 11h6"/><path d="M11 8v6"/>',
+ photo:'<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="1.6"/><path d="m21 15-5-5L5 21"/>',
+ up:'<path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>'
+};
+function icon(name,size=18){
+  return '<svg viewBox="0 0 24 24" width="'+size+'" height="'+size+'" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+ICONS[name]+'</svg>';
+}
+function setIcon(el,name,size){
+  const key=name+(size||'');
+  if(el.dataset.shown===key)return;
+  el.dataset.shown=key;el.innerHTML=icon(name,size);
+}
+for(const el of document.querySelectorAll('[data-icon]'))setIcon(el,el.dataset.icon);
 const skins=[['neon',['Neón', 'Neon', 'Neon'],'#a33bf3','#f72572'],['dark',['Oscuro', 'Dark', 'Escuro'],'#f97316','#ea580c'],['midnight',['Medianoche', 'Midnight', 'Meia-noite'],'#22d3ee','#6366f1'],['circuit',['Circuito', 'Circuit', 'Circuito'],'#facc15','#ca8a04'],['matrix',['Matrix', 'Matrix', 'Matrix'],'#00c030','#00ff41'],['vaporwave',['Vaporwave', 'Vaporwave', 'Vaporwave'],'#c026d3','#f472b6'],['teal',['Turquesa', 'Teal', 'Turquesa'],'#28bfb1','#2baab9'],['gold',['Dorado', 'Gold', 'Dourado'],'#e3bd52','#fae49b'],['light',['Claro', 'Light', 'Claro'],'#2563eb','#7c3aed']];
 let skin=skins.some(item=>item[0]===localStorage.skin)?localStorage.skin:'neon';
 document.documentElement.dataset.skin=skin;
@@ -128,11 +153,11 @@ function individualPlayer(video,entry,tile){
   tile.append(viewport);
   const bar=document.createElement('div');
   bar.className='player-controls';
-  const play=control('button','play','▶');
-  const mute=control('button','mute','🔊');
-  const rotate=control('button','rotate','↻');
-  const repeat=control('button','repeatVideo','🔁');
-  const reveal=control('button','reveal','📁');
+  const play=control('button','play');
+  const mute=control('button','mute');
+  const rotate=control('button','rotate');setIcon(rotate,'rotate',16);
+  const repeat=control('button','repeatVideo');setIcon(repeat,'repeat',16);
+  const reveal=control('button','reveal');setIcon(reveal,'folder',16);
   const position=control('input','position');
   const volume=control('input','volume');
   const time=document.createElement('output');
@@ -157,8 +182,8 @@ function individualPlayer(video,entry,tile){
     position.disabled=!Number.isFinite(length)||length<=0;
     if(!position.disabled){position.max=length;position.value=elapsed;}
     time.textContent=clock(elapsed)+' / '+clock(Number.isFinite(length)?length:0);
-    play.textContent=video.paused?'▶':'⏸';
-    mute.textContent=video.muted?'🔇':'🔊';
+    setIcon(play,video.paused?'play':'pause',16);
+    setIcon(mute,video.muted?'mute':'volume',16);
     mute.setAttribute('aria-pressed',video.muted);
     repeat.setAttribute('aria-pressed',repeatVideo);
   }
@@ -427,7 +452,7 @@ function renderList(){
     const title=document.createElement('span');
     title.textContent=entry.name;row.append(title);
     const badge=document.createElement('small');
-    badge.textContent=entry.photo?'▧':entry.gif?'GIF':'▶';row.append(badge);
+    if(entry.gif)badge.textContent='GIF';else setIcon(badge,entry.photo?'photo':'play',12);row.append(badge);
     row.ondragstart=event=>event.dataTransfer.setData('text/plain','entry:'+entry.id);
     row.onclick=()=>{
       if(browsing){openIndividual(entry,'library');return;}
@@ -535,18 +560,33 @@ function setPath(target){
   const box=$('path');
   box.replaceChildren();
   box.dataset.full=target||'';
+  $('dockHandle').hidden=!target;
+  if(!target)setDock(false);
   box.title=target||'';
   if(!target)return;
   const parts=target.split(/[/\x5c]+/).filter(Boolean);
   const name=parts.length>1?parts.pop():target;
   const parent=parts.length?target.slice(0,target.length-name.length).replace(/[/\x5c]+$/,''):'';
-  const icon=document.createElement('span');icon.className='path-icon';icon.textContent='📂';
+  const icon=document.createElement('span');icon.className='path-icon';icon.innerHTML=window.icon('folder',16);
   const text=document.createElement('span');text.className='path-text';
   const strong=document.createElement('strong');strong.textContent=name;text.append(strong);
   if(parent){const dim=document.createElement('small');dim.textContent=parent;text.append(dim);}
   const check=document.createElement('span');check.className='path-check';check.textContent='✓';
   box.append(icon,text,check);
 }
+function updateDock(){
+  const collapsed=document.body.classList.contains('dock-collapsed');
+  const label=t(collapsed?'showPanel':'hidePanel');
+  $('dockToggle').title=label;$('dockToggle').setAttribute('aria-label',label);
+  $('dockToggle').setAttribute('aria-expanded',!collapsed);
+  $('dockToggle').querySelector('path').setAttribute('d',collapsed?'M5 9l7 7 7-7':'M5 15l7-7 7 7');
+}
+function setDock(collapsed){
+  document.body.classList.toggle('dock-collapsed',collapsed);
+  if(collapsed)$('dockTools').append($('fullscreen'));else $('language').before($('fullscreen'));
+  updateDock();
+}
+$('dockToggle').onclick=()=>setDock(!document.body.classList.contains('dock-collapsed'));
 $('choose').onclick=async()=>{const target=await window.library.choose();if(target){setPath(target);$('clear').disabled=false;await scan();}};
 $('nested').onchange=$('images').onchange=()=>{if($('path').dataset.full)scan();};
 async function clearSelection(reset){
@@ -591,7 +631,7 @@ $('next').onclick=()=>advance(1);
 $('preview').onchange=renderList;$('search').oninput=renderList;
 function setZoom(value){zoom=Math.max(80,Math.min(180,value));localStorage.zoom=zoom;document.documentElement.style.fontSize=zoom+'%';$('zoom').textContent=zoom+'%';}
 $('minus').onclick=()=>setZoom(zoom-10);$('plus').onclick=()=>setZoom(zoom+10);$('zoom').onclick=()=>setZoom(120);
-function language(){localStorage.language=$('language').value;if(entries.length)$('status').textContent=entries.length+' '+t('files');document.documentElement.lang=$('language').value;for(const id of ['dice','top']){$(id).title=t(id);$(id).setAttribute('aria-label',t(id));}$('gridDice').title=t('shuffleGrid');$('gridDice').setAttribute('aria-label',t('shuffleGrid'));$('mosaicDice').title=t('shuffleGrid');$('mosaicDice').setAttribute('aria-label',t('shuffleGrid'));for(const node of document.querySelectorAll('[data-t]'))node.textContent=t(node.dataset.t);$('search').placeholder=t('search');buildSkinMenu();render();}
+function language(){localStorage.language=$('language').value;if(entries.length)$('status').textContent=entries.length+' '+t('files');document.documentElement.lang=$('language').value;for(const id of ['dice','top']){$(id).title=t(id);$(id).setAttribute('aria-label',t(id));}$('gridDice').title=t('shuffleGrid');$('gridDice').setAttribute('aria-label',t('shuffleGrid'));$('mosaicDice').title=t('shuffleGrid');$('mosaicDice').setAttribute('aria-label',t('shuffleGrid'));for(const node of document.querySelectorAll('[data-t]'))node.textContent=t(node.dataset.t);$('search').placeholder=t('search');buildSkinMenu();$('skins').title=$('skins').ariaLabel=t('skins');$('fullscreen').title=$('fullscreen').ariaLabel=t('fullscreen');updateDock();render();}
 $('language').value=words[localStorage.language]?localStorage.language:'es';
 $('language').onchange=language;setZoom(zoom);language();renderList();
 
@@ -605,6 +645,7 @@ async function toggleFullscreen(){
 $('fullscreen').onclick=toggleFullscreen;
 document.addEventListener('fullscreenchange',()=>{
   $('fullscreen').setAttribute('aria-pressed',Boolean(document.fullscreenElement));
+  setIcon($('fullscreen'),document.fullscreenElement?'shrink':'expand');
 });
 document.addEventListener('keydown',event=>{
   if(event.key==='F11'&&!event.repeat){
