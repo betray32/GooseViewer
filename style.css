@@ -70,3 +70,17 @@ dialog{background:#1c1325;border-color:#694878}
 @media(max-width:850px),(max-height:650px){.control-dock{margin:5px 6px 1px}.control-dock header,.control-dock nav{padding:4px 6px;gap:4px}.control-dock .brand img{width:28px;height:28px}.folder-controls{flex-basis:320px}.window-controls{margin-left:0}}
 #dice[hidden],#gridDice[hidden],#mosaicDice[hidden]{display:none}
 #back[hidden]{display:none}.open-individual{cursor:pointer}.open-individual:hover,.open-individual:focus-visible{border-color:#ee78be}.open-individual:focus-visible{outline:2px solid #e2a2ff;outline-offset:-3px}
+.individual-player{grid-template-rows:minmax(0,1fr) auto auto}
+.video-viewport{position:relative;min-width:0;min-height:0;overflow:hidden;background:#07050b}
+.video-viewport video{position:absolute;top:50%;left:50%;max-width:none;max-height:none;object-fit:contain;cursor:pointer}
+.player-controls{display:flex;align-items:center;flex-wrap:wrap;gap:5px;padding:5px;background:#191221;font-size:13px}
+.player-controls button{padding:3px 6px}
+.player-controls input[type=range],#master{accent-color:#e65dcd;min-width:0}
+.player-controls input[aria-label]{margin:0}
+.player-controls input:first-of-type{flex:1 1 85px}
+.player-controls input:last-of-type{width:clamp(35px,6vw,85px)}
+.player-controls output{font-variant-numeric:tabular-nums;white-space:nowrap}
+#masterLabel{display:inline-flex;align-items:center;gap:4px}
+#master{width:clamp(50px,8vw,110px)}
+.reveal-menu{position:absolute;z-index:4;white-space:nowrap;background:#241531}
+.reveal-menu[hidden]{display:none}

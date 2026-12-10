@@ -1,11 +1,11 @@
-const { app, BrowserWindow, dialog, ipcMain, protocol, net } = require('electron');
+const { app, BrowserWindow, dialog, ipcMain, protocol, shell } = require('electron');
+const { createReadStream } = require('node:fs');
 const { readdir, stat } = require('node:fs/promises');
 const { join, extname, basename } = require('node:path');
-const { pathToFileURL } = require('node:url');
 const { randomUUID } = require('node:crypto');
 const { spawn } = require('node:child_process');
 const { Readable } = require('node:stream');
-protocol.registerSchemesAsPrivileged([{scheme:'goose', privileges:{standard:true, secure:true, stream:true}}]);
+protocol.registerSchemesAsPrivileged([{scheme:'goose', privileges:{standard:true, secure:true, stream:true, corsEnabled:true, supportFetchAPI:true}}]);
 const media = new Map();
 const libraries = new Map();
 
@@ -36,20 +36,67 @@ async function scan(folder, nested, includeImages, output) {
     output.push({id,path,name:basename(path),photo,bytes:info.size,modified:info.mtimeMs,gif:/\.gif$/i.test(path)});
   }
 }
+const ffmpeg = process.env.GOOSE_FFMPEG || (app.isPackaged && process.platform === 'win32' ? join(process.resourcesPath,'ffmpeg.exe') : 'ffmpeg');
+const contentTypes={mp4:'video/mp4',m4v:'video/mp4',webm:'video/webm',mov:'video/quicktime',mkv:'video/x-matroska',ogv:'video/ogg',gif:'image/gif',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',avif:'image/avif',bmp:'image/bmp',ico:'image/x-icon'};
+function fileResponse(entry, request){
+  const size=entry.bytes;
+  const range=request.headers.get('range');
+  const headers={'Accept-Ranges':'bytes','Access-Control-Allow-Origin':'*','Content-Type':contentTypes[extname(entry.path).slice(1).toLowerCase()]||'application/octet-stream'};
+  let start=0,end=size-1;
+  if(range){
+    const match=/^bytes=(\d*)-(\d*)$/.exec(range);
+    if(match&&(match[1]||match[2])){
+      start=match[1]?Number(match[1]):Math.max(0,size-Number(match[2]));
+      if(match[1]&&match[2])end=Math.min(end,Number(match[2]));
+    }
+    if(!match||!(match[1]||match[2])||!Number.isSafeInteger(start)||start>=size||start>end){
+      return new Response(null,{status:416,headers:{...headers,'Content-Range':`bytes */${size}`}});
+    }
+    headers['Content-Range']=`bytes ${start}-${end}/${size}`;
+  }
+  headers['Content-Length']=String(Math.max(0,end-start+1));
+  if(request.method==='HEAD'||size===0)return new Response(null,{status:range?206:200,headers});
+  const stream=createReadStream(entry.path,{start,end,signal:request.signal});
+  return new Response(Readable.toWeb(stream),{status:range?206:200,headers});
+}
 if (!app.requestSingleInstanceLock()) app.quit();
 else app.whenReady().then(() => {
   protocol.handle('goose', request => {
     const url = new URL(request.url);
     const entry = media.get(url.hostname);
     if (!entry) return new Response(null,{status:404});
-    if (url.pathname !== '/convert') return net.fetch(pathToFileURL(entry.path).href,{headers:request.headers});
-    const child = spawn(process.env.GOOSE_FFMPEG || (app.isPackaged && process.platform === 'win32' ? join(process.resourcesPath,'ffmpeg.exe') : 'ffmpeg'),
-      ['-nostdin','-loglevel','error','-i',entry.path,'-map','0:v:0','-map','0:a:0?','-vf','scale=1280:1280:force_original_aspect_ratio=decrease:force_divisible_by=2','-c:v','libx264','-preset','ultrafast','-threads','2','-c:a','aac','-movflags','frag_keyframe+empty_moov+default_base_moof','-f','mp4','pipe:1'],
+    if (url.pathname !== '/convert') return fileResponse(entry,request);
+    const offset=Math.max(0,Number(url.searchParams.get('start'))||0);
+    const child = spawn(ffmpeg,
+      ['-nostdin','-loglevel','error','-ss',String(offset),'-i',entry.path,'-map','0:v:0','-map','0:a:0?','-vf','scale=1280:1280:force_original_aspect_ratio=decrease:force_divisible_by=2','-c:v','libx264','-preset','ultrafast','-threads','2','-c:a','aac','-movflags','frag_keyframe+empty_moov+default_base_moof','-f','mp4','pipe:1'],
       {windowsHide:true,stdio:['ignore','pipe','ignore']});
     child.on('error',error => child.stdout.destroy(error));
     child.stdout.on('close',() => { if (child.exitCode === null) child.kill(); });
     request.signal.addEventListener('abort',() => child.kill(),{once:true});
-    return new Response(Readable.toWeb(child.stdout),{headers:{'Content-Type':'video/mp4'}});
+    return new Response(Readable.toWeb(child.stdout),{headers:{'Content-Type':'video/mp4','Access-Control-Allow-Origin':'*'}});
+  });
+  function ownedEntry(event,id){
+    return libraries.get(event.sender.id)?.mediaIds.has(id)?media.get(id):undefined;
+  }
+  ipcMain.handle('reveal', (event,id)=>{
+    const entry=ownedEntry(event,id);
+    if(entry)shell.showItemInFolder(entry.path);
+  });
+  ipcMain.handle('duration',(event,id)=>{
+    const entry=ownedEntry(event,id);
+    if(!entry)return null;
+    if(entry.duration!==undefined)return entry.duration;
+    return new Promise(resolve=>{
+      const child=spawn(ffmpeg,['-nostdin','-hide_banner','-i',entry.path],{windowsHide:true,stdio:['ignore','ignore','pipe']});
+      let output='';
+      child.stderr.on('data',chunk=>{if(output.length<65536)output+=chunk.toString();});
+      child.once('error',()=>resolve(null));
+      child.once('close',()=>{
+        const match=/Duration: (\d+):(\d+):(\d+(?:\.\d+)?)/.exec(output);
+        entry.duration=match?Number(match[1])*3600+Number(match[2])*60+Number(match[3]):null;
+        resolve(entry.duration);
+      });
+    });
   });
   ipcMain.handle('choose',async event => {
     const library = libraries.get(event.sender.id);
@@ -97,12 +144,13 @@ else app.whenReady().then(() => {
     });
     win.webContents.setWindowOpenHandler(()=>({action:'deny'}));
     win.webContents.on('will-navigate',event=>event.preventDefault());
-    win.loadFile('index.html');
+    win.loadFile(join(__dirname,'index.html'));
   };
   open();
   app.on('second-instance',open);
   app.on('activate',()=>{if (!BrowserWindow.getAllWindows().length) open();});
 });
 app.on('window-all-closed',()=>{if(process.platform!=='darwin') app.quit();});
+
 
 

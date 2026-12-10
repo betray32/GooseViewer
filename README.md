@@ -8,3 +8,4 @@ Para empaquetar Windows, coloca un binario de FFmpeg en vendor/ffmpeg.exe. Si re
 El mosaico admite de 3 a 8 tarjetas. Activa Incluir imágenes para mezclar fotos con video. Limpiar carpeta cierra la selección actual. Restablecer app pide confirmación y limpia preferencias y caché. La app lee los originales y convierte formatos compatibles en memoria, sin crear copias de video en disco.
 Pantalla completa se activa con el botón superior o F11. Cuando la ventana queda en vertical, la biblioteca pasa automáticamente debajo del mosaico.
 Abrir GooseViewer nuevamente crea otra ventana, con selección de carpeta y reproducción independientes.
+El reproductor Individual incluye salto directo, volumen maestro y del reproductor, compresión suave de picos, silencio persistente, giro de 90 grados, repetición opcional y Mostrar en carpeta. Los formatos nativos se leen por rangos; FFmpeg arranca desde la posición elegida para otros formatos. No se crean copias convertidas en disco.
