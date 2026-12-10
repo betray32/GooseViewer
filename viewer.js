@@ -30,7 +30,14 @@ function advance(step, manual=true){
   const next=index+step;
   if(!manual&&!$('loop').checked&&next>=entries.length) return;
   index=(next+entries.length)%entries.length;
-  if(mosaic) slots=entries.slice(index,index+Number($('count').value));
+  if(mosaic) {
+    const ordered=filteredEntries().map(match=>match.entry);
+    if(!ordered.length)return;
+    const current=ordered.findIndex(entry=>entry.id===slots[0]?.id);
+    const start=(Math.max(0,current)+step+ordered.length)%ordered.length;
+    slots=ordered.slice(start,start+Number($('count').value));
+    index=entries.indexOf(slots[0]);
+  }
   render();
 }
 function render(){
@@ -41,6 +48,8 @@ function render(){
   $('total').textContent=entries.length;
   $('single').setAttribute('aria-pressed',!mosaic&&!browsing);
   $('mosaic').setAttribute('aria-pressed',mosaic&&!browsing);
+  $('mosaicDice').hidden=browsing||!mosaic;
+  $('mosaicDice').disabled=!entries.some(entry=>!entry.gif&&!entry.photo);
   $('count').disabled=!mosaic;
   const count=mosaic?Number($('count').value):1;
   const stage=$('stage');
@@ -116,11 +125,29 @@ $('dice').onclick=()=>{
   index=choices[Math.floor(Math.random()*choices.length)].i;
   mosaic=false;browsing=false;render();
 };
-$('gridDice').onclick=()=>{
+let mosaicSource='';
+function syncMosaic(){
+  const ordered=filteredEntries().map(match=>match.entry);
+  const source=ordered.map(entry=>entry.id).join(',');
+  if(source!==mosaicSource){
+    slots=ordered.slice(0,Number($('count').value));
+    mosaicSource=source;
+  }
+  return ordered;
+}
+
+function shuffleLibrary(){
   const ids=shuffle(entries.filter(entry=>!entry.gif&&!entry.photo).map(entry=>entry.id));
   gridOrder=new Map(ids.map((id,i)=>[id,i]));
   $('sort').value='shuffle';
+  mosaicSource='';
+  syncMosaic();
   renderList();
+}
+$('gridDice').onclick=shuffleLibrary;
+$('mosaicDice').onclick=()=>{
+  shuffleLibrary();
+  render();
 };
 $('top').onclick=()=>$('list').scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
 for(const id of ['size','date','type'])$(id).onchange=()=>renderList();
@@ -250,7 +277,7 @@ async function clearSelection(reset){
   try{
     if(reset) await window.library.reset();
     else await window.library.clear();
-    entries=[];slots=[];index=0;browsing=true;gridOrder.clear();
+    entries=[];slots=[];index=0;browsing=true;gridOrder.clear();mosaicSource='';
     $('path').textContent='';$('status').textContent='';$('search').value='';
     for(const id of ['size','date','type'])$(id).value='';
     $('sort').value='name';
@@ -277,14 +304,14 @@ $('resetDialog').onclose=()=>{
 };
 $('browse').onclick=()=>{browsing=true;render();renderList();};
 $('single').onclick=()=>{browsing=false;mosaic=false;render();};
-$('mosaic').onclick=()=>{browsing=false;mosaic=true;render();};
-$('count').onchange=()=>{for(let i=0;i<Number($('count').value);i++) if(!slots[i])slots[i]=entries[index+i];render();};
+$('mosaic').onclick=()=>{syncMosaic();browsing=false;mosaic=true;render();};
+$('count').onchange=()=>{for(let i=0;i<Number($('count').value);i++) if(!slots[i])slots[i]=filteredEntries()[i]?.entry;render();};
 $('previous').onclick=()=>advance(-1);
 $('next').onclick=()=>advance(1);
 $('preview').onchange=renderList;$('search').oninput=renderList;
 function setZoom(value){zoom=Math.max(80,Math.min(180,value));localStorage.zoom=zoom;document.documentElement.style.fontSize=zoom+'%';$('zoom').textContent=zoom+'%';}
 $('minus').onclick=()=>setZoom(zoom-10);$('plus').onclick=()=>setZoom(zoom+10);$('zoom').onclick=()=>setZoom(120);
-function language(){localStorage.language=$('language').value;document.documentElement.lang=$('language').value;for(const id of ['dice','top']){$(id).title=t(id);$(id).setAttribute('aria-label',t(id));}$('gridDice').title=t('shuffleGrid');$('gridDice').setAttribute('aria-label',t('shuffleGrid'));for(const node of document.querySelectorAll('[data-t]'))node.textContent=t(node.dataset.t);$('search').placeholder=t('search');render();}
+function language(){localStorage.language=$('language').value;document.documentElement.lang=$('language').value;for(const id of ['dice','top']){$(id).title=t(id);$(id).setAttribute('aria-label',t(id));}$('gridDice').title=t('shuffleGrid');$('gridDice').setAttribute('aria-label',t('shuffleGrid'));$('mosaicDice').title=t('shuffleGrid');$('mosaicDice').setAttribute('aria-label',t('shuffleGrid'));for(const node of document.querySelectorAll('[data-t]'))node.textContent=t(node.dataset.t);$('search').placeholder=t('search');render();}
 $('language').value=words[localStorage.language]?localStorage.language:'es';
 $('language').onchange=language;setZoom(zoom);language();renderList();
 
