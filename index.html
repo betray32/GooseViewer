@@ -1,9 +1,9 @@
 <!doctype html><html lang="es"><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; media-src goose:; img-src goose:; style-src 'self' 'unsafe-inline'">
 <title>GooseViewer</title><link rel="stylesheet" href="style.css">
-<header><strong>GooseViewer</strong><button id="choose" data-t="folder"></button><label><input type="checkbox" id="nested" checked> <span data-t="nested"></span></label><span id="path"></span>
+<header><strong>GooseViewer</strong><button id="choose" data-t="folder"></button><button id="clear" data-t="clear" disabled></button><label><input type="checkbox" id="nested" checked> <span data-t="nested"></span></label><label><input type="checkbox" id="images"> <span data-t="images"></span></label><span id="path"></span><button id="reset" data-t="reset"></button>
 <button id="minus" aria-label="Zoom −">⌕ −</button><button id="zoom">120%</button><button id="plus" aria-label="Zoom +">＋</button>
 <select id="language" aria-label="Language"><option value="es">ES</option><option value="en">EN</option><option value="pt">PT</option></select></header>
-<nav><button id="single" data-t="single"></button><button id="mosaic" data-t="mosaic"></button><select id="count" aria-label="Tarjetas"><option>3</option><option selected>4</option><option>5</option></select>
+<nav><button id="single" data-t="single"></button><button id="mosaic" data-t="mosaic"></button><select id="count" aria-label="Tarjetas"><option>3</option><option selected>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select>
 <button id="previous" aria-label="Previous">‹</button><button id="next" aria-label="Next">›</button><label><input type="checkbox" id="loop" checked> <span data-t="loop"></span></label><label><input type="checkbox" id="preview" checked> <span data-t="preview"></span></label><span id="status" role="status"></span></nav>
 <main><section id="stage"></section><aside><input id="search" type="search"><div id="list"></div></aside></main><script src="viewer.js"></script></html>

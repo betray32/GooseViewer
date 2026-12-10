@@ -1,18 +1,18 @@
 const $ = id => document.getElementById(id);
 const words = {
- es:['Carpeta de destino','Buscar en subcarpetas','Individual','Mosaico','Repetir lista','Miniaturas animadas','Buscar archivos','Elige una carpeta','Arrastra un vídeo aquí','No se pudo reproducir'],
- en:['Target folder','Include subfolders','Single','Mosaic','Loop playlist','Animated thumbnails','Search files','Choose a folder','Drag a video here','Could not play'],
- pt:['Pasta de destino','Incluir subpastas','Individual','Mosaico','Repetir lista','Miniaturas animadas','Buscar arquivos','Escolha uma pasta','Arraste um vídeo aqui','Não foi possível reproduzir']
+ es:['Carpeta de destino','Buscar en subcarpetas','Individual','Mosaico','Repetir lista','Miniaturas animadas','Buscar archivos','Elige una carpeta','Arrastra un vídeo aquí','No se pudo reproducir','Limpiar carpeta','Restablecer app','Incluir imágenes','¿Restablecer preferencias y limpiar la caché? Tus archivos se conservan.'],
+ en:['Target folder','Include subfolders','Single','Mosaic','Loop playlist','Animated thumbnails','Search files','Choose a folder','Drag a video here','Could not play','Clear folder','Reset app','Include images','Reset preferences and clear the cache? Your files will be kept.'],
+ pt:['Pasta de destino','Incluir subpastas','Individual','Mosaico','Repetir lista','Miniaturas animadas','Buscar arquivos','Escolha uma pasta','Arraste um vídeo aqui','Não foi possível reproduzir','Limpar pasta','Redefinir app','Incluir imagens','Redefinir preferências e limpar o cache? Seus arquivos serão mantidos.']
 };
-const keys=['folder','nested','single','mosaic','loop','preview','search','empty','drop','error'];
+const keys=['folder','nested','single','mosaic','loop','preview','search','empty','drop','error','clear','reset','images','confirm'];
 const t = key => words[$('language').value][keys.indexOf(key)];
 let entries=[], slots=[], index=0, mosaic=false, zoom=Number(localStorage.zoom)||120;
 let observer;
 function source(entry){return 'goose://'+entry.id+'/media';}
 function makeMedia(entry, preview=false){
-  const el=document.createElement(entry.gif?'img':'video');
+  const el=document.createElement(entry.gif||entry.photo?'img':'video');
   el.src=source(entry);
-  if(entry.gif) return el;
+  if(entry.gif||entry.photo) return el;
   el.muted=preview||mosaic;
   el.playsInline=true;
   el.preload=preview?'none':'metadata';
@@ -41,14 +41,14 @@ function render(){
   $('count').disabled=!mosaic;
   const count=mosaic?Number($('count').value):1;
   const stage=$('stage');
-  stage.style.gridTemplateColumns='repeat('+(mosaic?(count===3?3:count===4?2:3):1)+', minmax(0,1fr))';
+  stage.dataset.count=count;
   if(!entries.length){const empty=document.createElement('p');empty.className='empty';empty.textContent=t('empty');stage.append(empty);return;}
   for(let i=0;i<count;i++){
     const entry=mosaic?slots[i]:entries[index];
     const tile=document.createElement('div');tile.className='tile';
     if(entry){
       const media=makeMedia(entry);
-      if(!mosaic&&!entry.gif) media.addEventListener('ended',()=>advance(1,false));
+      if(!mosaic&&!entry.gif&&!entry.photo) media.addEventListener('ended',()=>advance(1,false));
       tile.append(media);
       const caption=document.createElement('div');caption.className='caption';caption.textContent=entry.name;tile.append(caption);
     }else tile.textContent=t('drop');
@@ -97,18 +97,37 @@ function renderList(){
     const title=document.createElement('span');title.textContent=entry.name;row.append(title);
     row.ondragstart=event=>event.dataTransfer.setData('text/plain','entry:'+entry.id);
     row.onclick=()=>{index=i;if(mosaic){const empty=slots.findIndex(item=>!item);const slot=empty>=0?empty:slots.length<Number($('count').value)?slots.length:0;slots[slot]=entry;}render();};
-    fragment.append(row);if($('preview').checked)observer.observe(row);
+    fragment.append(row);if($('preview').checked||entry.photo)observer.observe(row);
   });
   list.append(fragment);
 }
 async function scan(){
-  $('choose').disabled=true;$('nested').disabled=true;
-  try{entries=await window.library.scan($('nested').checked);index=0;slots=entries.slice(0,Number($('count').value));$('status').textContent=entries.length;render();renderList();}
+  $('choose').disabled=true;$('nested').disabled=true;$('images').disabled=true;$('clear').disabled=true;$('reset').disabled=true;
+  try{entries=await window.library.scan($('nested').checked,$('images').checked);index=0;slots=entries.slice(0,Number($('count').value));$('status').textContent=entries.length;render();renderList();}
   catch(error){$('status').textContent=error.message;}
-  finally{$('choose').disabled=false;$('nested').disabled=false;}
+  finally{$('choose').disabled=false;$('nested').disabled=false;$('images').disabled=false;$('clear').disabled=false;$('reset').disabled=false;}
 }
-$('choose').onclick=async()=>{const target=await window.library.choose();if(target){$('path').textContent=target;await scan();}};
-$('nested').onchange=()=>{if($('path').textContent)scan();};
+$('choose').onclick=async()=>{const target=await window.library.choose();if(target){$('path').textContent=target;$('clear').disabled=false;await scan();}};
+$('nested').onchange=$('images').onchange=()=>{if($('path').textContent)scan();};
+async function clearSelection(reset){
+  $('choose').disabled=true;
+  try{
+    if(reset) await window.library.reset();
+    else await window.library.clear();
+    entries=[];slots=[];index=0;
+    $('path').textContent='';$('status').textContent='';$('search').value='';
+    $('clear').disabled=true;
+    if(reset){
+      localStorage.clear();
+      location.reload();
+      return;
+    }
+    render();renderList();
+  }catch(error){$('status').textContent=error.message;}
+  finally{$('choose').disabled=false;}
+}
+$('clear').onclick=()=>clearSelection(false);
+$('reset').onclick=()=>{if(window.confirm(t('confirm')))clearSelection(true);};
 $('single').onclick=()=>{mosaic=false;render();};
 $('mosaic').onclick=()=>{mosaic=true;render();};
 $('count').onchange=()=>{for(let i=0;i<Number($('count').value);i++) if(!slots[i])slots[i]=entries[index+i];render();};

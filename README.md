@@ -5,3 +5,4 @@ Visor de videos locales para escritorio. Selecciona una carpeta, activa la búsq
 `npm install` y `npm start` abren la app. `npm run dist` empaqueta para el sistema anfitrión. Windows genera instalador y ZIP, Ubuntu AppImage y macOS DMG y ZIP. Para códecs que Chromium no pueda abrir, instala FFmpeg en PATH o define GOOSE_FFMPEG con su ruta absoluta. Ese modo convierte durante la reproducción y puede limitar el salto dentro del video. Los GIF se ven como imágenes animadas.
 
 Para empaquetar Windows, coloca un binario de FFmpeg en vendor/ffmpeg.exe. Si redistribuyes el paquete, incluye las licencias y el código fuente correspondiente al binario de FFmpeg que uses.
+El mosaico admite de 3 a 8 tarjetas. Activa Incluir imágenes para mezclar fotos con video. Limpiar carpeta cierra la selección actual. Restablecer app pide confirmación y limpia preferencias y caché. La app lee los originales y convierte formatos compatibles en memoria, sin crear copias de video en disco.
