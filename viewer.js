@@ -1,10 +1,10 @@
 const $ = id => document.getElementById(id);
 const words = {
- es:['Carpeta de destino','Buscar en subcarpetas','Individual','Mosaico','Repetir lista','Miniaturas animadas','Buscar archivos','Elige una carpeta','Arrastra un vídeo aquí','No se pudo reproducir','Limpiar carpeta','Restablecer app','Incluir imágenes','¿Restablecer preferencias y limpiar la caché? Tus archivos se conservan.','Pantalla completa','Cancelar','Biblioteca'],
- en:['Target folder','Include subfolders','Single','Mosaic','Loop playlist','Animated thumbnails','Search files','Choose a folder','Drag a video here','Could not play','Clear folder','Reset app','Include images','Reset preferences and clear the cache? Your files will be kept.','Fullscreen','Cancel','Library'],
- pt:['Pasta de destino','Incluir subpastas','Individual','Mosaico','Repetir lista','Miniaturas animadas','Buscar arquivos','Escolha uma pasta','Arraste um vídeo aqui','Não foi possível reproduzir','Limpar pasta','Redefinir app','Incluir imagens','Redefinir preferências e limpar o cache? Seus arquivos serão mantidos.','Tela cheia','Cancelar','Biblioteca']
+ es:['Carpeta de destino','Buscar en subcarpetas','Individual','Mosaico','Repetir lista','Miniaturas animadas','Buscar archivos','Elige una carpeta','Arrastra un vídeo aquí','No se pudo reproducir','Limpiar carpeta','Restablecer app','Incluir imágenes','¿Restablecer preferencias y limpiar la caché? Tus archivos se conservan.','Pantalla completa','Cancelar','Biblioteca','Nombre','Más recientes','Más antiguos','Mayor tamaño','Menor tamaño','Todo tamaño','Toda fecha','Todo tipo','Videos','Al azar','Volver arriba'],
+ en:['Target folder','Include subfolders','Single','Mosaic','Loop playlist','Animated thumbnails','Search files','Choose a folder','Drag a video here','Could not play','Clear folder','Reset app','Include images','Reset preferences and clear the cache? Your files will be kept.','Fullscreen','Cancel','Library','Name','Newest','Oldest','Largest','Smallest','Any size','Any date','Any type','Videos','Shuffle','Back to top'],
+ pt:['Pasta de destino','Incluir subpastas','Individual','Mosaico','Repetir lista','Miniaturas animadas','Buscar arquivos','Escolha uma pasta','Arraste um vídeo aqui','Não foi possível reproduzir','Limpar pasta','Redefinir app','Incluir imagens','Redefinir preferências e limpar o cache? Seus arquivos serão mantidos.','Tela cheia','Cancelar','Biblioteca','Nome','Mais recentes','Mais antigos','Maior tamanho','Menor tamanho','Qualquer tamanho','Qualquer data','Qualquer tipo','Vídeos','Aleatório','Voltar ao topo']
 };
-const keys=['folder','nested','single','mosaic','loop','preview','search','empty','drop','error','clear','reset','images','confirm','fullscreen','cancel','browse'];
+const keys=['folder','nested','single','mosaic','loop','preview','search','empty','drop','error','clear','reset','images','confirm','fullscreen','cancel','browse','name','new','old','large','small','size','date','type','videos','dice','top'];
 const t = key => words[$('language').value][keys.indexOf(key)];
 let entries=[], slots=[], index=0, mosaic=false, browsing=true, zoom=Number(localStorage.zoom)||120;
 
@@ -72,19 +72,61 @@ function render(){
     stage.append(tile);
   }
 }
+function filteredEntries(){
+  const query=$('search').value.toLowerCase();
+  const days=Number($('date').value);
+  const cutoff=Date.now()-days*86400000;
+  const size=$('size').value;
+  const type=$('type').value;
+  const matches=entries.map((entry,i)=>({entry,i})).filter(({entry})=>{
+    const kind=entry.photo?'photo':entry.gif?'gif':'video';
+    const sizeGroup=entry.bytes<25000000?'small':entry.bytes<100000000?'medium':'large';
+    return entry.name.toLowerCase().includes(query)&&(!days||entry.modified>=cutoff)
+      &&(!size||sizeGroup===size)&&(!type||kind===type);
+  });
+  const order=$('sort').value;
+  if(order!=='name')matches.sort(({entry:a},{entry:b})=>{
+    if(order==='new')return b.modified-a.modified;
+    if(order==='old')return a.modified-b.modified;
+    if(order==='large')return b.bytes-a.bytes;
+    return a.bytes-b.bytes;
+  });
+  return matches;
+}
+
+$('dice').onclick=()=>{
+  const pool=filteredEntries().filter(({entry})=>!entry.gif&&!entry.photo);
+  if(!pool.length)return;
+  const limit=mosaic?Math.min(pool.length,Number($('count').value)):1;
+  if(!mosaic&&pool.length>1){
+    const current=pool.findIndex(match=>match.i===index);
+    if(current>=0)pool.splice(current,1);
+  }
+  for(let i=0;i<limit;i++){
+    const j=i+Math.floor(Math.random()*(pool.length-i));
+    [pool[i],pool[j]]=[pool[j],pool[i]];
+  }
+  index=pool[0].i;
+  if(mosaic)slots=pool.slice(0,limit).map(match=>match.entry);
+  browsing=false;render();
+};
+$('top').onclick=()=>$('list').scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+for(const id of ['sort','size','date','type'])$(id).onchange=()=>renderList();
+
 let releaseList = () => {};
 function renderList(){
   releaseList();
   const list=$('list');
-  const query=$('search').value.toLowerCase();
-  const matching=entries.map((entry,i)=>({entry,i})).filter(({entry})=>entry.name.toLowerCase().includes(query));
+  const matching=filteredEntries();
+  $('total').textContent=matching.length;
+  $('top').hidden=true;
+  $('dice').disabled=!matching.some(({entry})=>!entry.gif&&!entry.photo);
   const spacer=document.createElement('div');
   spacer.className='library-spacer';
   list.replaceChildren(spacer);
   list.scrollTop=0;
   const mounted=new Map();
   let frame=0;
-  let scrolled=false;
 
   function unmount(row){
     const media=row.querySelector('video,img');
@@ -126,17 +168,18 @@ function renderList(){
   function update(){
     frame=0;
     if(!matching.length) return;
+    $('top').hidden=list.scrollTop<160;
     const width=list.clientWidth;
     if(!width) return;
     const gap=12;
-    const columns=browsing?Math.max(1,Math.min(6,Math.floor((width+gap)/150))):1;
+    const columns=browsing?Math.max(1,Math.min(matchMedia('(orientation: portrait)').matches?4:6,Math.floor((width+gap)/150))):1;
     const cardWidth=(width-gap*(columns-1))/columns;
-    const height=browsing?Math.round(cardWidth*1.48):52;
+    const height=browsing?Math.round(Math.min(cardWidth*1.48,330)):52;
     const pitch=height+gap;
     const rows=Math.ceil(matching.length/columns);
     spacer.style.height=Math.max(0,rows*pitch-gap)+'px';
     const firstRow=Math.floor(list.scrollTop/pitch);
-    const endRow=scrolled?Math.ceil((list.scrollTop+list.clientHeight)/pitch):firstRow+1;
+    const endRow=Math.ceil((list.scrollTop+list.clientHeight)/pitch);
     const start=firstRow*columns,end=Math.min(matching.length,endRow*columns);
     for(const [i,row] of mounted){
       if(i<start||i>=end){unmount(row);mounted.delete(i);}
@@ -159,7 +202,7 @@ function renderList(){
   function schedule(){
     if(!frame) frame=requestAnimationFrame(update);
   }
-  function scroll(){if(list.scrollTop>0)scrolled=true;schedule();}
+  function scroll(){schedule();}
   const resize=new ResizeObserver(schedule);
   resize.observe(list);
   list.addEventListener('scroll',scroll,{passive:true});
@@ -191,6 +234,8 @@ async function clearSelection(reset){
     else await window.library.clear();
     entries=[];slots=[];index=0;browsing=true;
     $('path').textContent='';$('status').textContent='';$('search').value='';
+    for(const id of ['size','date','type'])$(id).value='';
+    $('sort').value='name';
     $('clear').disabled=true;
     if(reset){
       localStorage.clear();
@@ -221,7 +266,7 @@ $('next').onclick=()=>advance(1);
 $('preview').onchange=renderList;$('search').oninput=renderList;
 function setZoom(value){zoom=Math.max(80,Math.min(180,value));localStorage.zoom=zoom;document.documentElement.style.fontSize=zoom+'%';$('zoom').textContent=zoom+'%';}
 $('minus').onclick=()=>setZoom(zoom-10);$('plus').onclick=()=>setZoom(zoom+10);$('zoom').onclick=()=>setZoom(120);
-function language(){localStorage.language=$('language').value;document.documentElement.lang=$('language').value;for(const node of document.querySelectorAll('[data-t]'))node.textContent=t(node.dataset.t);$('search').placeholder=t('search');render();}
+function language(){localStorage.language=$('language').value;document.documentElement.lang=$('language').value;for(const id of ['dice','top']){$(id).title=t(id);$(id).setAttribute('aria-label',t(id));}for(const node of document.querySelectorAll('[data-t]'))node.textContent=t(node.dataset.t);$('search').placeholder=t('search');render();}
 $('language').value=words[localStorage.language]?localStorage.language:'es';
 $('language').onchange=language;setZoom(zoom);language();renderList();
 

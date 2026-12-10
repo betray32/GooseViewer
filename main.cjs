@@ -1,5 +1,5 @@
 const { app, BrowserWindow, dialog, ipcMain, protocol, net } = require('electron');
-const { readdir } = require('node:fs/promises');
+const { readdir, stat } = require('node:fs/promises');
 const { join, extname, basename } = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { randomUUID } = require('node:crypto');
@@ -20,7 +20,9 @@ async function scan(folder, nested, includeImages, output) {
     const photo = images.test(extension);
     if (!entry.isFile() || !(formats.test(extension) || (includeImages && photo))) continue;
     const id = randomUUID();
-    output.push({id,path,name:basename(path),photo,gif:/\.gif$/i.test(path)});
+    const info = await stat(path).catch(() => null);
+    if (!info) continue;
+    output.push({id,path,name:basename(path),photo,bytes:info.size,modified:info.mtimeMs,gif:/\.gif$/i.test(path)});
   }
 }
 app.whenReady().then(() => {
@@ -61,7 +63,7 @@ app.whenReady().then(() => {
     if (scanGeneration !== generation) return [];
     media.clear();
     for (const entry of entries) media.set(entry.id,entry);
-    return entries.sort((a,b)=>a.path.localeCompare(b.path,undefined,{numeric:true})).map(({id,name,gif,photo})=>({id,name,gif,photo}));
+    return entries.sort((a,b)=>a.path.localeCompare(b.path,undefined,{numeric:true})).map(({id,name,gif,photo,bytes,modified})=>({id,name,gif,photo,bytes,modified}));
   });
   const open = () => {
     const win = new BrowserWindow({width:1440,height:950,minWidth:560,minHeight:420,backgroundColor:'#111519',icon:join(__dirname,'build','icon.png'),
