@@ -23,22 +23,34 @@ const formats = /^(mp4|m4v|webm|mov|mkv|avi|mpeg|mpg|wmv|flv|ts|m2ts|ogv|3gp|vob
 const images = /^(jpg|jpeg|png|webp|avif|bmp|ico)$/i;
 app.commandLine.appendSwitch('disable-http-cache');
 
-async function scan(folder, nested, includeImages, output) {
+async function scan(folder, nested, includeImages, output, progress, isCurrent) {
   const files = [];
   const pending = [folder];
-  while (pending.length) {
-    const current = pending.pop();
-    const items = await readdir(current,{withFileTypes:true}).catch(() => []);
-    for (const entry of items) {
-      const path = join(current,entry.name);
-      if (entry.isDirectory()) { if (nested) pending.push(path); continue; }
-      if (!entry.isFile()) continue;
-      const extension = extname(path).slice(1);
-      const photo = images.test(extension);
-      if (formats.test(extension) || (includeImages && photo)) files.push({path,photo});
-    }
-  }
-  for (let i = 0; i < files.length; i += 64) {
+  let active = 0;
+  await new Promise(done => {
+    const pump = () => {
+      while (active < 8 && pending.length && isCurrent()) {
+        const current = pending.pop();
+        active++;
+        readdir(current,{withFileTypes:true}).catch(() => []).then(items => {
+          for (const entry of items) {
+            const path = join(current,entry.name);
+            if (entry.isDirectory()) { if (nested) pending.push(path); continue; }
+            if (!entry.isFile()) continue;
+            const extension = extname(path).slice(1);
+            const photo = images.test(extension);
+            if (formats.test(extension) || (includeImages && photo)) files.push({path,photo});
+          }
+          progress(files.length);
+          active--;
+          pump();
+        });
+      }
+      if (!active && (!pending.length || !isCurrent())) done();
+    };
+    pump();
+  });
+  for (let i = 0; i < files.length && isCurrent(); i += 64) {
     await Promise.all(files.slice(i,i+64).map(async ({path,photo}) => {
       const info = await stat(path).catch(() => null);
       if (info) output.push({id:randomUUID(),path,name:basename(path),photo,bytes:info.size,modified:info.mtimeMs,gif:/\.gif$/i.test(path)});
@@ -133,7 +145,14 @@ else app.whenReady().then(() => {
     if (!library?.target) return [];
     const scanGeneration = ++library.generation;
     const entries = [];
-    await scan(library.target,nested,includeImages,entries);
+    let last = 0;
+    const progress = count => {
+      const now = Date.now();
+      if (now - last < 150 || event.sender.isDestroyed()) return;
+      last = now;
+      event.sender.send('scan-progress',count);
+    };
+    await scan(library.target,nested,includeImages,entries,progress,() => libraries.has(senderId) && scanGeneration === library.generation);
     if (!libraries.has(senderId) || scanGeneration !== library.generation) return [];
     clearLibraryMedia(library);
     for (const entry of entries) {

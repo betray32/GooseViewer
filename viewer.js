@@ -1,11 +1,47 @@
 const $ = id => document.getElementById(id);
 const words = {
- es:['Carpeta de destino','Buscar en subcarpetas','Individual','Mosaico','Repetir lista','Miniaturas animadas','Buscar archivos','Elige una carpeta','Arrastra un vídeo aquí','No se pudo reproducir','Limpiar carpeta','Restablecer app','Incluir imágenes','¿Restablecer preferencias y limpiar la caché? Tus archivos se conservan.','Pantalla completa','Cancelar','Biblioteca','Nombre','Más recientes','Más antiguos','Mayor tamaño','Menor tamaño','Todo tamaño','Toda fecha','Todo tipo','Videos','Al azar','Volver arriba','Barajar grilla','← Volver','Volumen maestro','Mostrar en carpeta','Girar 90°','Repetir video','Reproducir o pausar','Silenciar o activar audio','Posición','Volumen del reproductor','archivos'],
- en:['Target folder','Include subfolders','Single','Mosaic','Loop playlist','Animated thumbnails','Search files','Choose a folder','Drag a video here','Could not play','Clear folder','Reset app','Include images','Reset preferences and clear the cache? Your files will be kept.','Fullscreen','Cancel','Library','Name','Newest','Oldest','Largest','Smallest','Any size','Any date','Any type','Videos','Shuffle','Back to top','Shuffle grid','← Back','Master volume','Show in folder','Rotate 90°','Repeat video','Play or pause','Mute or unmute','Position','Player volume','files'],
- pt:['Pasta de destino','Incluir subpastas','Individual','Mosaico','Repetir lista','Miniaturas animadas','Buscar arquivos','Escolha uma pasta','Arraste um vídeo aqui','Não foi possível reproduzir','Limpar pasta','Redefinir app','Incluir imagens','Redefinir preferências e limpar o cache? Seus arquivos serão mantidos.','Tela cheia','Cancelar','Biblioteca','Nome','Mais recentes','Mais antigos','Maior tamanho','Menor tamanho','Qualquer tamanho','Qualquer data','Qualquer tipo','Vídeos','Aleatório','Voltar ao topo','Embaralhar grade','← Voltar','Volume mestre','Mostrar na pasta','Girar 90°','Repetir vídeo','Reproduzir ou pausar','Ativar ou silenciar áudio','Posição','Volume do player','arquivos']
+ es:['Carpeta de destino','Buscar en subcarpetas','Individual','Mosaico','Repetir lista','Miniaturas animadas','Buscar archivos','Elige una carpeta','Arrastra un vídeo aquí','No se pudo reproducir','Limpiar carpeta','Restablecer app','Incluir imágenes','¿Restablecer preferencias y limpiar la caché? Tus archivos se conservan.','Pantalla completa','Cancelar','Biblioteca','Nombre','Más recientes','Más antiguos','Mayor tamaño','Menor tamaño','Todo tamaño','Toda fecha','Todo tipo','Videos','Al azar','Volver arriba','Barajar grilla','← Volver','Volumen maestro','Mostrar en carpeta','Girar 90°','Repetir video','Reproducir o pausar','Silenciar o activar audio','Posición','Volumen del reproductor','archivos','Escaneando…','Skins'],
+ en:['Target folder','Include subfolders','Single','Mosaic','Loop playlist','Animated thumbnails','Search files','Choose a folder','Drag a video here','Could not play','Clear folder','Reset app','Include images','Reset preferences and clear the cache? Your files will be kept.','Fullscreen','Cancel','Library','Name','Newest','Oldest','Largest','Smallest','Any size','Any date','Any type','Videos','Shuffle','Back to top','Shuffle grid','← Back','Master volume','Show in folder','Rotate 90°','Repeat video','Play or pause','Mute or unmute','Position','Player volume','files','Scanning…','Skins'],
+ pt:['Pasta de destino','Incluir subpastas','Individual','Mosaico','Repetir lista','Miniaturas animadas','Buscar arquivos','Escolha uma pasta','Arraste um vídeo aqui','Não foi possível reproduzir','Limpar pasta','Redefinir app','Incluir imagens','Redefinir preferências e limpar o cache? Seus arquivos serão mantidos.','Tela cheia','Cancelar','Biblioteca','Nome','Mais recentes','Mais antigos','Maior tamanho','Menor tamanho','Qualquer tamanho','Qualquer data','Qualquer tipo','Vídeos','Aleatório','Voltar ao topo','Embaralhar grade','← Voltar','Volume mestre','Mostrar na pasta','Girar 90°','Repetir vídeo','Reproduzir ou pausar','Ativar ou silenciar áudio','Posição','Volume do player','arquivos','Escaneando…','Skins']
 };
-const keys=['folder','nested','single','mosaic','loop','preview','search','empty','drop','error','clear','reset','images','confirm','fullscreen','cancel','browse','name','new','old','large','small','size','date','type','videos','dice','top','shuffleGrid','back','master','reveal','rotate','repeatVideo','play','mute','position','volume','files'];
+const keys=['folder','nested','single','mosaic','loop','preview','search','empty','drop','error','clear','reset','images','confirm','fullscreen','cancel','browse','name','new','old','large','small','size','date','type','videos','dice','top','shuffleGrid','back','master','reveal','rotate','repeatVideo','play','mute','position','volume','files','scanning','skins'];
 const t = key => words[$('language').value][keys.indexOf(key)];
+const skins=[['neon',['Neón', 'Neon', 'Neon'],'#a33bf3','#f72572'],['dark',['Oscuro', 'Dark', 'Escuro'],'#f97316','#ea580c'],['midnight',['Medianoche', 'Midnight', 'Meia-noite'],'#22d3ee','#6366f1'],['circuit',['Circuito', 'Circuit', 'Circuito'],'#facc15','#ca8a04'],['matrix',['Matrix', 'Matrix', 'Matrix'],'#00c030','#00ff41'],['vaporwave',['Vaporwave', 'Vaporwave', 'Vaporwave'],'#c026d3','#f472b6'],['teal',['Turquesa', 'Teal', 'Turquesa'],'#28bfb1','#2baab9'],['gold',['Dorado', 'Gold', 'Dourado'],'#e3bd52','#fae49b'],['light',['Claro', 'Light', 'Claro'],'#2563eb','#7c3aed']];
+let skin=skins.some(item=>item[0]===localStorage.skin)?localStorage.skin:'neon';
+document.documentElement.dataset.skin=skin;
+function setSkin(id){
+  skin=id;document.documentElement.dataset.skin=id;localStorage.skin=id;buildSkinMenu();
+}
+function buildSkinMenu(){
+  const menu=$('skinMenu');
+  const column=['es','en','pt'].indexOf($('language').value);
+  menu.replaceChildren(...skins.map(([id,names,a,b])=>{
+    const item=document.createElement('button');
+    item.type='button';item.setAttribute('role','menuitemradio');item.setAttribute('aria-checked',id===skin);
+    const swatch=document.createElement('span');swatch.className='swatch';swatch.style.setProperty('--sw-a',a);swatch.style.setProperty('--sw-b',b);
+    const label=document.createElement('span');label.textContent=names[Math.max(0,column)];
+    item.append(swatch,label);
+    if(id===skin){const tick=document.createElement('span');tick.className='tick';tick.textContent='✓';item.append(tick);}
+    item.onclick=()=>{setSkin(id);closeSkins();};
+    return item;
+  }));
+}
+function closeSkins(focus){$('skinMenu').hidden=true;$('skins').setAttribute('aria-expanded','false');if(focus)$('skins').focus();}
+$('skins').onclick=()=>{
+  const open=$('skinMenu').hidden;
+  $('skinMenu').hidden=!open;$('skins').setAttribute('aria-expanded',open);
+  if(open)($('skinMenu').querySelector('[aria-checked=true]')||$('skinMenu').firstChild).focus();
+};
+document.addEventListener('pointerdown',event=>{if(!$('skinMenu').hidden&&!$('skinWrap').contains(event.target))closeSkins();});
+document.addEventListener('keydown',event=>{
+  if($('skinMenu').hidden)return;
+  if(event.key==='Escape'){closeSkins(true);return;}
+  if(event.key!=='ArrowDown'&&event.key!=='ArrowUp')return;
+  event.preventDefault();
+  const items=[...$('skinMenu').querySelectorAll('button')];
+  const at=items.indexOf(document.activeElement);
+  items[(at+(event.key==='ArrowDown'?1:-1)+items.length)%items.length].focus();
+});
 let entries=[], slots=[], index=0, mosaic=false, browsing=true, zoom=Number(localStorage.zoom)||120;
 
 function source(entry){return 'goose://'+entry.id+'/media';}
@@ -486,21 +522,40 @@ function renderList(){
     list.replaceChildren(empty);
   }else update();
 }
+window.library.onScanProgress(count=>{if(scanning)$('status').textContent=t('scanning')+' '+count;});
+let scanning=false;
 async function scan(){
+  scanning=true;$('status').textContent=t('scanning');
   $('choose').disabled=true;$('nested').disabled=true;$('images').disabled=true;$('clear').disabled=true;$('reset').disabled=true;
   try{entries=await window.library.scan($('nested').checked,$('images').checked);index=0;returnView=null;gridOrder.clear();rotations.clear();if($('sort').value==='shuffle')$('sort').value='name';slots=entries.slice(0,Number($('count').value));$('status').textContent=entries.length+' '+t('files');render();renderList();}
   catch(error){$('status').textContent=error.message;}
-  finally{$('choose').disabled=false;$('nested').disabled=false;$('images').disabled=false;$('clear').disabled=false;$('reset').disabled=false;}
+  finally{scanning=false;$('choose').disabled=false;$('nested').disabled=false;$('images').disabled=false;$('clear').disabled=false;$('reset').disabled=false;}
 }
-$('choose').onclick=async()=>{const target=await window.library.choose();if(target){$('path').textContent=target;$('clear').disabled=false;await scan();}};
-$('nested').onchange=$('images').onchange=()=>{if($('path').textContent)scan();};
+function setPath(target){
+  const box=$('path');
+  box.replaceChildren();
+  box.dataset.full=target||'';
+  box.title=target||'';
+  if(!target)return;
+  const parts=target.split(/[/\x5c]+/).filter(Boolean);
+  const name=parts.length>1?parts.pop():target;
+  const parent=parts.length?target.slice(0,target.length-name.length).replace(/[/\x5c]+$/,''):'';
+  const icon=document.createElement('span');icon.className='path-icon';icon.textContent='📂';
+  const text=document.createElement('span');text.className='path-text';
+  const strong=document.createElement('strong');strong.textContent=name;text.append(strong);
+  if(parent){const dim=document.createElement('small');dim.textContent=parent;text.append(dim);}
+  const check=document.createElement('span');check.className='path-check';check.textContent='✓';
+  box.append(icon,text,check);
+}
+$('choose').onclick=async()=>{const target=await window.library.choose();if(target){setPath(target);$('clear').disabled=false;await scan();}};
+$('nested').onchange=$('images').onchange=()=>{if($('path').dataset.full)scan();};
 async function clearSelection(reset){
   $('choose').disabled=true;
   try{
     if(reset) await window.library.reset();
     else await window.library.clear();
     entries=[];slots=[];index=0;browsing=true;returnView=null;gridOrder.clear();rotations.clear();mosaicSource='';
-    $('path').textContent='';$('status').textContent='';$('search').value='';
+    setPath('');$('status').textContent='';$('search').value='';
     for(const id of ['size','date','type'])$(id).value='';
     $('sort').value='name';
     $('clear').disabled=true;
@@ -512,6 +567,7 @@ async function clearSelection(reset){
       $('nested').checked=true;$('images').checked=false;
       $('preview').checked=true;$('loop').checked=true;$('count').value='4';
       mosaic=false;
+      skin='neon';document.documentElement.dataset.skin=skin;localStorage.skin=skin;
       setZoom(120);language();
     }
     render();renderList();
@@ -535,7 +591,7 @@ $('next').onclick=()=>advance(1);
 $('preview').onchange=renderList;$('search').oninput=renderList;
 function setZoom(value){zoom=Math.max(80,Math.min(180,value));localStorage.zoom=zoom;document.documentElement.style.fontSize=zoom+'%';$('zoom').textContent=zoom+'%';}
 $('minus').onclick=()=>setZoom(zoom-10);$('plus').onclick=()=>setZoom(zoom+10);$('zoom').onclick=()=>setZoom(120);
-function language(){localStorage.language=$('language').value;if(entries.length)$('status').textContent=entries.length+' '+t('files');document.documentElement.lang=$('language').value;for(const id of ['dice','top']){$(id).title=t(id);$(id).setAttribute('aria-label',t(id));}$('gridDice').title=t('shuffleGrid');$('gridDice').setAttribute('aria-label',t('shuffleGrid'));$('mosaicDice').title=t('shuffleGrid');$('mosaicDice').setAttribute('aria-label',t('shuffleGrid'));for(const node of document.querySelectorAll('[data-t]'))node.textContent=t(node.dataset.t);$('search').placeholder=t('search');render();}
+function language(){localStorage.language=$('language').value;if(entries.length)$('status').textContent=entries.length+' '+t('files');document.documentElement.lang=$('language').value;for(const id of ['dice','top']){$(id).title=t(id);$(id).setAttribute('aria-label',t(id));}$('gridDice').title=t('shuffleGrid');$('gridDice').setAttribute('aria-label',t('shuffleGrid'));$('mosaicDice').title=t('shuffleGrid');$('mosaicDice').setAttribute('aria-label',t('shuffleGrid'));for(const node of document.querySelectorAll('[data-t]'))node.textContent=t(node.dataset.t);$('search').placeholder=t('search');buildSkinMenu();render();}
 $('language').value=words[localStorage.language]?localStorage.language:'es';
 $('language').onchange=language;setZoom(zoom);language();renderList();
 
