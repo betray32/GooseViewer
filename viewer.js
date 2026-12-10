@@ -45,10 +45,15 @@ let playerMuted=localStorage.playerMuted==='true';
 let repeatVideo=localStorage.repeatVideo==='true';
 const rotations=new Map();
 let releasePlayer=()=>{};
-$('master').value=localStorage.masterVolume??1;
+if(localStorage.masterVolumeScale!=='10'){
+  const oldMaster=Number(localStorage.masterVolume);
+  localStorage.masterVolume=Number.isFinite(oldMaster)?String(Math.min(10,oldMaster*10)):'10';
+  localStorage.masterVolumeScale='10';
+}
+$('master').value=localStorage.masterVolume??'10';
 $('master').oninput=()=>{
   localStorage.masterVolume=$('master').value;
-  if(masterGain)masterGain.gain.value=Number($('master').value);
+  if(masterGain)masterGain.gain.value=Number($('master').value)/10;
 };
 
 function audioFor(video){
@@ -58,7 +63,7 @@ function audioFor(video){
     compressor.threshold.value=-22;
     compressor.ratio.value=4;
     masterGain=audio.createGain();
-    masterGain.gain.value=Number($('master').value);
+    masterGain.gain.value=Number($('master').value)/10;
     compressor.connect(masterGain).connect(audio.destination);
   }
   const node=audio.createMediaElementSource(video);
@@ -501,7 +506,7 @@ async function clearSelection(reset){
     $('clear').disabled=true;
     if(reset){
       localStorage.clear();
-      playerVolume=1;playerMuted=false;repeatVideo=false;$('master').value='1';
+      playerVolume=1;playerMuted=false;repeatVideo=false;$('master').value='10';localStorage.masterVolume='10';localStorage.masterVolumeScale='10';
       if(masterGain)masterGain.gain.value=1;
       $('language').value='es';
       $('nested').checked=true;$('images').checked=false;
@@ -551,4 +556,5 @@ document.addEventListener('keydown',event=>{
     toggleFullscreen();
   }
 });
+
 
