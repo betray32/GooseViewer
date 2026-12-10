@@ -52,3 +52,4 @@ dialog{background:#1c1325;border-color:#694878}
 @media(prefers-reduced-motion:reduce){button{transition:none}}
 .library-empty{grid-column:1/-1;color:#c3afce;margin:.7rem .25rem} #path:empty{display:none}
 .brand img{image-rendering:auto}
+#list,.browsing #list{display:block;min-height:0;padding:0;overflow-y:auto;overflow-x:hidden;scrollbar-gutter:stable} .library-spacer{position:relative;width:100%} #list .entry{position:absolute;margin:0;min-height:0;aspect-ratio:auto;transform:none} .browsing .entry{border-color:#855087}.browsing .entry:hover{border-color:#ee78be}
