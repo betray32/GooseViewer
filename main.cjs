@@ -58,7 +58,7 @@ async function scan(folder, nested, includeImages, output, progress, isCurrent) 
     }));
   }
 }
-const ffmpeg = process.env.GOOSE_FFMPEG || (app.isPackaged && process.platform === 'win32' ? join(process.resourcesPath,'ffmpeg.exe') : 'ffmpeg');
+const ffmpeg = process.env.GOOSE_FFMPEG || (app.isPackaged ? join(process.resourcesPath, process.platform === 'win32' ? 'ffmpeg.exe' : 'ffmpeg') : 'ffmpeg');
 const contentTypes={mp4:'video/mp4',m4v:'video/mp4',webm:'video/webm',mov:'video/quicktime',mkv:'video/x-matroska',ogv:'video/ogg',gif:'image/gif',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',avif:'image/avif',bmp:'image/bmp',ico:'image/x-icon'};
 function fileResponse(entry, request){
   const size=entry.bytes;
