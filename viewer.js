@@ -551,7 +551,7 @@ function render(){
     const tile=document.createElement('div');tile.className='tile';
     if(entry){
       const media=makeMedia(entry);
-      const resume=mosaic?0:resumeTimes.get(entry.id);
+      const resume=resumeTimes.get(entry.id);
       if(resume){
         resumeTimes.delete(entry.id);
         if(media.tagName==='VIDEO')media.addEventListener('loadedmetadata',()=>{if(media.duration>resume+.5)media.currentTime=resume;},{once:true});
@@ -1124,12 +1124,15 @@ $('mosaic').onclick=()=>{
   const fromSingle=!browsing&&!mosaic;
   returnView=null;syncMosaic();
   const current=fromSingle?entries[index]:null;
+  const playing=fromSingle?$('stage').querySelector('video')?.currentTime:0;
+  if(current&&playing>0.3)resumeTimes.set(current.id,playing);
   if(current&&!slots.includes(current)){
     const count=Number($('count').value);
     const free=Array.from({length:count},(_,slot)=>slot).find(slot=>!slots[slot]);
     slots[free??0]=current;
   }
   browsing=false;mosaic=true;render();
+  if(current)resumeTimes.delete(current.id);
 };
 $('count').onchange=()=>{for(let i=0;i<Number($('count').value);i++) if(!slots[i])slots[i]=filteredEntries()[i]?.entry;render();};
 $('previous').onclick=()=>advance(-1);
