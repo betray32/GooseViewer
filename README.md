@@ -1,68 +1,73 @@
-# GooseViewer
+<p align="center">
+  <img src="assets/banner.svg" alt="GooseViewer" width="100%">
+</p>
 
-Visor de escritorio para explorar videos e imágenes locales, reproducirlos y montar mosaicos. Selecciona una carpeta, navega por la biblioteca y arma una vista con hasta ocho videos. Tus archivos originales se leen desde disco y permanecen en su ubicación.
+<p align="center">
+  <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue">
+  <img alt="Platforms: Windows, Linux, macOS" src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey">
+  <img alt="Built with Electron" src="https://img.shields.io/badge/built%20with-Electron-f6b25c">
+</p>
 
-**Plataformas:** Windows, Linux y macOS  
-**Interfaz:** español, inglés y portugués  
-**Licencia del proyecto:** MIT
+<p align="center"><img src="assets/icon.png" alt="GooseViewer icon" width="96"></p>
 
-## Instalar en Windows
+**GooseViewer** is a desktop app to explore local videos and images, play them, and build mosaics of up to eight videos. Your files are read from disk and never moved or modified.
 
-Descarga **GooseViewer Setup** desde [Releases](https://github.com/betray32/GooseViewer/releases) y ejecútalo. El ZIP de la misma página ofrece una copia portable.
+- **Languages:** English, Spanish and Portuguese.
+- **Platforms:** Windows builds are published. Linux (AppImage) and macOS (dmg) packages are configured but not published yet.
 
-Cada vez que abres GooseViewer se crea una ventana nueva. Cada ventana mantiene su propia carpeta, filtros y reproducción.
+## Install (Windows)
 
-## Usar la biblioteca
+Download **GooseViewer Setup** from [Releases](https://github.com/betray32/GooseViewer/releases) and run it. The ZIP on the same page is a portable copy. Each launch opens a new window, and every window keeps its own folder, filters and playback.
 
-1. Pulsa **Carpeta de destino** y elige una carpeta.
-2. Activa **Buscar en subcarpetas** para incluir su contenido anidado.
-3. Activa **Incluir imágenes** cuando quieras añadir imágenes a la biblioteca.
-4. Busca por nombre y filtra por tipo, fecha de modificación o tamaño. Ordena por nombre, fecha o tamaño.
-5. Desplázate por la biblioteca. La app monta las tarjetas visibles y carga las vistas previas desde disco conforme aparecen en pantalla.
+## Library
 
-Pasa el cursor sobre una tarjeta para iniciar su vista previa. Se animan como máximo tres miniaturas a la vez para limitar el uso de recursos. Pulsa una tarjeta para abrirla en reproducción individual.
+1. Press **Destination folder** and choose a folder.
+2. Turn on **Search subfolders** to include nested content.
+3. Turn on **Include images** to add images to the library.
+4. Search by name; filter by type, modified date or size; sort by name, date or size.
+5. Scroll freely: only visible cards are mounted and previews load from disk as they appear.
 
-## Reproducción y mosaicos
+Hover a card to preview it (at most three thumbnails animate at once). Click a card to open it in single playback.
 
-- **Individual:** reproduce un archivo, salta a cualquier punto, ajusta volumen, silencia, gira el video en pasos de 90° y activa el bucle.
-- **Mosaico:** muestra de 3 a 8 tarjetas. Arrastra videos desde la biblioteca para agregarlos y arrastra tarjetas para cambiar su posición.
-- **Dados:** el dado de Individual elige un video al azar. El dado de Mosaico baraja los videos de la biblioteca. El orden de la tirada se conserva al cambiar de vista.
-- **Volver:** regresa a la biblioteca o al mosaico desde donde abriste el video.
-- **Audio:** el volumen maestro ajusta la salida general de la app. El volumen y el silencio del reproductor individual se conservan al cambiar de video.
-- **Pantalla completa:** usa el botón superior o F11. En una ventana vertical, la biblioteca se coloca bajo el mosaico.
-- **Clic derecho:** en Individual, abre la ubicación del archivo en el Explorador de Windows o el gestor de archivos del sistema.
+## Playback and mosaics
 
-El botón **Limpiar carpeta** cierra la selección actual. **Restablecer app** pregunta antes de limpiar la caché y las preferencias. Ninguna de estas opciones borra los archivos multimedia.
+- **Single:** seek, volume, mute, 90 degree rotation and loop.
+- **Mosaic:** 3-8 tiles. Drag videos in from the library and drag tiles to reorder.
+- **Dice:** in Single, pick a random video; in Mosaic, shuffle the library. The order is kept when you switch views.
+- **Fullscreen:** top button or `F11`. In a vertical window the library sits below the mosaic.
+- **Right-click** (Single): reveal the file in your file manager.
 
-## Formatos
+**Clear folder** closes the current selection and **Reset app** asks before clearing cache and preferences. Neither deletes your media.
 
-La app reconoce videos MP4, M4V, WebM, MOV, MKV, AVI, MPEG, MPG, WMV, FLV, TS, M2TS, OGV, 3GP, VOB, ASF y RMVB. También muestra GIF animados. Si activas **Incluir imágenes**, admite JPG, JPEG, PNG, WebP, AVIF, BMP e ICO.
+## Formats
 
-Chromium reproduce directamente los formatos que admite. Para otros formatos, GooseViewer usa FFmpeg y convierte mientras reproduce, sin guardar un video convertido en disco. El desplazamiento en un archivo convertido comienza en la posición solicitada. El soporte depende de los códecs incluidos en FFmpeg.
+Videos: MP4, M4V, WebM, MOV, MKV, AVI, MPEG, MPG, WMV, FLV, TS, M2TS, OGV, 3GP, VOB, ASF, RMVB. Animated GIFs are supported. With **Include images**: JPG, JPEG, PNG, WebP, AVIF, BMP, ICO.
 
-## Compilar desde el código
+Chromium plays what it supports natively. For anything else GooseViewer transcodes on the fly with FFmpeg, without saving a converted copy.
 
-Requiere Node.js y npm. Para iniciar desde el código:
+## Build from source
+
+Requires Node.js and npm.
 
 ```sh
 npm install
-npm start
+npm start          # run from source
+npm run dist       # package for the current platform
 ```
 
-Para crear el paquete para la plataforma actual:
+Windows packages bundle `vendor/ffmpeg.exe`, which is **not** included in this repository: place an FFmpeg build there first and check its redistribution terms. On Linux and macOS, install FFmpeg on the system or set `GOOSE_FFMPEG` to the executable path. Electron Builder packages for the host OS, so build each platform on that platform.
 
-```sh
-npm run dist
-```
+## Privacy
 
-El instalador y ZIP de Windows incluyen vendor/ffmpeg.exe. Ese binario no se distribuye en el repositorio. Coloca allí una compilación de FFmpeg antes de generar paquetes Windows y revisa sus términos de redistribución. En Linux y macOS, instala FFmpeg en el sistema o establece la variable GOOSE_FFMPEG con la ruta al ejecutable.
+Everything runs locally: the media server, the interface and FFmpeg. Nothing is uploaded.
 
-Electron Builder genera los paquetes para el sistema operativo anfitrión. Para preparar una versión de otra plataforma, compílala en un equipo o entorno de ese sistema.
+## Credits and license
 
-## Privacidad
+Released under the MIT License.
 
-GooseViewer abre los archivos seleccionados localmente. El servidor de medios y la interfaz funcionan dentro de la app. FFmpeg se ejecuta localmente cuando hace falta convertir un formato para reproducirlo.
+| Tool | Used for | License |
+|---|---|---|
+| [Electron](https://www.electronjs.org/) / [electron-builder](https://www.electron.build/) | App shell and packaging | MIT |
+| [FFmpeg](https://ffmpeg.org/) | Playback of formats Chromium cannot decode | LGPL-2.1+ / GPL (depends on the build you bundle) |
 
-## Proyecto
-
-[Repositorio en GitHub](https://github.com/betray32/GooseViewer) · [Reportar un problema](https://github.com/betray32/GooseViewer/issues) · [Releases](https://github.com/betray32/GooseViewer/releases)
+[GitHub](https://github.com/betray32/GooseViewer) · [Report an issue](https://github.com/betray32/GooseViewer/issues) · [Releases](https://github.com/betray32/GooseViewer/releases)
