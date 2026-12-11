@@ -654,8 +654,9 @@ $('dice').onclick=()=>{
   const pool=filteredEntries().filter(({entry})=>!entry.gif&&!entry.photo);
   if(!pool.length)return;
   if(browsing)returnView={view:'library',scroll:$('list').scrollTop};
-  shuffleLibrary(entries[index]?.id);
-  index=filteredEntries().find(({entry})=>!entry.gif&&!entry.photo).i;
+  const others=pool.filter(({entry})=>entry!==entries[index]);
+  const pick=(others.length?others:pool)[Math.floor(Math.random()*(others.length||pool.length))];
+  index=pick.i;
   mosaic=false;browsing=false;render();
 };
 let mosaicSource='';
