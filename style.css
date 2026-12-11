@@ -298,3 +298,9 @@ button.danger:hover:not(:disabled){background:linear-gradient(115deg,#e8405e,#ff
 .toast{position:fixed;left:50%;bottom:1.4rem;transform:translateX(-50%);z-index:2147483001;padding:.55rem 1rem;border-radius:999px;border:1px solid var(--accent-line);background:var(--panel);color:var(--text);box-shadow:0 10px 30px #000a;animation:ctxin .15s ease-out;transition:opacity .35s}
 .toast.out{opacity:0}
 .individual-player:fullscreen{border:0;border-radius:0;background:var(--bg)}
+
+.tile:has(>.tile-progress){grid-template-rows:minmax(0,1fr) auto auto}
+.tile-progress{position:relative;height:6px;background:color-mix(in srgb,var(--text) 20%,transparent);cursor:pointer;touch-action:none;transition:height .12s}
+.tile-progress::before{content:"";position:absolute;inset:-7px 0}
+.tile-progress:hover{height:11px}
+.tile-progress i{display:block;width:0;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent-2));transition:width .25s linear;pointer-events:none}

@@ -483,6 +483,45 @@ $('back').onclick=()=>{
   }
 };
 
+
+function clock(seconds){
+  if(!Number.isFinite(seconds)||seconds<0)return '0:00';
+  const total=Math.floor(seconds),h=Math.floor(total/3600),m=Math.floor(total%3600/60),s=total%60;
+  return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(s).padStart(2,'0');
+}
+function progressBar(video,tile){
+  const bar=document.createElement('div');
+  bar.className='tile-progress';bar.setAttribute('role','slider');bar.setAttribute('aria-label',t('position')||'Position');
+  const fill=document.createElement('i');bar.append(fill);
+  const paint=()=>{
+    const length=video.duration;
+    const ratio=length>0?Math.min(1,video.currentTime/length):0;
+    fill.style.width=(ratio*100)+'%';
+    bar.title=clock(video.currentTime)+' / '+clock(length);
+    bar.setAttribute('aria-valuenow',Math.round(ratio*100));
+  };
+  for(const event of ['timeupdate','loadedmetadata','durationchange','seeked'])video.addEventListener(event,paint);
+  const seek=event=>{
+    const box=bar.getBoundingClientRect();
+    if(!(video.duration>0)||!box.width)return;
+    video.currentTime=Math.max(0,Math.min(1,(event.clientX-box.left)/box.width))*video.duration;
+    paint();
+  };
+  let dragging=false;
+  bar.addEventListener('pointerdown',event=>{
+    if(event.button!==0)return;
+    event.stopPropagation();dragging=true;tile.draggable=false;
+    try{bar.setPointerCapture(event.pointerId);}catch{}
+    seek(event);
+  });
+  bar.addEventListener('pointermove',event=>{if(dragging)seek(event);});
+  const stop=()=>{if(!dragging)return;dragging=false;tile.draggable=true;};
+  bar.addEventListener('pointerup',stop);bar.addEventListener('pointercancel',stop);
+  bar.addEventListener('click',event=>event.stopPropagation());
+  bar.addEventListener('keydown',event=>event.stopPropagation());
+  bar.addEventListener('contextmenu',event=>event.stopPropagation());
+  return bar;
+}
 function render(){
   releasePlayer();releasePlayer=()=>{};
   for(const video of $('stage').querySelectorAll('video')){video.removeAttribute('src');video.load();}
@@ -533,6 +572,7 @@ function render(){
       }
       if(individual){tile.classList.add('individual-player');individualPlayer(media,entry,tile);}
       else tile.append(media);
+      if(mosaic&&media.tagName==='VIDEO')tile.append(progressBar(media,tile));
       const caption=document.createElement('div');caption.className='caption';caption.textContent=entry.name;tile.append(caption);
       tile.oncontextmenu=event=>tileMenu(event,tile,entry,i);
     }else tile.textContent=t('drop');
