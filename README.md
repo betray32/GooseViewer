@@ -13,11 +13,21 @@
 **GooseViewer** is a desktop app to explore local videos and images, play them, and build mosaics of up to eight videos. Your files are read from disk and never moved or modified.
 
 - **Languages:** English, Spanish and Portuguese.
-- **Platforms:** Windows builds are published. Linux (AppImage) and macOS (dmg) packages are configured but not published yet.
+- **Platforms:** Windows (installer + ZIP), macOS on Apple Silicon (`.dmg` / ZIP) and Linux x64 (AppImage, `.deb`, `.rpm`).
 
-## Install (Windows)
+## Install
 
-Download **GooseViewer Setup** from [Releases](https://github.com/betray32/GooseViewer/releases) and run it. The ZIP on the same page is a portable copy. Each launch opens a new window, and every window keeps its own folder, filters and playback.
+Download the package for your system from [Releases](https://github.com/betray32/GooseViewer/releases):
+
+| System | File |
+|---|---|
+| Windows | `GooseViewer Setup <version>.exe` (installer) or the portable `-win.zip` |
+| macOS (Apple Silicon) | `GooseViewer-<version>-mac-arm64.dmg` |
+| Linux | `.AppImage` (any distro), `.deb` (Debian/Ubuntu) or `.rpm` (Fedora/openSUSE) |
+
+macOS builds are not notarized. On first launch, right-click the app and choose **Open**, or run `xattr -cr /Applications/GooseViewer.app`. On Linux, make the AppImage executable first: `chmod +x GooseViewer-*.AppImage`.
+
+Each launch opens a new window, and every window keeps its own folder, filters and playback.
 
 ## Library
 
@@ -47,15 +57,21 @@ Chromium plays what it supports natively. For anything else GooseViewer transcod
 
 ## Build from source
 
-Requires Node.js and npm.
+Clone the repository and build on the system you are targeting. Requires Node.js 22+ and npm. FFmpeg is fetched and staged automatically for your platform.
 
 ```sh
+git clone https://github.com/betray32/GooseViewer.git && cd GooseViewer
 npm install
-npm start          # run from source
-npm run dist       # package for the current platform
+npm start              # run from source
+
+npm run dist:win       # Windows: installer + ZIP         (run on Windows)
+npm run dist:mac       # macOS: .dmg + ZIP, Apple Silicon (run on a Mac)
+npm run dist:linux     # Linux: AppImage, .deb, .rpm      (run on Linux; .rpm needs the `rpm` package)
 ```
 
-Windows packages bundle `vendor/ffmpeg.exe`, which is **not** included in this repository: place an FFmpeg build there first and check its redistribution terms. On Linux and macOS, install FFmpeg on the system or set `GOOSE_FFMPEG` to the executable path. Electron Builder packages for the host OS, so build each platform on that platform.
+Packages land in `dist/`. Electron Builder only packages for the host OS, so each command checks that you are on the right system. To build all three without the machines, run the **Packages** workflow in GitHub Actions (manually, or push a `v*` tag to publish a release).
+
+To use your own FFmpeg, place it at `vendor/ffmpeg` (`vendor/ffmpeg.exe` on Windows) before building, or set `GOOSE_FFMPEG` to its path when running from source. The bundled binary comes from [ffmpeg-static](https://github.com/eugeneware/ffmpeg-static); check the redistribution terms of any build you ship.
 
 ## Privacy
 
@@ -68,6 +84,6 @@ Released under the MIT License.
 | Tool | Used for | License |
 |---|---|---|
 | [Electron](https://www.electronjs.org/) / [electron-builder](https://www.electron.build/) | App shell and packaging | MIT |
-| [FFmpeg](https://ffmpeg.org/) | Playback of formats Chromium cannot decode | LGPL-2.1+ / GPL (depends on the build you bundle) |
+| [FFmpeg](https://ffmpeg.org/) via [ffmpeg-static](https://github.com/eugeneware/ffmpeg-static) | Playback of formats Chromium cannot decode | LGPL-2.1+ / GPL-3.0 (static builds) |
 
 [GitHub](https://github.com/betray32/GooseViewer) · [Report an issue](https://github.com/betray32/GooseViewer/issues) · [Releases](https://github.com/betray32/GooseViewer/releases)
