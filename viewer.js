@@ -948,7 +948,17 @@ $('resetDialog').onclose=()=>{
 };
 $('browse').onclick=()=>{returnView=null;browsing=true;render();renderList();};
 $('single').onclick=()=>{browsing=false;mosaic=false;render();};
-$('mosaic').onclick=()=>{returnView=null;syncMosaic();browsing=false;mosaic=true;render();};
+$('mosaic').onclick=()=>{
+  const fromSingle=!browsing&&!mosaic;
+  returnView=null;syncMosaic();
+  const current=fromSingle?entries[index]:null;
+  if(current&&!slots.includes(current)){
+    const count=Number($('count').value);
+    const free=Array.from({length:count},(_,slot)=>slot).find(slot=>!slots[slot]);
+    slots[free??0]=current;
+  }
+  browsing=false;mosaic=true;render();
+};
 $('count').onchange=()=>{for(let i=0;i<Number($('count').value);i++) if(!slots[i])slots[i]=filteredEntries()[i]?.entry;render();};
 $('previous').onclick=()=>advance(-1);
 $('next').onclick=()=>advance(1);
