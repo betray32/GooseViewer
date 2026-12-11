@@ -312,3 +312,10 @@ aside{position:relative}
 #stripSplit:hover::before,#stripSplit.dragging::before,#stripSplit:focus-visible::before{background:linear-gradient(90deg,var(--accent),var(--accent-2));height:6px}
 #stripSplit:focus-visible{outline:none}
 body.browsing #stripSplit{display:none}
+
+#sideSplit{position:absolute;top:0;bottom:0;left:-1px;width:16px;z-index:5;cursor:ew-resize;touch-action:none;display:grid;place-items:center}
+#sideSplit[hidden]{display:none}
+#sideSplit::before{content:"";height:clamp(56px,14%,110px);width:5px;border-radius:99px;background:color-mix(in srgb,var(--text) 32%,transparent);transition:background .15s,width .15s}
+#sideSplit:hover::before,#sideSplit.dragging::before,#sideSplit:focus-visible::before{background:linear-gradient(180deg,var(--accent),var(--accent-2));width:6px}
+#sideSplit:focus-visible{outline:none}
+body.browsing #sideSplit{display:none}
