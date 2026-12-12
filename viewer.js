@@ -1,10 +1,10 @@
 const $ = id => document.getElementById(id);
 const words = {
- es:['Carpeta de destino','Buscar en subcarpetas','Individual','Mosaico','Repetir lista','Miniaturas animadas','Buscar archivos','Elige una carpeta','Arrastra un vídeo aquí','No se pudo reproducir','Limpiar carpeta','Restablecer app','Incluir imágenes','Se restablecerán las preferencias (skin, diseño, volumen, idioma…) y se limpiará la caché. Tus archivos no se tocan.','Pantalla completa','Cancelar','Biblioteca','Nombre','Más recientes','Más antiguos','Mayor tamaño','Menor tamaño','Todo tamaño','Toda fecha','Todo tipo','Videos','Al azar','Volver arriba','Barajar grilla','← Volver','Volumen maestro','Mostrar en carpeta','Girar 90°','Repetir video','Reproducir o pausar','Silenciar o activar audio','Posición','Volumen del reproductor','archivos','Escaneando…','Skins','Ocultar panel','Mostrar panel','Configuración','Diseño de la app','Elige cómo se organizan la biblioteca y el mosaico. Se guarda para la próxima vez.','Cerrar','Velocidad de reproducción','Velocidad normal (1×)','Zoom del video','Restablecer zoom','Rueda: zoom · Arrastrar, minimapa o flechas: mover · Doble clic: alternar · + − 0','¿Estás seguro?','Sí, restablecer','Abrir en individual','Añadir al mosaico','Quitar de este espacio','Cambiar por otro al azar','Copiar nombre','Copiar ruta','Diseño del mosaico','Copiado','Añadido al mosaico'],
- en:['Target folder','Include subfolders','Single','Mosaic','Loop playlist','Animated thumbnails','Search files','Choose a folder','Drag a video here','Could not play','Clear folder','Reset app','Include images','Preferences (skin, layout, volume, language…) will be reset and the cache cleared. Your files are not touched.','Fullscreen','Cancel','Library','Name','Newest','Oldest','Largest','Smallest','Any size','Any date','Any type','Videos','Shuffle','Back to top','Shuffle grid','← Back','Master volume','Show in folder','Rotate 90°','Repeat video','Play or pause','Mute or unmute','Position','Player volume','files','Scanning…','Skins','Hide panel','Show panel','Settings','App layout','Choose how the library and the mosaic are arranged. It is remembered next time.','Close','Playback speed','Normal speed (1×)','Video zoom','Reset zoom','Wheel: zoom · Drag, mini-map or arrow keys: move · Double-click: toggle · + − 0','Are you sure?','Yes, reset','Open in single view','Add to mosaic','Remove from this slot','Swap for a random one','Copy name','Copy path','Mosaic layout','Copied','Added to mosaic'],
- pt:['Pasta de destino','Incluir subpastas','Individual','Mosaico','Repetir lista','Miniaturas animadas','Buscar arquivos','Escolha uma pasta','Arraste um vídeo aqui','Não foi possível reproduzir','Limpar pasta','Redefinir app','Incluir imagens','As preferências (skin, layout, volume, idioma…) serão redefinidas e o cache limpo. Seus arquivos não são alterados.','Tela cheia','Cancelar','Biblioteca','Nome','Mais recentes','Mais antigos','Maior tamanho','Menor tamanho','Qualquer tamanho','Qualquer data','Qualquer tipo','Vídeos','Aleatório','Voltar ao topo','Embaralhar grade','← Voltar','Volume mestre','Mostrar na pasta','Girar 90°','Repetir vídeo','Reproduzir ou pausar','Ativar ou silenciar áudio','Posição','Volume do player','arquivos','Escaneando…','Skins','Ocultar painel','Mostrar painel','Configurações','Layout do app','Escolha como a biblioteca e o mosaico são organizados. Fica salvo para a próxima vez.','Fechar','Velocidade de reprodução','Velocidade normal (1×)','Zoom do vídeo','Redefinir zoom','Roda: zoom · Arrastar, minimapa ou setas: mover · Clique duplo: alternar · + − 0','Tem certeza?','Sim, redefinir','Abrir no individual','Adicionar ao mosaico','Remover deste espaço','Trocar por outro aleatório','Copiar nome','Copiar caminho','Layout do mosaico','Copiado','Adicionado ao mosaico']
+ es:['Carpeta de destino','Buscar en subcarpetas','Individual','Mosaico','Repetir lista','Miniaturas animadas','Buscar archivos','Elige una carpeta','Arrastra un vídeo aquí','No se pudo reproducir','Limpiar carpeta','Restablecer app','Incluir imágenes','Se restablecerán las preferencias (skin, diseño, volumen, idioma…) y se limpiará la caché. Tus archivos no se tocan.','Pantalla completa','Cancelar','Biblioteca','Nombre','Más recientes','Más antiguos','Mayor tamaño','Menor tamaño','Todo tamaño','Toda fecha','Todo tipo','Videos','Al azar','Volver arriba','Barajar grilla','← Volver','Volumen maestro','Mostrar en carpeta','Girar 90°','Repetir video','Reproducir o pausar','Silenciar o activar audio','Posición','Volumen del reproductor','archivos','Escaneando…','Skins','Ocultar panel','Mostrar panel','Configuración','Diseño de la app','Elige cómo se organizan la biblioteca y el mosaico. Se guarda para la próxima vez.','Cerrar','Velocidad de reproducción','Velocidad normal (1×)','Zoom del video','Restablecer zoom','Rueda: zoom · Arrastrar, minimapa o flechas: mover · Doble clic: alternar · + − 0','¿Estás seguro?','Sí, restablecer','Abrir en individual','Añadir al mosaico','Quitar de este espacio','Cambiar por otro al azar','Copiar nombre','Copiar ruta','Diseño del mosaico','Copiado','Añadido al mosaico','Información del video','Marca lo que quieres ver discretamente en el pie del video. Todo está apagado por defecto.','Nombre','Fecha','Tamaño','Formato','Resolución','Duración','Bitrate','Carpeta'],
+ en:['Target folder','Include subfolders','Single','Mosaic','Loop playlist','Animated thumbnails','Search files','Choose a folder','Drag a video here','Could not play','Clear folder','Reset app','Include images','Preferences (skin, layout, volume, language…) will be reset and the cache cleared. Your files are not touched.','Fullscreen','Cancel','Library','Name','Newest','Oldest','Largest','Smallest','Any size','Any date','Any type','Videos','Shuffle','Back to top','Shuffle grid','← Back','Master volume','Show in folder','Rotate 90°','Repeat video','Play or pause','Mute or unmute','Position','Player volume','files','Scanning…','Skins','Hide panel','Show panel','Settings','App layout','Choose how the library and the mosaic are arranged. It is remembered next time.','Close','Playback speed','Normal speed (1×)','Video zoom','Reset zoom','Wheel: zoom · Drag, mini-map or arrow keys: move · Double-click: toggle · + − 0','Are you sure?','Yes, reset','Open in single view','Add to mosaic','Remove from this slot','Swap for a random one','Copy name','Copy path','Mosaic layout','Copied','Added to mosaic','Video information','Tick what you want to see discreetly in the video footer. Everything is off by default.','Name','Date','Size','Format','Resolution','Duration','Bitrate','Folder'],
+ pt:['Pasta de destino','Incluir subpastas','Individual','Mosaico','Repetir lista','Miniaturas animadas','Buscar arquivos','Escolha uma pasta','Arraste um vídeo aqui','Não foi possível reproduzir','Limpar pasta','Redefinir app','Incluir imagens','As preferências (skin, layout, volume, idioma…) serão redefinidas e o cache limpo. Seus arquivos não são alterados.','Tela cheia','Cancelar','Biblioteca','Nome','Mais recentes','Mais antigos','Maior tamanho','Menor tamanho','Qualquer tamanho','Qualquer data','Qualquer tipo','Vídeos','Aleatório','Voltar ao topo','Embaralhar grade','← Voltar','Volume mestre','Mostrar na pasta','Girar 90°','Repetir vídeo','Reproduzir ou pausar','Ativar ou silenciar áudio','Posição','Volume do player','arquivos','Escaneando…','Skins','Ocultar painel','Mostrar painel','Configurações','Layout do app','Escolha como a biblioteca e o mosaico são organizados. Fica salvo para a próxima vez.','Fechar','Velocidade de reprodução','Velocidade normal (1×)','Zoom do vídeo','Redefinir zoom','Roda: zoom · Arrastar, minimapa ou setas: mover · Clique duplo: alternar · + − 0','Tem certeza?','Sim, redefinir','Abrir no individual','Adicionar ao mosaico','Remover deste espaço','Trocar por outro aleatório','Copiar nome','Copiar caminho','Layout do mosaico','Copiado','Adicionado ao mosaico','Informações do vídeo','Marque o que deseja ver discretamente no rodapé do vídeo. Tudo vem desligado por padrão.','Nome','Data','Tamanho','Formato','Resolução','Duração','Bitrate','Pasta']
 };
-const keys=['folder','nested','single','mosaic','loop','preview','search','empty','drop','error','clear','reset','images','confirm','fullscreen','cancel','browse','name','new','old','large','small','size','date','type','videos','dice','top','shuffleGrid','back','master','reveal','rotate','repeatVideo','play','mute','position','volume','files','scanning','skins','hidePanel','showPanel','settings','layoutTitle','layoutHint','close','speed','speedReset','zoom','zoomReset','zoomHint','sure','resetYes','ctxOpen','ctxAdd','ctxRemove','ctxSwap','ctxCopyName','ctxCopyPath','mosaicLayout','copied','added'];
+const keys=['folder','nested','single','mosaic','loop','preview','search','empty','drop','error','clear','reset','images','confirm','fullscreen','cancel','browse','name','new','old','large','small','size','date','type','videos','dice','top','shuffleGrid','back','master','reveal','rotate','repeatVideo','play','mute','position','volume','files','scanning','skins','hidePanel','showPanel','settings','layoutTitle','layoutHint','close','speed','speedReset','zoom','zoomReset','zoomHint','sure','resetYes','ctxOpen','ctxAdd','ctxRemove','ctxSwap','ctxCopyName','ctxCopyPath','mosaicLayout','copied','added','info','infoHint','fName','fDate','fSize','fFormat','fRes','fDur','fBitrate','fPath'];
 const t = key => words[$('language').value][keys.indexOf(key)];
 const ICONS={
  play:'<path d="M7 4.5v15l12-7.5z" fill="currentColor"/>',
@@ -23,6 +23,7 @@ const ICONS={
  gear:'<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
  close:'<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
  reset:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',
+ info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><circle cx="12" cy="7.6" r=".7" fill="currentColor"/>',
  up:'<path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>',
  copy:'<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>',
  plus:'<path d="M12 5v14"/><path d="M5 12h14"/>',
@@ -160,7 +161,7 @@ function control(tag,label,text){
 }
 
 const fmt=n=>String(+Number(n).toFixed(2));
-const playerKeyActions={BracketLeft:'slower',BracketRight:'faster',Backslash:'resetSpeed',Equal:'zoomIn',NumpadAdd:'zoomIn',Minus:'zoomOut',NumpadSubtract:'zoomOut',Digit0:'resetZoom',Numpad0:'resetZoom',KeyF:'fullscreen'};
+const playerKeyActions={BracketLeft:'slower',BracketRight:'faster',Backslash:'resetSpeed',Equal:'zoomIn',NumpadAdd:'zoomIn',Minus:'zoomOut',NumpadSubtract:'zoomOut',Digit0:'resetZoom',Numpad0:'resetZoom',KeyF:'fullscreen',KeyI:'info'};
 document.addEventListener('keydown',event=>{
   if(!playerKeys||event.ctrlKey||event.metaKey||event.altKey)return;
   const target=event.target,tag=target.tagName;
@@ -193,6 +194,7 @@ function individualPlayer(video,entry,tile){
   const rotate=control('button','rotate');setIcon(rotate,'rotate',16);
   const repeat=control('button','repeatVideo');setIcon(repeat,'repeat',16);
   const reveal=control('button','reveal');setIcon(reveal,'folder',16);
+  const infoBtn=control('button','info');infoBtn.classList.add('info-btn');setIcon(infoBtn,'info',16);
   const fsBtn=control('button','fullscreen');fsBtn.classList.add('fs-btn');setIcon(fsBtn,'expand',16);
   const speedBtn=control('button','speed');speedBtn.classList.add('speed-btn');speedBtn.setAttribute('aria-haspopup','true');
   const speedReset=control('button','speedReset');speedReset.classList.add('reset-chip');speedReset.hidden=true;
@@ -212,10 +214,15 @@ function individualPlayer(video,entry,tile){
   volume.step='.01';volume.max='1';volume.value=playerVolume;
   position.className='position';volume.className='volume';
   const tools=document.createElement('div');tools.className='player-tools';
-  tools.append(speedBtn,speedReset,zoomBtn,zoomReset,mute,volume,repeat,rotate,reveal,fsBtn);
+  tools.append(speedBtn,speedReset,zoomBtn,zoomReset,mute,volume,repeat,rotate,reveal,infoBtn,fsBtn);
   bar.append(play,position,time,tools);
   const pop=document.createElement('div');pop.className='player-pop';pop.hidden=true;
   viewport.append(pop);
+  const infoLine=infoOverlay(entry,video);viewport.append(infoLine);
+  const panel=infoPanel(entry,video);viewport.append(panel);
+  infoBtn.onclick=()=>panel.toggle();
+  const outsideInfo=event=>{if(!panel.hidden&&!panel.contains(event.target)&&!infoBtn.contains(event.target))panel.toggle(false);};
+  document.addEventListener('pointerdown',outsideInfo,true);
   const menu=document.createElement('button');
   menu.className='reveal-menu';menu.hidden=true;menu.textContent=t('reveal');
   viewport.append(menu);
@@ -374,7 +381,7 @@ function individualPlayer(video,entry,tile){
   },{passive:false});
   let drag=null,dragMoved=false;
   viewport.addEventListener('pointerdown',event=>{
-    if(event.button!==0||view.z<=1.001||event.target.closest('.player-pop,.reveal-menu,.zoom-map'))return;
+    if(event.button!==0||view.z<=1.001||event.target.closest('.player-pop,.reveal-menu,.zoom-map,.info-panel'))return;
     drag={id:event.pointerId,x:event.clientX,y:event.clientY,moved:false};
   });
   viewport.addEventListener('pointermove',event=>{
@@ -393,13 +400,13 @@ function individualPlayer(video,entry,tile){
   viewport.addEventListener('pointerup',endDrag);
   viewport.addEventListener('pointercancel',endDrag);
   viewport.onclick=event=>{
-    if(event.target.closest('.player-pop,.reveal-menu,.zoom-map'))return;
+    if(event.target.closest('.player-pop,.reveal-menu,.zoom-map,.info-panel'))return;
     if(dragMoved){dragMoved=false;return;}
     if(popKind){closePop();return;}
     play.onclick();
   };
   viewport.ondblclick=event=>{
-    if(event.target.closest('.player-pop,.reveal-menu,.zoom-map'))return;
+    if(event.target.closest('.player-pop,.reveal-menu,.zoom-map,.info-panel'))return;
     const box=viewport.getBoundingClientRect();
     if(view.z>1.001)zoomTo(1);
     else zoomTo(2,event.clientX-box.left-box.width/2,event.clientY-box.top-box.height/2);
@@ -454,7 +461,10 @@ function individualPlayer(video,entry,tile){
   fsBtn.onclick=()=>{if(document.fullscreenElement===tile)document.exitFullscreen();else tile.requestFullscreen().catch(()=>{});};
   document.addEventListener('fullscreenchange',fsChange);
   playerKeys.fullscreen=()=>fsBtn.click();
-  releasePlayer=()=>{closed=true;document.removeEventListener('fullscreenchange',fsChange);if(document.fullscreenElement===tile)document.exitFullscreen().catch(()=>{});resize.disconnect();disconnect();document.removeEventListener('pointerdown',outside,true);playerKeys=null;};
+  playerKeys.info=()=>infoBtn.click();
+  const baseEscape=playerKeys.escape;
+  playerKeys.escape=()=>{if(!panel.hidden){panel.toggle(false);return true;}return baseEscape();};
+  releasePlayer=()=>{closed=true;document.removeEventListener('fullscreenchange',fsChange);document.removeEventListener('pointerdown',outsideInfo,true);if(document.fullscreenElement===tile)document.exitFullscreen().catch(()=>{});resize.disconnect();disconnect();document.removeEventListener('pointerdown',outside,true);playerKeys=null;};
   refresh();
 }
 const resumeTimes=new Map();
@@ -483,6 +493,95 @@ $('back').onclick=()=>{
   }
 };
 
+
+/* video info: popup + discreet footer overlay (all off by default) */
+const INFO_FIELDS=['name','date','size','format','resolution','duration','bitrate','path'];
+const INFO_KEYS={name:'fName',date:'fDate',size:'fSize',format:'fFormat',resolution:'fRes',duration:'fDur',bitrate:'fBitrate',path:'fPath'};
+let infoOn=new Set();
+try{infoOn=new Set(JSON.parse(localStorage.infoFields||'[]').filter(key=>INFO_FIELDS.includes(key)));}catch{}
+function bytesLabel(bytes){
+  return bytes>=1073741824?(bytes/1073741824).toFixed(2)+' GB':(bytes/1048576).toFixed(1)+' MB';
+}
+function infoValue(key,entry,video){
+  const ready=video&&video.readyState>=1;
+  switch(key){
+    case 'name':return entry.name;
+    case 'date':return new Date(entry.modified).toLocaleString($('language').value,{dateStyle:'medium',timeStyle:'short'});
+    case 'size':return bytesLabel(entry.bytes);
+    case 'format':return (entry.name.split('.').pop()||'').toUpperCase();
+    case 'resolution':return ready&&video.videoWidth?video.videoWidth+'×'+video.videoHeight:'';
+    case 'duration':return ready&&video.duration>0?clock(video.duration):'';
+    case 'bitrate':return ready&&video.duration>0?(entry.bytes*8/video.duration/1e6).toFixed(1)+' Mbps':'';
+    case 'path':return (entry.path||'').split(/[\\/]/).slice(0,-1).slice(-2).join('/');
+  }
+  return '';
+}
+function refreshInfo(){
+  for(const el of document.querySelectorAll('[data-info]'))el._update?.();
+  for(const box of document.querySelectorAll('.info-check'))box.checked=infoOn.has(box.dataset.key);
+}
+function setInfoField(key,on){
+  if(on)infoOn.add(key);else infoOn.delete(key);
+  localStorage.infoFields=JSON.stringify([...infoOn]);
+  refreshInfo();
+}
+function infoOverlay(entry,video,inline){
+  const el=document.createElement(inline?'span':'div');
+  el.dataset.info='1';el.className=inline?'info-inline':'video-info';
+  el._update=()=>{
+    const parts=INFO_FIELDS.filter(key=>infoOn.has(key)&&!(inline&&key==='name')).map(key=>infoValue(key,entry,video)).filter(Boolean);
+    el.textContent=parts.join(' · ');el.hidden=!parts.length;
+  };
+  video.addEventListener('loadedmetadata',el._update);
+  video.addEventListener('durationchange',el._update);
+  el._update();
+  return el;
+}
+function infoPanel(entry,video){
+  const panel=document.createElement('div');
+  panel.className='info-panel';panel.hidden=true;panel.setAttribute('role','dialog');
+  panel.setAttribute('aria-label',t('info'));
+  const head=document.createElement('div');head.className='info-head';
+  const title=document.createElement('strong');
+  const close=document.createElement('button');close.type='button';close.className='info-close';setIcon(close,'close',14);
+  head.append(title,close);
+  const hint=document.createElement('p');hint.className='info-hint';
+  const list=document.createElement('div');list.className='info-list';
+  const rows={};
+  for(const key of INFO_FIELDS){
+    const row=document.createElement('label');row.className='info-row';
+    const box=document.createElement('input');box.type='checkbox';box.className='info-check';box.dataset.key=key;
+    box.onchange=()=>setInfoField(key,box.checked);
+    const name=document.createElement('span');name.className='info-name';
+    const value=document.createElement('output');value.className='info-value';
+    row.append(box,name,value);list.append(row);rows[key]={name,value,box};
+  }
+  const refresh=()=>{
+    title.textContent=t('info');hint.textContent=t('infoHint');close.title=close.ariaLabel=t('close');
+    for(const key of INFO_FIELDS){
+      rows[key].name.textContent=t(INFO_KEYS[key]);
+      const text=infoValue(key,entry,video);
+      rows[key].value.textContent=text||'…';rows[key].value.title=text;
+      rows[key].box.checked=infoOn.has(key);
+    }
+  };
+  panel.append(head,hint,list);
+  panel.refresh=refresh;
+  panel.toggle=on=>{panel.hidden=on===undefined?!panel.hidden:!on;if(!panel.hidden)refresh();};
+  close.onclick=()=>panel.toggle(false);
+  video.addEventListener('loadedmetadata',()=>{if(!panel.hidden)refresh();});
+  for(const type of ['pointerdown','click','dblclick','wheel','contextmenu'])panel.addEventListener(type,event=>event.stopPropagation());
+  return panel;
+}
+function buildInfoChecks(){
+  $('infoChecks').replaceChildren(...INFO_FIELDS.map(key=>{
+    const label=document.createElement('label');label.className='info-setting';
+    const box=document.createElement('input');box.type='checkbox';box.className='info-check';box.dataset.key=key;box.checked=infoOn.has(key);
+    box.onchange=()=>setInfoField(key,box.checked);
+    const span=document.createElement('span');span.textContent=t(INFO_KEYS[key]);
+    label.append(box,span);return label;
+  }));
+}
 
 function clock(seconds){
   if(!Number.isFinite(seconds)||seconds<0)return '0:00';
@@ -575,7 +674,9 @@ function render(){
       if(individual){tile.classList.add('individual-player');individualPlayer(media,entry,tile);}
       else tile.append(media);
       if(mosaic&&media.tagName==='VIDEO')tile.append(progressBar(media,tile));
-      const caption=document.createElement('div');caption.className='caption';caption.textContent=entry.name;tile.append(caption);
+      const caption=document.createElement('div');caption.className='caption';caption.textContent=entry.name;
+      if(mosaic&&media.tagName==='VIDEO')caption.append(infoOverlay(entry,media,true));
+      tile.append(caption);
       tile.oncontextmenu=event=>tileMenu(event,tile,entry,i);
     }else tile.textContent=t('drop');
     if(mosaic){
@@ -1160,7 +1261,7 @@ new ResizeObserver(()=>fitColumns()).observe($('stage'));
 $('mosaicLayoutBtn').onclick=()=>{buildMosaicLayoutGrid();$('mosaicLayoutDialog').showModal();};
 $('mosaicLayoutClose').onclick=()=>$('mosaicLayoutDialog').close();
 $('mosaicLayoutDialog').addEventListener('click',event=>{if(event.target===$('mosaicLayoutDialog'))$('mosaicLayoutDialog').close();});
-$('settings').onclick=()=>{buildLayoutGrid();$('settingsDialog').showModal();};
+$('settings').onclick=()=>{buildLayoutGrid();buildInfoChecks();$('settingsDialog').showModal();};
 $('settingsClose').onclick=()=>$('settingsDialog').close();
 $('settingsDialog').addEventListener('click',event=>{if(event.target===$('settingsDialog'))$('settingsDialog').close();});
 function updateDock(){
