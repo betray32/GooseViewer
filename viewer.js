@@ -539,6 +539,7 @@ function render(){
   $('mosaicDice').disabled=!entries.some(entry=>!entry.gif&&!entry.photo);
   $('count').disabled=!mosaic;
   applyStrip();
+  if(!mosaic&&!browsing&&entries[index]){activeId=entries[index].id;markCurrent();}
   const count=mosaic?Number($('count').value):1;
   const stage=$('stage');
   stage.dataset.count=count;
@@ -777,7 +778,12 @@ function tileMenu(event,tile,entry,slot){
   showCtx(event,entry.name,[...items,...commonItems(entry)]);
 }
 let releaseList = () => {};
+let activeId='',centerOnce=false;
+function markCurrent(){
+  for(const row of document.querySelectorAll('#list .entry'))row.classList.toggle('current',row.dataset.id===activeId);
+}
 function renderList(){
+  const center=centerOnce;centerOnce=false;
   releaseList();
   const list=$('list');
   const matching=filteredEntries();
@@ -793,7 +799,7 @@ function renderList(){
   const mounted=new Map();
   let frame=0;
   let hovered=null;
-  let lastScroll=0,idleTimer=0,spacerHeight=-1,layoutKey='';
+  let lastScroll=0,idleTimer=0,spacerHeight=-1,layoutKey='',metrics=null;
 
   function unmount(row){
     if(hovered===row)hovered=null;
@@ -807,7 +813,8 @@ function renderList(){
 
   function card(entry,i){
     const row=document.createElement('button');
-    row.className='entry';row.draggable=true;
+    row.className='entry';row.draggable=true;row.dataset.id=entry.id;
+    if(entry.id===activeId)row.classList.add('current');
     const title=document.createElement('span');
     title.textContent=entry.name;row.append(title);
     const badge=document.createElement('small');
@@ -872,6 +879,7 @@ function renderList(){
     const cardWidth=(width-gap*(columns-1))/columns;
     const height=browsing?Math.round(Math.min(cardWidth*cfg.ratio,cfg.maxHeight*scale)):52;
     const pitch=height+gap;
+    metrics={columns,pitch};
     const rows=Math.ceil(matching.length/columns);
     const total=Math.max(0,rows*pitch-gap);
     if(total!==spacerHeight){spacerHeight=total;spacer.style.height=total+'px';}
@@ -928,7 +936,17 @@ function renderList(){
     const empty=document.createElement('p');
     empty.className='library-empty';empty.textContent=entries.length?'0':t('empty');
     list.replaceChildren(empty);
-  }else update();
+  }else{
+    update();
+    if(center&&activeId&&metrics){
+      const at=matching.findIndex(match=>match.entry.id===activeId);
+      if(at>=0){
+        const top=Math.floor(at/metrics.columns)*metrics.pitch;
+        list.scrollTop=Math.max(0,top-(list.clientHeight-metrics.pitch)/2);
+        update();
+      }
+    }
+  }
 }
 window.library.onScanProgress(count=>{if(scanning)$('status').textContent=t('scanning')+' '+count;});
 let scanning=false;
@@ -1197,7 +1215,7 @@ $('reset').onclick=()=>{
 $('resetDialog').onclose=()=>{
   if($('resetDialog').returnValue==='reset') clearSelection(true);
 };
-$('browse').onclick=()=>{returnView=null;browsing=true;render();renderList();};
+$('browse').onclick=()=>{returnView=null;browsing=true;centerOnce=true;render();renderList();};
 $('single').onclick=()=>{browsing=false;mosaic=false;render();};
 $('mosaic').onclick=()=>{
   const fromSingle=!browsing&&!mosaic;
