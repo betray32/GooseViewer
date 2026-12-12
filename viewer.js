@@ -1383,7 +1383,7 @@ function attachRail(el,{mount=document.body,label=null,bounce=false}={}){
   rail.innerHTML='<div class="rail-track"></div><div class="rail-hand">'+icon('updown',18)+'</div><span class="rail-tip" hidden></span>';
   mount.append(rail);
   const hand=rail.querySelector('.rail-hand'),tip=rail.querySelector('.rail-tip');
-  const TAU=230;                         // ms: friction time constant of the fling
+  let TAU=230;                           // ms: friction time constant of the fling
   let m={range:0,view:0,top:0,height:0,travel:0,hh:0,w:20,on:false};
   let pos=el.scrollTop,own=pos,vel=0,goal=0,mode='idle',raf=0,last=0,placing=0,measuring=0;
   let dragging=false,grab=0,samples=[];
@@ -1461,6 +1461,7 @@ function attachRail(el,{mount=document.body,label=null,bounce=false}={}){
     const level=clamp((speed-180)/1200,0,1);
     const boost=1+(cap-1)*Math.pow(level,1.2);
     if(mode!=='fling'){pos=el.scrollTop;mode='fling';vel=0;}
+    TAU=230;
     if(vel*dy<0)vel=0;                                    // opposite direction brakes first
     const limit=Math.max(6,m.range/250);
     vel=clamp(vel+dy*boost*1.15/TAU,-limit,limit);
@@ -1498,17 +1499,26 @@ function attachRail(el,{mount=document.body,label=null,bounce=false}={}){
     const value=ratio*m.range;
     write(value);pos=value;
     const now=performance.now();
-    samples.push([now,value]);while(samples.length>2&&now-samples[0][0]>90)samples.shift();
+    samples.push([now,ratio*m.travel]);while(samples.length>2&&now-samples[0][0]>120)samples.shift();
     showTip(ratio);schedulePlace();
   }
   rail.addEventListener('pointermove',event=>{if(dragging&&event.buttons)dragTo(event);});
   function release(){
     if(!dragging)return;
     dragging=false;rail.classList.remove('drag');tip.hidden=true;
-    if(samples.length>1){
-      const [t0,v0]=samples[0],[t1,v1]=samples[samples.length-1];
-      const speed=(v1-v0)/Math.max(16,t1-t0);
-      if(Math.abs(speed)>.5&&mode!=='glide'){pos=el.scrollTop;vel=clamp(speed,-Math.max(6,m.range/250),Math.max(6,m.range/250));mode='fling';kick();}
+    const now=performance.now();
+    const recent=samples.filter(([time])=>now-time<80);           // only a throw that is still in motion counts
+    if(recent.length>1&&mode!=='glide'){
+      const [t0,p0]=recent[0],[t1,p1]=recent[recent.length-1];
+      const speed=(p1-p0)/Math.max(24,t1-t0);                     // thumb px per ms
+      const THROW=1.4;                                            // ~1400 px/s: slower drags never coast
+      if(Math.abs(speed)>THROW){
+        const force=Math.sign(speed)*(Math.abs(speed)-THROW);     // only the excess becomes momentum
+        const limit=Math.max(6,m.range/60);
+        pos=el.scrollTop;TAU=320;
+        vel=clamp(force*m.range/m.travel,-limit,limit);
+        mode='fling';kick();
+      }
     }
     samples=[];
   }
