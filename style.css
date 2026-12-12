@@ -470,5 +470,11 @@ body.aside-off #asideHide{display:none}
 @container settings (min-width:46rem){#layoutGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @container settings (min-width:58rem){#layoutGrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 /* folder pill: use the free space of the top row, sitting right next to the window tools */
-.control-dock #path{margin-left:auto;flex:1 1 300px;max-width:min(560px,100%)}
+.control-dock #path{margin-left:auto;flex:0 1 auto;width:fit-content;min-width:0;max-width:min(380px,100%)}
 @media(orientation:portrait){.control-dock .folder-controls #path{margin-left:0;max-width:100%}}
+
+
+/* show only the controls the current view actually uses */
+body[data-view=library] :is(#count,#mosaicLayoutBtn,#mosaicDice,#dice,#previous,#next,label:has(#loop)){display:none!important}
+body[data-view=single] :is(#count,#mosaicLayoutBtn,#mosaicDice){display:none!important}
+body[data-view=mosaic] #dice{display:none!important}

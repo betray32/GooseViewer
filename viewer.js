@@ -707,6 +707,7 @@ function render(){
   $('gridDice').hidden=inMosaic;
   $('mosaicDice').disabled=!entries.some(entry=>!entry.gif&&!entry.photo);
   $('count').disabled=!mosaic;
+  document.body.dataset.view=browsing?'library':mosaic?'mosaic':'single';   // CSS shows only the controls this view uses
   applyStrip();
   if(!mosaic&&!browsing&&entries[index]){activeId=entries[index].id;markCurrent();}
   const count=mosaic?Number($('count').value):1;
