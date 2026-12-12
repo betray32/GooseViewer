@@ -1690,3 +1690,9 @@ function attachRail(el,{mount=document.body,label=null,bounce=false}={}){
 attachRail($('list'),{bounce:true,label:ratio=>Math.min(libraryTotal,Math.round(ratio*Math.max(0,libraryTotal-1))+1)+' / '+libraryTotal});
 attachRail($('settingsDialog'),{mount:$('settingsDialog')});
 attachRail($('mosaicLayoutDialog'),{mount:$('mosaicLayoutDialog')});
+
+// Opened from Explorer ("Abrir con GooseViewer") or with a folder on the command line.
+window.library.initialFolder?.().then(folder=>{
+  if(!folder)return;
+  setPath(folder);$('clear').disabled=false;scan();
+}).catch(()=>{});

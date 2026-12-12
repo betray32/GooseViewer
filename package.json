@@ -1,6 +1,6 @@
 {
   "name": "gooseviewer",
-  "version": "0.1.42",
+  "version": "0.1.43",
   "main": "main.cjs",
   "private": true,
   "scripts": {
@@ -41,7 +41,8 @@
       "icon": "build/icon.ico"
     },
     "nsis": {
-      "perMachine": false
+      "perMachine": false,
+      "include": "build/installer.nsh"
     },
     "linux": {
       "target": [

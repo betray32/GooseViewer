@@ -1,7 +1,7 @@
 const { app, BrowserWindow, dialog, ipcMain, protocol, screen, shell } = require('electron');
-const { createReadStream, readFileSync, writeFileSync } = require('node:fs');
+const { createReadStream, readFileSync, writeFileSync, statSync } = require('node:fs');
 const { readdir, stat } = require('node:fs/promises');
-const { join, extname, basename } = require('node:path');
+const { join, extname, basename, isAbsolute, resolve } = require('node:path');
 const { randomUUID } = require('node:crypto');
 const { spawn } = require('node:child_process');
 const { Readable } = require('node:stream');
@@ -81,6 +81,20 @@ function fileResponse(entry, request){
   const stream=createReadStream(entry.path,{start,end,signal:request.signal,highWaterMark:524288});
   return new Response(Readable.toWeb(stream),{status:range?206:200,headers});
 }
+// Folder passed on the command line (Explorer's "Open with GooseViewer" or `GooseViewer.exe <folder>`).
+function folderFromArgs(args, cwd){
+  for (const raw of args.slice(app.isPackaged ? 1 : 2)){
+    if (!raw || raw.startsWith('-')) continue;
+    let path = raw.replace(/"/g,'');
+    if (/^[A-Za-z]:$/.test(path)) path += '\\';          // "D:\" arrives as D:" once the quote swallows the slash
+    try{
+      const full = isAbsolute(path) ? path : resolve(cwd || process.cwd(),path);
+      if (statSync(full).isDirectory()) return full;
+    }catch{}
+  }
+  return undefined;
+}
+
 // ---- window memory: size/position persisted, always forced onto a visible display ----
 const DEFAULT_SIZE = {width:1440,height:950}, MIN_SIZE = {width:560,height:420};
 const stateFile = () => join(app.getPath('userData'),'window-state.json');
@@ -190,6 +204,12 @@ else app.whenReady().then(() => {
     library.target = result.filePaths[0];
     return library.target;
   });
+  ipcMain.handle('initial-folder', event => {
+    const library = libraries.get(event.sender.id);
+    const folder = library?.pendingFolder;
+    if (library) library.pendingFolder = undefined;
+    return folder ?? null;
+  });
   ipcMain.handle('clear-folder', event => {
     const library = libraries.get(event.sender.id);
     if (library) resetLibrary(library);
@@ -230,7 +250,7 @@ else app.whenReady().then(() => {
     }
     return entries.sort((a,b)=>collator.compare(a.path,b.path)).map(({id,name,gif,photo,bytes,modified})=>({id,name,gif,photo,bytes,modified}));
   });
-  const open = () => {
+  const open = folder => {
     const others = BrowserWindow.getAllWindows().length;
     const saved = winState.remember && winState.bounds ? winState.bounds : undefined;
     const base = saved ? {...saved,x:saved.x+30*others,y:saved.y+30*others} : DEFAULT_SIZE;
@@ -241,6 +261,7 @@ else app.whenReady().then(() => {
     const id = win.webContents.id;
     const library = {target:undefined,generation:0,mediaIds:new Set()};
     libraries.set(id,library);
+    if (folder){ library.target = folder; library.pendingFolder = folder; }
     win.on('closed',()=>{
       clearLibraryMedia(library);
       libraries.delete(id);
@@ -249,8 +270,8 @@ else app.whenReady().then(() => {
     win.webContents.on('will-navigate',event=>event.preventDefault());
     win.loadFile(join(__dirname,'index.html'));
   };
-  open();
-  app.on('second-instance',open);
+  open(folderFromArgs(process.argv));
+  app.on('second-instance',(event,argv,cwd)=>open(folderFromArgs(argv,cwd)));
   app.on('activate',()=>{if (!BrowserWindow.getAllWindows().length) open();});
 });
 app.on('window-all-closed',()=>{if(process.platform!=='darwin') app.quit();});
