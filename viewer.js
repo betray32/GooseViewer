@@ -1,10 +1,10 @@
 const $ = id => document.getElementById(id);
 const words = {
- es:['Carpeta de destino','Buscar en subcarpetas','Individual','Mosaico','Repetir lista','Miniaturas animadas','Buscar archivos','Elige una carpeta','Arrastra un vídeo aquí','No se pudo reproducir','Limpiar carpeta','Restablecer app','Incluir imágenes','Se restablecerán las preferencias (skin, diseño, volumen, idioma…) y se limpiará la caché. Tus archivos no se tocan.','Pantalla completa','Cancelar','Biblioteca','Nombre','Más recientes','Más antiguos','Mayor tamaño','Menor tamaño','Todo tamaño','Toda fecha','Todo tipo','Videos','Al azar','Volver arriba','Barajar grilla','← Volver','Volumen maestro','Mostrar en carpeta','Girar 90°','Repetir video','Reproducir o pausar','Silenciar o activar audio','Posición','Volumen del reproductor','archivos','Escaneando…','Skins','Ocultar panel','Mostrar panel','Configuración','Diseño de la app','Elige cómo se organizan la biblioteca y el mosaico. Se guarda para la próxima vez.','Cerrar','Velocidad de reproducción','Velocidad normal (1×)','Zoom del video','Restablecer zoom','Rueda: zoom · Arrastrar, minimapa o flechas: mover · Doble clic: alternar · + − 0','¿Estás seguro?','Sí, restablecer','Abrir en individual','Añadir al mosaico','Quitar de este espacio','Cambiar por otro al azar','Copiar nombre','Copiar ruta','Diseño del mosaico','Copiado','Añadido al mosaico','Información del video','Marca lo que quieres ver discretamente en el pie del video. Todo está apagado por defecto.','Nombre','Fecha','Tamaño','Formato','Resolución','Duración','Bitrate','Carpeta','Ventana','Recordar tamaño y posición de la ventana','Al reabrir, la ventana vuelve a donde y como la dejaste. Si esa pantalla ya no está, aparece siempre visible.'],
- en:['Target folder','Include subfolders','Single','Mosaic','Loop playlist','Animated thumbnails','Search files','Choose a folder','Drag a video here','Could not play','Clear folder','Reset app','Include images','Preferences (skin, layout, volume, language…) will be reset and the cache cleared. Your files are not touched.','Fullscreen','Cancel','Library','Name','Newest','Oldest','Largest','Smallest','Any size','Any date','Any type','Videos','Shuffle','Back to top','Shuffle grid','← Back','Master volume','Show in folder','Rotate 90°','Repeat video','Play or pause','Mute or unmute','Position','Player volume','files','Scanning…','Skins','Hide panel','Show panel','Settings','App layout','Choose how the library and the mosaic are arranged. It is remembered next time.','Close','Playback speed','Normal speed (1×)','Video zoom','Reset zoom','Wheel: zoom · Drag, mini-map or arrow keys: move · Double-click: toggle · + − 0','Are you sure?','Yes, reset','Open in single view','Add to mosaic','Remove from this slot','Swap for a random one','Copy name','Copy path','Mosaic layout','Copied','Added to mosaic','Video information','Tick what you want to see discreetly in the video footer. Everything is off by default.','Name','Date','Size','Format','Resolution','Duration','Bitrate','Folder','Window','Remember window size and position','On reopening, the window returns where and how you left it. If that screen is gone, it always appears on a visible one.'],
- pt:['Pasta de destino','Incluir subpastas','Individual','Mosaico','Repetir lista','Miniaturas animadas','Buscar arquivos','Escolha uma pasta','Arraste um vídeo aqui','Não foi possível reproduzir','Limpar pasta','Redefinir app','Incluir imagens','As preferências (skin, layout, volume, idioma…) serão redefinidas e o cache limpo. Seus arquivos não são alterados.','Tela cheia','Cancelar','Biblioteca','Nome','Mais recentes','Mais antigos','Maior tamanho','Menor tamanho','Qualquer tamanho','Qualquer data','Qualquer tipo','Vídeos','Aleatório','Voltar ao topo','Embaralhar grade','← Voltar','Volume mestre','Mostrar na pasta','Girar 90°','Repetir vídeo','Reproduzir ou pausar','Ativar ou silenciar áudio','Posição','Volume do player','arquivos','Escaneando…','Skins','Ocultar painel','Mostrar painel','Configurações','Layout do app','Escolha como a biblioteca e o mosaico são organizados. Fica salvo para a próxima vez.','Fechar','Velocidade de reprodução','Velocidade normal (1×)','Zoom do vídeo','Redefinir zoom','Roda: zoom · Arrastar, minimapa ou setas: mover · Clique duplo: alternar · + − 0','Tem certeza?','Sim, redefinir','Abrir no individual','Adicionar ao mosaico','Remover deste espaço','Trocar por outro aleatório','Copiar nome','Copiar caminho','Layout do mosaico','Copiado','Adicionado ao mosaico','Informações do vídeo','Marque o que deseja ver discretamente no rodapé do vídeo. Tudo vem desligado por padrão.','Nome','Data','Tamanho','Formato','Resolução','Duração','Bitrate','Pasta','Janela','Lembrar tamanho e posição da janela','Ao reabrir, a janela volta onde e como você a deixou. Se essa tela não existir mais, ela aparece sempre visível.']
+ es:['Carpeta de destino','Buscar en subcarpetas','Individual','Mosaico','Repetir lista','Miniaturas animadas','Buscar archivos','Elige una carpeta','Arrastra un vídeo aquí','No se pudo reproducir','Limpiar carpeta','Restablecer app','Incluir imágenes','Se restablecerán las preferencias (skin, diseño, volumen, idioma…) y se limpiará la caché. Tus archivos no se tocan.','Pantalla completa','Cancelar','Biblioteca','Nombre','Más recientes','Más antiguos','Mayor tamaño','Menor tamaño','Todo tamaño','Toda fecha','Todo tipo','Videos','Al azar','Volver arriba','Barajar grilla','← Volver','Volumen maestro','Mostrar en carpeta','Girar 90°','Repetir video','Reproducir o pausar','Silenciar o activar audio','Posición','Volumen del reproductor','archivos','Escaneando…','Skins','Ocultar panel','Mostrar panel','Configuración','Diseño de la app','Elige cómo se organizan la biblioteca y el mosaico. Se guarda para la próxima vez.','Cerrar','Velocidad de reproducción','Velocidad normal (1×)','Zoom del video','Restablecer zoom','Rueda: zoom · Arrastrar, minimapa o flechas: mover · Doble clic: alternar · + − 0','¿Estás seguro?','Sí, restablecer','Abrir en individual','Añadir al mosaico','Quitar de este espacio','Cambiar por otro al azar','Copiar nombre','Copiar ruta','Diseño del mosaico','Copiado','Añadido al mosaico','Información del video','Marca lo que quieres ver discretamente en el pie del video. Todo está apagado por defecto.','Nombre','Fecha','Tamaño','Formato','Resolución','Duración','Bitrate','Carpeta','Ventana','Recordar tamaño y posición de la ventana','Al reabrir, la ventana vuelve a donde y como la dejaste. Si esa pantalla ya no está, aparece siempre visible.','Atajos de teclado','Funcionan en el reproductor individual. En mosaico: N / P cambian los videos y M silencia todo.','Reproducir / pausar','Retroceder / avanzar 5 s (Shift: 10 s)','Retroceder / avanzar 10 s','Subir / bajar volumen','Video siguiente','Video anterior','Saltar al 10 % … 90 %','Inicio / final','Fotograma anterior / siguiente (en pausa)','Velocidad − / +','Velocidad normal','Zoom + / −','Zoom normal','Con zoom: las flechas mueven la imagen','Cerrar panel o menú','Mostrar este mapa de atajos','Mostrar / ocultar el panel de biblioteca'],
+ en:['Target folder','Include subfolders','Single','Mosaic','Loop playlist','Animated thumbnails','Search files','Choose a folder','Drag a video here','Could not play','Clear folder','Reset app','Include images','Preferences (skin, layout, volume, language…) will be reset and the cache cleared. Your files are not touched.','Fullscreen','Cancel','Library','Name','Newest','Oldest','Largest','Smallest','Any size','Any date','Any type','Videos','Shuffle','Back to top','Shuffle grid','← Back','Master volume','Show in folder','Rotate 90°','Repeat video','Play or pause','Mute or unmute','Position','Player volume','files','Scanning…','Skins','Hide panel','Show panel','Settings','App layout','Choose how the library and the mosaic are arranged. It is remembered next time.','Close','Playback speed','Normal speed (1×)','Video zoom','Reset zoom','Wheel: zoom · Drag, mini-map or arrow keys: move · Double-click: toggle · + − 0','Are you sure?','Yes, reset','Open in single view','Add to mosaic','Remove from this slot','Swap for a random one','Copy name','Copy path','Mosaic layout','Copied','Added to mosaic','Video information','Tick what you want to see discreetly in the video footer. Everything is off by default.','Name','Date','Size','Format','Resolution','Duration','Bitrate','Folder','Window','Remember window size and position','On reopening, the window returns where and how you left it. If that screen is gone, it always appears on a visible one.','Keyboard shortcuts','They work in the single player. In mosaic: N / P change the videos and M mutes everything.','Play / pause','Back / forward 5 s (Shift: 10 s)','Back / forward 10 s','Volume up / down','Next video','Previous video','Jump to 10 % … 90 %','Start / end','Previous / next frame (when paused)','Speed − / +','Normal speed','Zoom + / −','Normal zoom','When zoomed: arrows pan the image','Close panel or menu','Show this shortcut map','Show / hide the library panel'],
+ pt:['Pasta de destino','Incluir subpastas','Individual','Mosaico','Repetir lista','Miniaturas animadas','Buscar arquivos','Escolha uma pasta','Arraste um vídeo aqui','Não foi possível reproduzir','Limpar pasta','Redefinir app','Incluir imagens','As preferências (skin, layout, volume, idioma…) serão redefinidas e o cache limpo. Seus arquivos não são alterados.','Tela cheia','Cancelar','Biblioteca','Nome','Mais recentes','Mais antigos','Maior tamanho','Menor tamanho','Qualquer tamanho','Qualquer data','Qualquer tipo','Vídeos','Aleatório','Voltar ao topo','Embaralhar grade','← Voltar','Volume mestre','Mostrar na pasta','Girar 90°','Repetir vídeo','Reproduzir ou pausar','Ativar ou silenciar áudio','Posição','Volume do player','arquivos','Escaneando…','Skins','Ocultar painel','Mostrar painel','Configurações','Layout do app','Escolha como a biblioteca e o mosaico são organizados. Fica salvo para a próxima vez.','Fechar','Velocidade de reprodução','Velocidade normal (1×)','Zoom do vídeo','Redefinir zoom','Roda: zoom · Arrastar, minimapa ou setas: mover · Clique duplo: alternar · + − 0','Tem certeza?','Sim, redefinir','Abrir no individual','Adicionar ao mosaico','Remover deste espaço','Trocar por outro aleatório','Copiar nome','Copiar caminho','Layout do mosaico','Copiado','Adicionado ao mosaico','Informações do vídeo','Marque o que deseja ver discretamente no rodapé do vídeo. Tudo vem desligado por padrão.','Nome','Data','Tamanho','Formato','Resolução','Duração','Bitrate','Pasta','Janela','Lembrar tamanho e posição da janela','Ao reabrir, a janela volta onde e como você a deixou. Se essa tela não existir mais, ela aparece sempre visível.','Atalhos de teclado','Funcionam no player individual. No mosaico: N / P trocam os vídeos e M silencia tudo.','Reproduzir / pausar','Voltar / avançar 5 s (Shift: 10 s)','Voltar / avançar 10 s','Aumentar / diminuir volume','Próximo vídeo','Vídeo anterior','Pular para 10 % … 90 %','Início / fim','Quadro anterior / seguinte (em pausa)','Velocidade − / +','Velocidade normal','Zoom + / −','Zoom normal','Com zoom: as setas movem a imagem','Fechar painel ou menu','Mostrar este mapa de atalhos','Mostrar / ocultar o painel da biblioteca']
 };
-const keys=['folder','nested','single','mosaic','loop','preview','search','empty','drop','error','clear','reset','images','confirm','fullscreen','cancel','browse','name','new','old','large','small','size','date','type','videos','dice','top','shuffleGrid','back','master','reveal','rotate','repeatVideo','play','mute','position','volume','files','scanning','skins','hidePanel','showPanel','settings','layoutTitle','layoutHint','close','speed','speedReset','zoom','zoomReset','zoomHint','sure','resetYes','ctxOpen','ctxAdd','ctxRemove','ctxSwap','ctxCopyName','ctxCopyPath','mosaicLayout','copied','added','info','infoHint','fName','fDate','fSize','fFormat','fRes','fDur','fBitrate','fPath','windowTitle','rememberWin','rememberWinHint'];
+const keys=['folder','nested','single','mosaic','loop','preview','search','empty','drop','error','clear','reset','images','confirm','fullscreen','cancel','browse','name','new','old','large','small','size','date','type','videos','dice','top','shuffleGrid','back','master','reveal','rotate','repeatVideo','play','mute','position','volume','files','scanning','skins','hidePanel','showPanel','settings','layoutTitle','layoutHint','close','speed','speedReset','zoom','zoomReset','zoomHint','sure','resetYes','ctxOpen','ctxAdd','ctxRemove','ctxSwap','ctxCopyName','ctxCopyPath','mosaicLayout','copied','added','info','infoHint','fName','fDate','fSize','fFormat','fRes','fDur','fBitrate','fPath','windowTitle','rememberWin','rememberWinHint','hkTitle','hkHint','hkPlay','hkSeek5','hkSeek10','hkVol','hkNext','hkPrev','hkPct','hkEnds','hkFrame','hkSpeed','hkSpeedReset','hkZoom','hkZoomReset','hkPan','hkClose','hkMap','hkPanel'];
 const t = key => words[$('language').value][keys.indexOf(key)];
 const ICONS={
  play:'<path d="M7 4.5v15l12-7.5z" fill="currentColor"/>',
@@ -125,6 +125,12 @@ const rotations=new Map();
 const zooms=new Map();
 let playerSpeed=1;
 let playerKeys=null;
+function showHotkeys(){
+  $('settings').click();
+  setTimeout(()=>$('hotkeysTitle').scrollIntoView({block:'start'}),60);
+}
+// Space on a focused button would also "click" it on key-up: swallow that while the player owns the keyboard.
+document.addEventListener('keyup',event=>{if(playerKeys&&event.code==='Space'&&event.target.tagName==='BUTTON')event.preventDefault();});
 let releasePlayer=()=>{};
 if(localStorage.masterVolumeScale!=='10'){
   const oldMaster=Number(localStorage.masterVolume);
@@ -181,19 +187,37 @@ function control(tag,label,text){
 }
 
 const fmt=n=>String(+Number(n).toFixed(2));
-const playerKeyActions={BracketLeft:'slower',BracketRight:'faster',Backslash:'resetSpeed',Equal:'zoomIn',NumpadAdd:'zoomIn',Minus:'zoomOut',NumpadSubtract:'zoomOut',Digit0:'resetZoom',Numpad0:'resetZoom',KeyF:'fullscreen',KeyI:'info'};
+const playerKeyActions={Space:'playPause',KeyK:'playPause',MediaPlayPause:'playPause',KeyJ:'back10',KeyL:'fwd10',KeyM:'mute',KeyN:'next',PageDown:'next',MediaTrackNext:'next',KeyP:'prev',PageUp:'prev',MediaTrackPrevious:'prev',Home:'toStart',End:'toEnd',Comma:'framePrev',Period:'frameNext',KeyR:'rotate',KeyT:'loop',KeyH:'help',BracketLeft:'slower',BracketRight:'faster',Backslash:'resetSpeed',Equal:'zoomIn',NumpadAdd:'zoomIn',Minus:'zoomOut',NumpadSubtract:'zoomOut',Digit0:'resetZoom',Numpad0:'resetZoom',KeyF:'fullscreen',KeyI:'info'};
 document.addEventListener('keydown',event=>{
-  if(!playerKeys||event.ctrlKey||event.metaKey||event.altKey)return;
+  if(event.ctrlKey||event.metaKey||event.altKey||event.defaultPrevented)return;
   const target=event.target,tag=target.tagName;
+  const typing=(tag==='INPUT'&&target.type!=='range')||tag==='SELECT'||tag==='TEXTAREA'||target.isContentEditable;
+  const dialogOpen=$('settingsDialog').open||$('resetDialog').open||$('mosaicLayoutDialog').open;
+  if(event.code==='KeyB'&&!typing&&!dialogOpen&&!browsing&&!event.repeat){event.preventDefault();toggleAside();return;}
+  if(!playerKeys){
+    if(typing||dialogOpen||browsing)return;
+    if(event.key==='?'||event.code==='KeyH'){event.preventDefault();showHotkeys();return;}
+    if(!mosaic)return;
+    const mosaicAction={KeyN:()=>advance(1),PageDown:()=>advance(1),MediaTrackNext:()=>advance(1),KeyP:()=>advance(-1),PageUp:()=>advance(-1),MediaTrackPrevious:()=>advance(-1),KeyM:()=>$('masterMute').click()}[event.code];
+    if(mosaicAction&&!event.repeat){event.preventDefault();mosaicAction();}
+    return;
+  }
   if((tag==='INPUT'&&target.type!=='range')||tag==='SELECT'||tag==='TEXTAREA'||$('settingsDialog').open||$('resetDialog').open||$('mosaicLayoutDialog').open)return;
   if(event.key==='Escape'){if(playerKeys.escape())event.preventDefault();return;}
-  if(event.code.startsWith('Arrow')&&tag!=='INPUT'&&playerKeys.zoomed()){
-    const step=event.shiftKey?240:90;
-    playerKeys.pan(event.code==='ArrowLeft'?step:event.code==='ArrowRight'?-step:0,event.code==='ArrowUp'?step:event.code==='ArrowDown'?-step:0);
+  if(event.key==='?'){event.preventDefault();showHotkeys();return;}
+  if(event.code.startsWith('Arrow')&&tag!=='SELECT'){
+    if(playerKeys.zoomed()){
+      const step=event.shiftKey?240:90;
+      playerKeys.pan(event.code==='ArrowLeft'?step:event.code==='ArrowRight'?-step:0,event.code==='ArrowUp'?step:event.code==='ArrowDown'?-step:0);
+    }else if(event.code==='ArrowLeft'||event.code==='ArrowRight')playerKeys.seekBy((event.code==='ArrowLeft'?-1:1)*(event.shiftKey?10:5));
+    else playerKeys.volumeBy(event.code==='ArrowUp'?.05:-.05);
     event.preventDefault();return;
   }
+  const digit=/^(?:Digit|Numpad)([1-9])$/.exec(event.code);
+  if(digit){event.preventDefault();playerKeys.seekPct(Number(digit[1])/10);return;}
   const action=playerKeyActions[event.code];
-  if(!action)return;
+  if(!action||typeof playerKeys[action]!=='function')return;
+  if(event.repeat&&!['framePrev','frameNext','slower','faster','zoomIn','zoomOut','back10','fwd10'].includes(action)){event.preventDefault();return;}
   event.preventDefault();playerKeys[action]();
 });
 function individualPlayer(video,entry,tile){
@@ -482,6 +506,30 @@ function individualPlayer(video,entry,tile){
   document.addEventListener('fullscreenchange',fsChange);
   playerKeys.fullscreen=()=>fsBtn.click();
   playerKeys.info=()=>infoBtn.click();
+  const osd=document.createElement('div');osd.className='player-osd';osd.hidden=true;viewport.append(osd);
+  let osdTimer=0;
+  const say=text=>{osd.textContent=text;osd.hidden=false;clearTimeout(osdTimer);osdTimer=setTimeout(()=>{osd.hidden=true;},900);};
+  const elapsed=()=>wanted??(offset+video.currentTime);
+  const jump=value=>{const length=duration();if(!Number.isFinite(length))return false;seek(Math.max(0,Math.min(value,length)));refresh();return true;};
+  Object.assign(playerKeys,{
+    playPause:()=>{play.click();say(video.paused?'⏸':'▶');},
+    seekBy:seconds=>{if(jump(elapsed()+seconds))say((seconds>0?'+':'−')+Math.abs(seconds)+' s');},
+    back10:()=>playerKeys.seekBy(-10),fwd10:()=>playerKeys.seekBy(10),
+    seekPct:fraction=>{const length=duration();if(Number.isFinite(length)&&jump(length*fraction))say(Math.round(fraction*100)+' %');},
+    toStart:()=>{if(jump(0))say('0:00');},
+    toEnd:()=>{const length=duration();if(Number.isFinite(length)&&jump(length-.2))say(clock(length));},
+    framePrev:()=>{if(!video.paused)video.pause();if(jump(elapsed()-1/30))say('◂ 1');},
+    frameNext:()=>{if(!video.paused)video.pause();if(jump(elapsed()+1/30))say('1 ▸');},
+    volumeBy:delta=>{
+      if(video.muted&&delta>0)video.muted=false;
+      video.volume=Math.max(0,Math.min(1,Math.round((video.volume+delta)*100)/100));
+      volume.value=video.volume;say('🔊 '+Math.round(video.volume*100)+' %');
+    },
+    mute:()=>{mute.click();say(video.muted?'🔇':'🔊 '+Math.round(video.volume*100)+' %');},
+    next:()=>advance(1),prev:()=>advance(-1),
+    rotate:()=>rotate.click(),loop:()=>{repeat.click();say(repeatVideo?'🔁 ON':'🔁 OFF');},
+    help:()=>showHotkeys()
+  });
   const baseEscape=playerKeys.escape;
   playerKeys.escape=()=>{if(!panel.hidden){panel.toggle(false);return true;}return baseEscape();};
   releasePlayer=()=>{closed=true;document.removeEventListener('fullscreenchange',fsChange);document.removeEventListener('pointerdown',outsideInfo,true);if(document.fullscreenElement===tile)document.exitFullscreen().catch(()=>{});resize.disconnect();disconnect();document.removeEventListener('pointerdown',outside,true);playerKeys=null;};
@@ -667,53 +715,103 @@ function render(){
   $('mosaicLayoutBtn').hidden=!inMosaic;updateMosaicLayoutButton();
   if(browsing)return;
   if(!entries.length){const empty=document.createElement('p');empty.className='empty';empty.textContent=t('empty');stage.append(empty);return;}
-  for(let i=0;i<count;i++){
-    const entry=mosaic?slots[i]:entries[index];
-    const tile=document.createElement('div');tile.className='tile';
-    if(entry){
-      const media=makeMedia(entry);
-      const resume=resumeTimes.get(entry.id);
-      if(resume){
-        resumeTimes.delete(entry.id);
-        if(media.tagName==='VIDEO')media.addEventListener('loadedmetadata',()=>{if(media.duration>resume+.5)media.currentTime=resume;},{once:true});
-      }
-      const individual=!mosaic&&!entry.gif&&!entry.photo;
-      if(mosaic){
-        media.controls=false;
-        tile.classList.add('open-individual');
-        tile.tabIndex=0;
-        tile.setAttribute('role','button');
-        tile.setAttribute('aria-label',entry.name);
-        tile.onclick=()=>openIndividual(entry,'mosaic',tile.querySelector('video')?.currentTime);
-        tile.onkeydown=event=>{
-          if(event.key!=='Enter'&&event.key!==' ')return;
-          event.preventDefault();
-          openIndividual(entry,'mosaic',tile.querySelector('video')?.currentTime);
-        };
-      }
-      if(individual){tile.classList.add('individual-player');individualPlayer(media,entry,tile);}
-      else tile.append(media);
-      if(mosaic&&media.tagName==='VIDEO')tile.append(progressBar(media,tile));
-      const caption=document.createElement('div');caption.className='caption';caption.textContent=entry.name;
-      if(mosaic&&media.tagName==='VIDEO')caption.append(infoOverlay(entry,media,true));
-      tile.append(caption);
-      tile.oncontextmenu=event=>tileMenu(event,tile,entry,i);
-    }else tile.textContent=t('drop');
+  for(let i=0;i<count;i++)stage.append(buildTile(i));
+  fitColumns();
+}
+// Per-tile sound for the mosaic: every tile starts muted; unmute any of them independently.
+function tileVolume(media){
+  const box=document.createElement('div');box.className='tile-vol';
+  const button=document.createElement('button');button.type='button';
+  const slider=document.createElement('input');slider.type='range';slider.min='0';slider.max='1';slider.step='.01';
+  slider.title=slider.ariaLabel=t('volume');
+  box.append(button,slider);
+  let wired=false;
+  const wire=()=>{if(wired)return;wired=true;try{audioFor(media);}catch{}};
+  const sync=()=>{
+    const silent=media.muted||media.volume===0;
+    button.innerHTML=icon(silent?'mute':'volume',16);
+    button.title=button.ariaLabel=t('mute');
+    button.setAttribute('aria-pressed',silent);
+    slider.value=silent?0:media.volume;slider.style.setProperty('--v',silent?0:media.volume);
+    box.classList.toggle('on',!silent);
+  };
+  button.onclick=event=>{
+    event.stopPropagation();wire();
+    if(media.muted||media.volume===0){if(media.volume===0)media.volume=.6;media.muted=false;}
+    else media.muted=true;
+  };
+  slider.oninput=()=>{wire();media.volume=Number(slider.value);media.muted=media.volume===0;};
+  for(const type of ['click','dblclick','pointerdown','keydown'])box.addEventListener(type,event=>event.stopPropagation());
+  box.draggable=false;
+  media.addEventListener('volumechange',sync);
+  sync();
+  return box;
+}
+function buildTile(i){
+  const entry=mosaic?slots[i]:entries[index];
+  const tile=document.createElement('div');tile.className='tile';
+  if(entry){
+    const media=makeMedia(entry);
+    const resume=resumeTimes.get(entry.id);
+    if(resume){
+      resumeTimes.delete(entry.id);
+      if(media.tagName==='VIDEO')media.addEventListener('loadedmetadata',()=>{if(media.duration>resume+.5)media.currentTime=resume;},{once:true});
+    }
+    const individual=!mosaic&&!entry.gif&&!entry.photo;
     if(mosaic){
-      tile.draggable=Boolean(entry);
-      tile.ondragstart=event=>event.dataTransfer.setData('text/plain','slot:'+i);
-      tile.ondragover=event=>{event.preventDefault();tile.classList.add('drop');};
-      tile.ondragleave=()=>tile.classList.remove('drop');
-      tile.ondrop=event=>{
+      media.controls=false;
+      tile.classList.add('open-individual');
+      tile.tabIndex=0;
+      tile.setAttribute('role','button');
+      tile.setAttribute('aria-label',entry.name);
+      tile.onclick=()=>openIndividual(entry,'mosaic',tile.querySelector('video')?.currentTime);
+      tile.onkeydown=event=>{
+        if(event.key!=='Enter'&&event.key!==' ')return;
         event.preventDefault();
-        const [kind,value]=event.dataTransfer.getData('text/plain').split(':');
-        if(kind==='slot'&&slots[Number(value)]) [slots[i],slots[Number(value)]]=[slots[Number(value)],slots[i]];
-        if(kind==='entry'){const selected=entries.find(item=>item.id===value);if(selected) slots[i]=selected;}
-        render();
+        openIndividual(entry,'mosaic',tile.querySelector('video')?.currentTime);
       };
     }
-    stage.append(tile);
+    if(individual){tile.classList.add('individual-player');individualPlayer(media,entry,tile);}
+    else tile.append(media);
+    if(mosaic&&media.tagName==='VIDEO'){tile.append(progressBar(media,tile));tile.append(tileVolume(media));}
+    const caption=document.createElement('div');caption.className='caption';caption.textContent=entry.name;
+    if(mosaic&&media.tagName==='VIDEO')caption.append(infoOverlay(entry,media,true));
+    tile.append(caption);
+    tile.oncontextmenu=event=>tileMenu(event,tile,entry,i);
+  }else tile.textContent=t('drop');
+  if(mosaic){
+    const dice=document.createElement('button');dice.type='button';dice.className='tile-dice';
+    dice.innerHTML=icon('dice',16);dice.title=dice.ariaLabel=t('ctxSwap');
+    dice.draggable=false;
+    dice.onclick=event=>{event.stopPropagation();rerollSlot(i);};
+    dice.onkeydown=event=>event.stopPropagation();
+    tile.append(dice);
   }
+  if(mosaic){
+    tile.draggable=Boolean(entry);
+    tile.ondragstart=event=>event.dataTransfer.setData('text/plain','slot:'+i);
+    tile.ondragover=event=>{event.preventDefault();tile.classList.add('drop');};
+    tile.ondragleave=()=>tile.classList.remove('drop');
+    tile.ondrop=event=>{
+      event.preventDefault();
+      const [kind,value]=event.dataTransfer.getData('text/plain').split(':');
+      if(kind==='slot'&&slots[Number(value)]) [slots[i],slots[Number(value)]]=[slots[Number(value)],slots[i]];
+      if(kind==='entry'){const selected=entries.find(item=>item.id===value);if(selected) slots[i]=selected;}
+      render();
+    };
+  }
+  return tile;
+}
+
+// Re-roll ONE mosaic tile with a random video; the other tiles keep playing untouched.
+function rerollSlot(i){
+  const stage=$('stage'),old=stage.children[i];
+  if(!mosaic||browsing||!old)return;
+  const pool=filteredEntries().filter(({entry})=>!entry.gif&&!entry.photo&&!slots.includes(entry));
+  if(!pool.length){toast(t('empty'));return;}
+  for(const video of old.querySelectorAll('video')){video.removeAttribute('src');video.load();}
+  slots[i]=pool[Math.floor(Math.random()*pool.length)].entry;
+  old.replaceWith(buildTile(i));
   fitColumns();
 }
 const MB=1048576;
@@ -888,11 +986,7 @@ function tileMenu(event,tile,entry,slot){
   const items=[];
   if(mosaic){
     items.push({icon:'play',label:t('ctxOpen'),run:()=>openIndividual(entry,'mosaic',tile.querySelector('video')?.currentTime)});
-    items.push({icon:'dice',label:t('ctxSwap'),run:()=>{
-      const pool=filteredEntries().filter(({entry:item})=>!item.gif&&!item.photo&&!slots.includes(item));
-      if(!pool.length)return;
-      slots[slot]=pool[Math.floor(Math.random()*pool.length)].entry;render();
-    }});
+    items.push({icon:'dice',label:t('ctxSwap'),run:()=>rerollSlot(slot)});
     items.push({icon:'close',label:t('ctxRemove'),run:()=>{slots[slot]=undefined;render();}});
   }
   items.push({icon:'expand',label:t('fullscreen'),run:()=>tile.requestFullscreen().catch(()=>{})});
@@ -1148,8 +1242,22 @@ function buildLayoutGrid(){
 /* resizable library strip (portrait and cinema layouts) */
 const stripBounds=()=>({min:44,max:Math.max(120,$('main').clientHeight-150)});
 function stripActive(){return !browsing&&(layoutCfg().bottom||portraitWindow.matches);}
+const asideOff=()=>!browsing&&localStorage.asideOff==='1';
+function toggleAside(force){
+  localStorage.asideOff=(force??!asideOff())?'1':'0';
+  applyStrip();render();
+}
 function applyStrip(){
   const main=$('main'),split=$('stripSplit');
+  const bottomEdge=layoutCfg().bottom||portraitWindow.matches;
+  const off=asideOff();
+  document.body.classList.toggle('aside-off',off);
+  document.body.dataset.edge=bottomEdge?'bottom':'side';
+  if(off){
+    main.style.gridTemplateRows='minmax(0,1fr)';main.style.gridTemplateColumns='minmax(0,1fr)';
+    split.hidden=true;$('sideSplit').hidden=true;
+    return;
+  }
   const active=stripActive();
   split.hidden=!active;
   const saved=Number(localStorage.stripHeight)||0;
@@ -1283,8 +1391,26 @@ new ResizeObserver(()=>fitColumns()).observe($('stage'));
 $('mosaicLayoutBtn').onclick=()=>{buildMosaicLayoutGrid();$('mosaicLayoutDialog').showModal();};
 $('mosaicLayoutClose').onclick=()=>$('mosaicLayoutDialog').close();
 $('mosaicLayoutDialog').addEventListener('click',event=>{if(event.target===$('mosaicLayoutDialog'))$('mosaicLayoutDialog').close();});
+const HOTKEYS=[
+ [['Space','K'],'hkPlay'],[['←','→'],'hkSeek5'],[['J','L'],'hkSeek10'],[['↑','↓'],'hkVol'],[['M'],'mute'],
+ [['N','PgDn'],'hkNext'],[['P','PgUp'],'hkPrev'],[['1','…','9'],'hkPct'],[['Home','End'],'hkEnds'],[[',','.'],'hkFrame'],
+ [['[',']'],'hkSpeed'],[['\\'],'hkSpeedReset'],[['+','−'],'hkZoom'],[['0'],'hkZoomReset'],[['↑','↓','←','→'],'hkPan'],
+ [['F','F11'],'fullscreen'],[['I'],'info'],[['R'],'rotate'],[['T'],'repeatVideo'],[['B'],'hkPanel'],[['Esc'],'hkClose'],[['?','H'],'hkMap']
+];
+function buildHotkeys(){
+  $('hotkeyMap').replaceChildren(...HOTKEYS.map(([combo,label])=>{
+    const row=document.createElement('div');row.className='hotkey-row';
+    const keysBox=document.createElement('span');keysBox.className='hotkey-keys';
+    for(const key of combo){
+      if(key==='…'){keysBox.append('…');continue;}
+      const cap=document.createElement('kbd');cap.textContent=key;keysBox.append(cap);
+    }
+    const text=document.createElement('span');text.textContent=t(label);
+    row.append(keysBox,text);return row;
+  }));
+}
 $('rememberWin').onchange=()=>window.library.windowMemory?.($('rememberWin').checked);
-$('settings').onclick=async()=>{buildLayoutGrid();buildInfoChecks();
+$('settings').onclick=async()=>{buildLayoutGrid();buildInfoChecks();buildHotkeys();
   try{$('rememberWin').checked=await window.library.windowMemory?.()!==false;}catch{}
   $('settingsDialog').showModal();};
 $('settingsClose').onclick=()=>$('settingsDialog').close();
@@ -1303,6 +1429,8 @@ function setDock(collapsed){
   fitColumns();
   updateDock();
 }
+const CHEVRON='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>';
+for(const id of ['asideHide','asideShow']){$(id).innerHTML=CHEVRON;$(id).onclick=()=>toggleAside();}
 $('dockToggle').onclick=()=>setDock(!document.body.classList.contains('dock-collapsed'));
 $('choose').onclick=async()=>{const target=await window.library.choose();if(target){setPath(target);$('clear').disabled=false;await scan();}};
 $('nested').onchange=$('images').onchange=()=>{if($('path').dataset.full)scan();};
@@ -1372,7 +1500,7 @@ function setZoom(value,manual=true){
   $('zoom').textContent=zoom+'%';
 }
 $('minus').onclick=()=>setZoom(zoom-10);$('plus').onclick=()=>setZoom(zoom+10);$('zoom').onclick=()=>{localStorage.removeItem('zoomSet');setZoom(autoZoom(),false);};
-function language(){localStorage.language=$('language').value;if(entries.length)$('status').textContent=entries.length+' '+t('files');document.documentElement.lang=$('language').value;for(const id of ['dice','top']){$(id).title=t(id);$(id).setAttribute('aria-label',t(id));}$('gridDice').title=t('shuffleGrid');$('gridDice').setAttribute('aria-label',t('shuffleGrid'));$('mosaicDice').title=t('shuffleGrid');$('mosaicDice').setAttribute('aria-label',t('shuffleGrid'));for(const node of document.querySelectorAll('[data-t]'))node.textContent=t(node.dataset.t);$('search').placeholder=t('search');buildSkinMenu();buildLayoutGrid();$('settings').title=$('settings').ariaLabel=t('settings');$('reset').title=$('reset').ariaLabel=t('reset');$('settingsClose').title=$('settingsClose').ariaLabel=t('close');$('skins').title=$('skins').ariaLabel=t('skins');$('fullscreen').title=$('fullscreen').ariaLabel=t('fullscreen');updateDock();paintMaster();render();}
+function language(){localStorage.language=$('language').value;if(entries.length)$('status').textContent=entries.length+' '+t('files');document.documentElement.lang=$('language').value;for(const id of ['dice','top']){$(id).title=t(id);$(id).setAttribute('aria-label',t(id));}$('gridDice').title=t('shuffleGrid');$('gridDice').setAttribute('aria-label',t('shuffleGrid'));$('mosaicDice').title=t('shuffleGrid');$('mosaicDice').setAttribute('aria-label',t('shuffleGrid'));for(const node of document.querySelectorAll('[data-t]'))node.textContent=t(node.dataset.t);$('search').placeholder=t('search');for(const id of ['asideHide','asideShow'])$(id).title=$(id).ariaLabel=t('hkPanel');buildSkinMenu();buildLayoutGrid();if($('settingsDialog').open)buildHotkeys();$('settings').title=$('settings').ariaLabel=t('settings');$('reset').title=$('reset').ariaLabel=t('reset');$('settingsClose').title=$('settingsClose').ariaLabel=t('close');$('skins').title=$('skins').ariaLabel=t('skins');$('fullscreen').title=$('fullscreen').ariaLabel=t('fullscreen');updateDock();paintMaster();render();}
 $('language').value=words[localStorage.language]?localStorage.language:'es';
 $('language').onchange=language;setZoom(zoom,false);language();renderList();
 

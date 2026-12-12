@@ -273,6 +273,9 @@ button.danger:hover:not(:disabled){background:linear-gradient(115deg,#e8405e,#ff
 @media(orientation:portrait){
  #stage[data-mosaic=focus]{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:3fr repeat(var(--half,1),minmax(0,1fr))}
  #stage[data-mosaic=focus] .tile:first-child{grid-row:auto;grid-column:1/-1}
+ #stage[data-mosaic=focus]:is([data-count="2"],[data-count="3"],[data-count="4"],[data-count="5"],[data-count="6"],[data-count="7"],[data-count="8"]){grid-template-columns:3fr 1fr;grid-template-rows:repeat(var(--side,1),minmax(0,1fr))}
+ #stage[data-mosaic=focus]:is([data-count="2"],[data-count="3"],[data-count="4"],[data-count="5"],[data-count="6"],[data-count="7"],[data-count="8"]) .tile:first-child{grid-row:1/-1;grid-column:auto}
+ #stage[data-mosaic=focus]:not(:is([data-count="2"],[data-count="3"],[data-count="4"],[data-count="5"],[data-count="6"],[data-count="7"],[data-count="8"])) .tile:last-child:nth-child(even){grid-column:1/-1}
  #stage[data-mosaic=center],#stage[data-mosaic=hero],#stage[data-mosaic=split]{grid-template-columns:1fr 1fr;grid-template-rows:none;grid-auto-rows:minmax(0,1fr)}
  #stage[data-mosaic=center] .tile:first-child,#stage[data-mosaic=split] .tile:first-child{grid-column:1/-1;grid-row:auto}
  #stage[data-mosaic=center] .tile:nth-child(even),#stage[data-mosaic=center] .tile:nth-child(odd):not(:first-child){grid-column:auto}
@@ -375,3 +378,48 @@ body.browsing #sideSplit{display:none}
 #master::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--panel-2);border:2px solid var(--fill-color,var(--accent));box-shadow:0 0 8px color-mix(in srgb,var(--fill-color,var(--accent)) 55%,transparent);transition:transform .12s}
 #master:hover::-webkit-slider-thumb,#master:active::-webkit-slider-thumb{transform:scale(1.2)}
 #masterPct{min-width:3ch;text-align:right;font:600 12px system-ui;font-variant-numeric:tabular-nums;color:var(--text-muted)}
+
+/* hotkeys map + on-video feedback */
+#hotkeyMap{display:grid;grid-template-columns:repeat(auto-fill,minmax(18rem,1fr));gap:.35rem .9rem;padding-bottom:.4rem}
+.hotkey-row{display:flex;align-items:center;gap:.7rem;padding:.2rem 0;font-size:.92em}
+.hotkey-keys{display:inline-flex;gap:.25rem;flex:0 0 9.5rem;justify-content:flex-end;align-items:center;flex-wrap:wrap}
+kbd{display:inline-block;min-width:1.7em;padding:.15em .5em;text-align:center;font:600 .85em/1.4 system-ui;color:var(--accent);background:var(--panel-2);border:1px solid var(--accent-line);border-bottom-width:2px;border-radius:6px}
+.player-osd{position:absolute;left:50%;top:14%;transform:translateX(-50%);z-index:7;padding:.35rem .9rem;border-radius:999px;font:700 1.1rem system-ui;color:var(--text);background:color-mix(in srgb,var(--panel) 80%,transparent);border:1px solid var(--accent-line);backdrop-filter:blur(6px);pointer-events:none;box-shadow:0 6px 18px #0007}
+.player-osd[hidden]{display:none}
+
+/* collapsible library panel (single + mosaic) */
+.aside-btn{position:absolute;z-index:6;display:grid;place-items:center;width:22px;height:44px;padding:0;border-radius:10px;border:1px solid var(--accent-line);background:var(--panel-2);color:var(--accent);cursor:pointer;opacity:.7;transition:opacity .15s,background .15s,box-shadow .15s}
+.aside-btn:hover,.aside-btn:focus-visible{opacity:1;background:var(--hover);box-shadow:0 0 12px color-mix(in srgb,var(--accent) 45%,transparent)}
+main{position:relative}
+body.browsing .aside-btn{display:none}
+.aside-btn[hidden]{display:none}
+#asideHide{left:-1px;top:50%;transform:translate(-50%,-50%)}
+body[data-edge=bottom] #asideHide{left:50%;top:-1px;width:44px;height:22px;transform:translate(-50%,-50%)}
+body[data-edge=bottom] #asideHide svg{transform:rotate(90deg)}
+#asideShow{right:0;top:50%;transform:translateY(-50%)}
+body[data-edge=bottom] #asideShow{right:auto;left:50%;top:auto;bottom:0;width:44px;height:22px;transform:translateX(-50%)}
+#asideShow svg{transform:rotate(180deg)}
+body[data-edge=bottom] #asideShow svg{transform:rotate(-90deg)}
+body:not(.aside-off) #asideShow{display:none}
+body.aside-off aside{display:none}
+body.aside-off #asideHide{display:none}
+
+/* per-tile dice (mosaic) */
+.tile{position:relative}
+.tile-dice{position:absolute;top:8px;right:8px;z-index:4;display:grid;place-items:center;width:32px;height:32px;padding:0;border-radius:50%;border:1px solid var(--accent-line);background:color-mix(in srgb,var(--panel-2) 82%,transparent);color:var(--accent);cursor:pointer;opacity:.0;transform:scale(.9);transition:opacity .15s,transform .15s,box-shadow .15s;backdrop-filter:blur(4px)}
+.tile:hover .tile-dice,.tile:focus-within .tile-dice,.tile-dice:focus-visible{opacity:1;transform:none}
+.tile-dice:hover{box-shadow:0 0 14px color-mix(in srgb,var(--accent) 55%,transparent);background:var(--hover)}
+.tile-dice:active{transform:rotate(180deg) scale(.95)}
+@media(hover:none){.tile-dice{opacity:.85;transform:none}}
+
+/* per-tile volume (mosaic) */
+.tile-vol{position:absolute;top:8px;left:8px;z-index:4;display:flex;align-items:center;gap:4px;height:32px;padding:0 4px 0 0;border-radius:999px;border:1px solid var(--accent-line);background:color-mix(in srgb,var(--panel-2) 82%,transparent);backdrop-filter:blur(4px);opacity:0;transition:opacity .15s,box-shadow .15s}
+.tile:hover .tile-vol,.tile:focus-within .tile-vol,.tile-vol.on{opacity:1}
+.tile-vol.on{box-shadow:0 0 12px color-mix(in srgb,var(--accent) 50%,transparent)}
+.tile-vol button{display:grid;place-items:center;width:30px;height:30px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--accent);cursor:pointer}
+.tile-vol:not(.on) button{color:var(--text-muted)}
+.tile-vol button:hover{background:var(--hover)}
+.tile-vol input{width:0;opacity:0;margin:0;height:6px;border-radius:99px;-webkit-appearance:none;appearance:none;cursor:pointer;background:linear-gradient(90deg,var(--accent) calc(var(--v,0)*100%),color-mix(in srgb,var(--text) 18%,transparent) calc(var(--v,0)*100%));transition:width .18s,opacity .18s,margin .18s}
+.tile-vol:hover input,.tile-vol:focus-within input{width:84px;opacity:1;margin:0 6px 0 2px}
+.tile-vol input::-webkit-slider-thumb{-webkit-appearance:none;width:13px;height:13px;border-radius:50%;background:var(--panel-2);border:2px solid var(--accent)}
+@media(hover:none){.tile-vol{opacity:.85}.tile-vol input{width:70px;opacity:1;margin:0 6px 0 2px}}
