@@ -364,3 +364,14 @@ body.browsing #sideSplit{display:none}
 *::-webkit-scrollbar-thumb{border-radius:99px;border:3px solid transparent;background:linear-gradient(var(--accent),var(--accent-2));background-clip:padding-box;min-height:36px}
 *::-webkit-scrollbar-thumb:hover{border-width:2px}
 *::-webkit-scrollbar-corner{background:transparent}
+
+/* master volume: mute button + filled slider + percentage */
+#masterLabel{display:inline-flex;align-items:center;gap:7px;padding:3px 10px 3px 4px;border:1px solid var(--line-soft);border-radius:999px;background:color-mix(in srgb,var(--panel-2) 70%,transparent)}
+#masterMute{display:grid;place-items:center;width:28px;height:28px;padding:0;border-radius:50%;border:1px solid var(--accent-line);background:var(--panel-2);color:var(--accent);cursor:pointer;transition:background .15s,color .15s,box-shadow .15s}
+#masterMute:hover{background:var(--hover);box-shadow:0 0 10px color-mix(in srgb,var(--accent) 45%,transparent)}
+#masterLabel.muted #masterMute{color:var(--text-muted);border-color:var(--line-soft)}
+#masterLabel.muted #master{--fill-color:var(--text-muted)}
+#master{-webkit-appearance:none;appearance:none;height:6px;border-radius:99px;outline:0;cursor:pointer;background:linear-gradient(90deg,var(--fill-color,var(--accent)) var(--fill,100%),color-mix(in srgb,var(--text) 16%,transparent) var(--fill,100%))}
+#master::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--panel-2);border:2px solid var(--fill-color,var(--accent));box-shadow:0 0 8px color-mix(in srgb,var(--fill-color,var(--accent)) 55%,transparent);transition:transform .12s}
+#master:hover::-webkit-slider-thumb,#master:active::-webkit-slider-thumb{transform:scale(1.2)}
+#masterPct{min-width:3ch;text-align:right;font:600 12px system-ui;font-variant-numeric:tabular-nums;color:var(--text-muted)}

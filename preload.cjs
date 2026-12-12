@@ -6,6 +6,7 @@ contextBridge.exposeInMainWorld('library',{
   reveal:id=>ipcRenderer.invoke('reveal',id),
   duration:id=>ipcRenderer.invoke('duration',id),
   reset:()=>ipcRenderer.invoke('reset'),
+  windowMemory:enabled=>ipcRenderer.invoke('window-memory',enabled),
   onScanProgress:callback=>ipcRenderer.on('scan-progress',(_event,count)=>callback(count))
 });
 

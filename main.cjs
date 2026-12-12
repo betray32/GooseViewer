@@ -1,5 +1,5 @@
-const { app, BrowserWindow, dialog, ipcMain, protocol, shell } = require('electron');
-const { createReadStream } = require('node:fs');
+const { app, BrowserWindow, dialog, ipcMain, protocol, screen, shell } = require('electron');
+const { createReadStream, readFileSync, writeFileSync } = require('node:fs');
 const { readdir, stat } = require('node:fs/promises');
 const { join, extname, basename } = require('node:path');
 const { randomUUID } = require('node:crypto');
@@ -81,8 +81,67 @@ function fileResponse(entry, request){
   const stream=createReadStream(entry.path,{start,end,signal:request.signal,highWaterMark:524288});
   return new Response(Readable.toWeb(stream),{status:range?206:200,headers});
 }
+// ---- window memory: size/position persisted, always forced onto a visible display ----
+const DEFAULT_SIZE = {width:1440,height:950}, MIN_SIZE = {width:560,height:420};
+const stateFile = () => join(app.getPath('userData'),'window-state.json');
+let winState = {remember:true};
+function loadWinState(){
+  try{
+    const data = JSON.parse(readFileSync(stateFile(),'utf8'));
+    if (data && typeof data === 'object') winState = {remember:data.remember !== false, bounds:data.bounds, maximized:!!data.maximized};
+  }catch{}
+}
+function saveWinState(){ try{ writeFileSync(stateFile(),JSON.stringify(winState)); }catch{} }
+const finite = value => Number.isFinite(value);
+// Returns bounds guaranteed to be on a connected display: fits its work area and its title bar is reachable.
+function bandOverlap(bounds,area){
+  const w = Math.min(bounds.x+bounds.width,area.x+area.width) - Math.max(bounds.x,area.x);
+  const h = Math.min(bounds.y+Math.min(bounds.height,80),area.y+area.height) - Math.max(bounds.y,area.y);   // title-bar band
+  return w >= 120 && h >= 30 ? w*h : 0;
+}
+function visibleBounds(bounds){
+  const valid = bounds && [bounds.width,bounds.height].every(finite);
+  const hasPos = valid && finite(bounds.x) && finite(bounds.y);
+  let width = valid ? bounds.width : DEFAULT_SIZE.width, height = valid ? bounds.height : DEFAULT_SIZE.height;
+  let display = screen.getPrimaryDisplay(), best = 0;
+  if (hasPos) for (const candidate of screen.getAllDisplays()){
+    const overlap = bandOverlap({x:bounds.x,y:bounds.y,width,height},candidate.workArea);
+    if (overlap > best){ best = overlap; display = candidate; }
+  }
+  const area = display.workArea;
+  width = Math.max(MIN_SIZE.width,Math.min(width,area.width));
+  height = Math.max(MIN_SIZE.height,Math.min(height,area.height));
+  if (best) return {
+    x:Math.min(Math.max(bounds.x,area.x),area.x+area.width-width),
+    y:Math.min(Math.max(bounds.y,area.y),area.y+area.height-height),width,height};
+  return {x:area.x+Math.round((area.width-width)/2),y:area.y+Math.round((area.height-height)/2),width,height};
+}
+function trackWindow(win){
+  let timer;
+  const capture = () => {
+    if (win.isDestroyed() || win.isMinimized() || win.isFullScreen()) return;
+    winState.maximized = win.isMaximized();
+    winState.bounds = win.getNormalBounds();
+  };
+  const later = () => { clearTimeout(timer); timer = setTimeout(()=>{ capture(); if (winState.remember) saveWinState(); },400); };
+  win.on('resize',later); win.on('move',later);
+  win.on('maximize',later); win.on('unmaximize',later);
+  win.on('close',()=>{ clearTimeout(timer); capture(); if (winState.remember) saveWinState(); });
+}
+// If a monitor is unplugged or its resolution changes, pull every window back into view.
+function keepWindowsVisible(){
+  for (const win of BrowserWindow.getAllWindows()){
+    if (win.isMaximized() || win.isFullScreen() || win.isMinimized()) continue;
+    const now = win.getBounds(), fixed = visibleBounds(now);
+    if (fixed.x !== now.x || fixed.y !== now.y || fixed.width !== now.width || fixed.height !== now.height) win.setBounds(fixed);
+  }
+}
 if (!app.requestSingleInstanceLock()) app.quit();
+
 else app.whenReady().then(() => {
+  loadWinState();
+  screen.on('display-removed',keepWindowsVisible);
+  screen.on('display-metrics-changed',keepWindowsVisible);
   protocol.handle('goose', request => {
     const url = new URL(request.url);
     const entry = media.get(url.hostname);
@@ -135,6 +194,15 @@ else app.whenReady().then(() => {
     const library = libraries.get(event.sender.id);
     if (library) resetLibrary(library);
   });
+  ipcMain.handle('window-memory',(event,enabled)=>{
+    if (typeof enabled === 'boolean'){
+      winState.remember = enabled;
+      const win = BrowserWindow.fromWebContents(event.sender);
+      if (enabled && win){ winState.maximized = win.isMaximized(); winState.bounds = win.getNormalBounds(); }
+      saveWinState();
+    }
+    return winState.remember;
+  });
   ipcMain.handle('reset', async event => {
     const library = libraries.get(event.sender.id);
     if (library) resetLibrary(library);
@@ -163,8 +231,13 @@ else app.whenReady().then(() => {
     return entries.sort((a,b)=>collator.compare(a.path,b.path)).map(({id,name,gif,photo,bytes,modified})=>({id,name,gif,photo,bytes,modified}));
   });
   const open = () => {
-    const win = new BrowserWindow({width:1440,height:950,minWidth:560,minHeight:420,backgroundColor:'#111519',icon:join(__dirname,'build','icon.png'),
+    const others = BrowserWindow.getAllWindows().length;
+    const saved = winState.remember && winState.bounds ? winState.bounds : undefined;
+    const base = saved ? {...saved,x:saved.x+30*others,y:saved.y+30*others} : DEFAULT_SIZE;
+    const win = new BrowserWindow({...visibleBounds(base),minWidth:MIN_SIZE.width,minHeight:MIN_SIZE.height,backgroundColor:'#111519',icon:join(__dirname,'build','icon.png'),
       webPreferences:{preload:join(__dirname,'preload.cjs'),sandbox:true,contextIsolation:true}});
+    if (saved && winState.maximized && !others) win.maximize();
+    trackWindow(win);
     const id = win.webContents.id;
     const library = {target:undefined,generation:0,mediaIds:new Set()};
     libraries.set(id,library);
