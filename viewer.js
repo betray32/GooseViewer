@@ -1427,7 +1427,10 @@ function attachRail(el,{mount=document.body,label=null,bounce=false}={}){
       if(pos<=0||pos>=m.range){
         const dir=pos<=0?1:-1;
         pos=clamp(pos,0,m.range);
-        if(bounce)bv+=dir*Math.min(Math.abs(vel),7)*.3;
+        if(bounce){
+          const hit=Math.min(1,Math.abs(vel)/Math.max(1,m.view/250));   // 0..1 impact strength
+          if(Math.abs(vel)>.25)bv+=dir*(.34+.6*hit)*.9;               // ≈7–25 px of give, scaled by the impact
+        }
         vel=0;
       }
       write(pos);
@@ -1440,7 +1443,7 @@ function attachRail(el,{mount=document.body,label=null,bounce=false}={}){
     if(bounce&&(b!==0||bv!==0)){
       bv+=(-.0009*b-.048*bv)*dt;
       b+=bv*dt;
-      b=clamp(b,-70,70);
+      b=clamp(b,-38,38);
       if(Math.abs(b)<.25&&Math.abs(bv)<.004){b=0;bv=0;}
       el.style.setProperty('--bounce',b.toFixed(1)+'px');
       busy=busy||b!==0;
@@ -1507,16 +1510,16 @@ function attachRail(el,{mount=document.body,label=null,bounce=false}={}){
     if(!dragging)return;
     dragging=false;rail.classList.remove('drag');tip.hidden=true;
     const now=performance.now();
-    const recent=samples.filter(([time])=>now-time<80);           // only a throw that is still in motion counts
+    const recent=samples.filter(([time])=>now-time<110);           // only a throw that is still in motion counts
     if(recent.length>1&&mode!=='glide'){
       const [t0,p0]=recent[0],[t1,p1]=recent[recent.length-1];
       const speed=(p1-p0)/Math.max(24,t1-t0);                     // thumb px per ms
-      const THROW=1.4;                                            // ~1400 px/s: slower drags never coast
+      const THROW=.75;                                            // ~750 px/s: calmer drags never coast
       if(Math.abs(speed)>THROW){
         const force=Math.sign(speed)*(Math.abs(speed)-THROW);     // only the excess becomes momentum
         const limit=Math.max(6,m.range/60);
         pos=el.scrollTop;TAU=320;
-        vel=clamp(force*m.range/m.travel,-limit,limit);
+        vel=clamp(force*1.3*m.range/m.travel,-limit,limit);       // 0.75 → ~1.9 px/ms ramps from nothing to a full-track throw
         mode='fling';kick();
       }
     }
