@@ -1,4 +1,4 @@
-const { app, BrowserWindow, dialog, ipcMain, protocol, screen, shell } = require('electron');
+const { app, BrowserWindow, Menu, dialog, ipcMain, protocol, screen, shell } = require('electron');
 const { createReadStream, readFileSync, writeFileSync, statSync } = require('node:fs');
 const { readdir, stat } = require('node:fs/promises');
 const { join, extname, basename, isAbsolute, resolve } = require('node:path');
@@ -154,6 +154,7 @@ if (!app.requestSingleInstanceLock()) app.quit();
 
 else app.whenReady().then(() => {
   loadWinState();
+  if (process.platform !== 'darwin') Menu.setApplicationMenu(null);   // no File/Edit/View/Window bar
   screen.on('display-removed',keepWindowsVisible);
   screen.on('display-metrics-changed',keepWindowsVisible);
   protocol.handle('goose', request => {

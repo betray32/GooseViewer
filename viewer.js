@@ -82,6 +82,8 @@ document.addEventListener('keydown',event=>{
   items[(at+(event.key==='ArrowDown'?1:-1)+items.length)%items.length].focus();
 });
 let entries=[], slots=[], index=0, mosaic=false, browsing=true;
+// The label shows zoom relative to a comfortable base: shown 100 % is the old 120 % (internal value).
+const ZOOM_BASE=1.2;
 const autoZoom=()=>innerWidth>=3400?200:innerWidth>=2300?150:120;
 let zoom=localStorage.zoomSet?Number(localStorage.zoom)||autoZoom():autoZoom();
 const resolutionScale=()=>Math.max(1,Math.min(2.4,innerWidth/1600));
@@ -1493,13 +1495,13 @@ $('preview').onchange=renderList;$('search').oninput=()=>{clearTimeout(searchTim
 function setResolution(){document.documentElement.style.setProperty('--res',resolutionScale());}
 addEventListener('resize',setResolution);setResolution();
 function setZoom(value,manual=true){
-  zoom=Math.max(80,Math.min(300,value));
+  zoom=Math.max(96,Math.min(360,Math.round(value)));
   if(manual){localStorage.zoom=zoom;localStorage.zoomSet='1';}
   const root=document.documentElement;
   root.style.fontSize=zoom+'%';root.style.setProperty('--ui',zoom/120);
-  $('zoom').textContent=zoom+'%';
+  $('zoom').textContent=Math.round(zoom/ZOOM_BASE)+'%';
 }
-$('minus').onclick=()=>setZoom(zoom-10);$('plus').onclick=()=>setZoom(zoom+10);$('zoom').onclick=()=>{localStorage.removeItem('zoomSet');setZoom(autoZoom(),false);};
+$('minus').onclick=()=>setZoom(zoom-10*ZOOM_BASE);$('plus').onclick=()=>setZoom(zoom+10*ZOOM_BASE);$('zoom').onclick=()=>{localStorage.removeItem('zoomSet');setZoom(autoZoom(),false);};
 function language(){localStorage.language=$('language').value;if(entries.length)$('status').textContent=entries.length+' '+t('files');document.documentElement.lang=$('language').value;for(const id of ['dice','top']){$(id).title=t(id);$(id).setAttribute('aria-label',t(id));}$('gridDice').title=t('shuffleGrid');$('gridDice').setAttribute('aria-label',t('shuffleGrid'));$('mosaicDice').title=t('shuffleGrid');$('mosaicDice').setAttribute('aria-label',t('shuffleGrid'));for(const node of document.querySelectorAll('[data-t]'))node.textContent=t(node.dataset.t);$('search').placeholder=t('search');for(const id of ['asideHide','asideShow'])$(id).title=$(id).ariaLabel=t('hkPanel');buildSkinMenu();buildLayoutGrid();if($('settingsDialog').open)buildHotkeys();$('settings').title=$('settings').ariaLabel=t('settings');$('reset').title=$('reset').ariaLabel=t('reset');$('settingsClose').title=$('settingsClose').ariaLabel=t('close');$('skins').title=$('skins').ariaLabel=t('skins');$('fullscreen').title=$('fullscreen').ariaLabel=t('fullscreen');updateDock();paintMaster();render();}
 $('language').value=words[localStorage.language]?localStorage.language:'es';
 $('language').onchange=language;setZoom(zoom,false);language();renderList();
