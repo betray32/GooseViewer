@@ -488,3 +488,5 @@ body[data-view=mosaic] #dice{display:none!important}
 #deleteDialog::backdrop,#trashCurrentDialog::backdrop{background:#000a}
 
 #selectionSize{display:inline-flex;align-items:center;padding:.35rem .7rem;border:1px solid var(--accent-line);border-radius:999px;background:color-mix(in srgb,var(--accent) 14%,var(--panel));color:var(--text-strong);font-size:.82rem;font-weight:750;font-variant-numeric:tabular-nums;white-space:nowrap}#selectionSize[hidden]{display:none}
+
+.trash-summary{display:grid;gap:5px;margin:.6rem 0 1rem;max-width:100%;font-size:.9rem}.trash-stat{display:grid;grid-template-columns:minmax(70px,.65fr) minmax(0,1.35fr);gap:.7rem;padding:.38rem .55rem;border:1px solid var(--line-soft);border-radius:7px;background:var(--panel-3)}.trash-stat span{color:var(--text-muted)}.trash-stat strong{overflow-wrap:anywhere;text-align:right;color:var(--text-strong);font-weight:650}

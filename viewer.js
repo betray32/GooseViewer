@@ -23,6 +23,7 @@ const ICONS={
  gear:'<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
  close:'<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
  reset:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',
+ trash:'<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m19 6-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/>',
  updown:'<path d="M12 5v14M7 15l5 5 5-5M7 9l5-5 5 5"/>',
  info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><circle cx="12" cy="7.6" r=".7" fill="currentColor"/>',
  up:'<path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>',
@@ -240,7 +241,7 @@ function individualPlayer(video,entry,tile){
   const rotate=control('button','rotate');setIcon(rotate,'rotate',16);
   const repeat=control('button','repeatVideo');setIcon(repeat,'repeat',16);
   const reveal=control('button','reveal');setIcon(reveal,'folder',16);
-  const trash=control('button','trashOne');trash.textContent='🗑';trash.classList.add('danger');
+  const trash=control('button','trashOne');setIcon(trash,'trash',16);trash.classList.add('danger');
   const infoBtn=control('button','info');infoBtn.classList.add('info-btn');setIcon(infoBtn,'info',16);
   const fsBtn=control('button','fullscreen');fsBtn.classList.add('fs-btn');setIcon(fsBtn,'expand',16);
   const speedBtn=control('button','speed');speedBtn.classList.add('speed-btn');speedBtn.setAttribute('aria-haspopup','true');
@@ -250,7 +251,13 @@ function individualPlayer(video,entry,tile){
   zoomBtn.innerHTML=icon('zoomIn',16)+'<span></span>';
   const zoomReset=control('button','zoomReset');zoomReset.classList.add('reset-chip');zoomReset.hidden=true;
   zoomReset.innerHTML=icon('reset',14);
-  trash.onclick=()=>{pendingTrashId=entry.id;$('trashCurrentMessage').textContent=t('trashConfirm')+'\n'+entry.name;$('trashCurrentDialog').returnValue='';$('trashCurrentDialog').showModal();};
+  trash.onclick=()=>{
+    pendingTrashId=entry.id;
+    const updateSummary=()=>{if($('trashCurrentDialog').open&&pendingTrashId===entry.id)renderTrashSummary($('trashCurrentMessage'),[entry],video);};
+    renderTrashSummary($('trashCurrentMessage'),[entry],video);
+    if(video.readyState<1)video.addEventListener('loadedmetadata',updateSummary,{once:true});
+    $('trashCurrentDialog').returnValue='';$('trashCurrentDialog').showModal();
+  };
   const stored=zooms.get(entry.id);
   let view=stored?{...stored}:{z:1,x:0,y:0};
   const position=control('input','position');
@@ -573,6 +580,37 @@ let infoOn=new Set();
 try{infoOn=new Set(JSON.parse(localStorage.infoFields||'[]').filter(key=>INFO_FIELDS.includes(key)));}catch{}
 function bytesLabel(bytes){
   return bytes>=1073741824?(bytes/1073741824).toFixed(2)+' GB':(bytes/1048576).toFixed(1)+' MB';
+}
+function renderTrashSummary(target,items,video){
+  const total=items.reduce((sum,entry)=>sum+(entry.bytes||0),0);
+  const stats=[[t('files'),String(items.length)],[t('fSize'),formatSelectionBytes(total)]];
+  const kinds={video:0,photo:0,gif:0};
+  for(const entry of items)kinds[entry.photo?'photo':entry.gif?'gif':'video']++;
+  if(items.length===1){
+    const entry=items[0];
+    stats.unshift([t('fName'),entry.name]);
+    stats.push([t('fFormat'),(entry.name.split('.').pop()||'').toUpperCase()]);
+    stats.push([t('fDate'),new Date(entry.modified).toLocaleString($('language').value,{dateStyle:'medium',timeStyle:'short'})]);
+    if(video?.readyState>=1&&video.videoWidth)stats.push([t('fRes'),video.videoWidth+'×'+video.videoHeight]);
+    if(video?.readyState>=1&&video.duration>0){
+      stats.push([t('fDur'),clock(video.duration)]);
+      stats.push([t('fBitrate'),(entry.bytes*8/video.duration/1e6).toFixed(1)+' Mbps']);
+    }
+  }else{
+    const kindsText=[[kinds.video,t('videos')],[kinds.photo,t('images')],[kinds.gif,'GIF']].filter(([count])=>count).map(([count,label])=>count+' '+label).join(' · ');
+    stats.push([t('type'),kindsText]);
+    const dates=items.map(entry=>entry.modified).filter(Number.isFinite);
+    if(dates.length){
+      const format=date=>new Date(date).toLocaleDateString($('language').value,{dateStyle:'medium'});
+      stats.push([t('fDate'),format(Math.min(...dates))+' — '+format(Math.max(...dates))]);
+    }
+  }
+  target.replaceChildren(...stats.map(([label,value])=>{
+    const row=document.createElement('div');row.className='trash-stat';
+    const name=document.createElement('span');name.textContent=label;
+    const detail=document.createElement('strong');detail.textContent=value;
+    row.append(name,detail);return row;
+  }));
 }
 function infoValue(key,entry,video){
   const ready=video&&video.readyState>=1;
@@ -955,21 +993,23 @@ let pendingTrashId='';
 $('trashCurrentDialog').addEventListener('close',async()=>{
   if($('trashCurrentDialog').returnValue!=='trash')return;
   const id=pendingTrashId;pendingTrashId='';if(!id)return;
-  const removedAt=entries.findIndex(entry=>entry.id===id);
+  const orderBefore=filteredEntries().map(({entry})=>entry);
+  const removedAt=orderBefore.findIndex(entry=>entry.id===id);
   try{
     releasePlayer();releasePlayer=()=>{};
     for(const video of $('stage').querySelectorAll('video')){video.pause();video.removeAttribute('src');video.load();}
     await window.library.trashFile(id);
     entries=entries.filter(entry=>entry.id!==id);
     slots=slots.map(entry=>entry?.id===id?undefined:entry);
-    if(removedAt>=0&&index>removedAt)index--;
-    index=Math.max(0,Math.min(index,entries.length-1));
+    const orderAfter=filteredEntries().map(({entry})=>entry);
+    const next=orderAfter[removedAt<0?0:Math.min(removedAt,orderAfter.length-1)];
+    index=next?entries.indexOf(next):0;
     $('status').textContent=t('trashSuccess');
     render();renderList();
   }catch(error){$('status').textContent=error.message||String(error);render();}
 });$('deleteSelected').onclick=()=>{
   if(!selectedIds.size)return;
-  $('deleteMessage').textContent=t('deleteMessage')+' '+selectedIds.size+' '+t('files')+'?';
+  renderTrashSummary($('deleteMessage'),entries.filter(entry=>selectedIds.has(entry.id)));
   $('deleteDialog').returnValue='';
   $('deleteDialog').showModal();
 };
