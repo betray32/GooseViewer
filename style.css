@@ -484,5 +484,7 @@ body[data-view=mosaic] #dice{display:none!important}
 #selectMode[aria-pressed=true]{border-color:var(--accent-line)}
 #deleteSelected{border-color:#e65368;color:#ff9baa}
 #deleteSelected:disabled{opacity:.45}
-#deleteDialog{max-width:min(92vw,32rem);border:1px solid var(--accent-line);border-radius:14px;background:var(--panel);color:var(--text)}
-#deleteDialog::backdrop{background:#000a}
+#deleteDialog,#trashCurrentDialog{max-width:min(92vw,32rem);border:1px solid var(--accent-line);border-radius:14px;background:var(--panel);color:var(--text)}
+#deleteDialog::backdrop,#trashCurrentDialog::backdrop{background:#000a}
+
+#selectionSize{display:inline-flex;align-items:center;padding:.35rem .7rem;border:1px solid var(--accent-line);border-radius:999px;background:color-mix(in srgb,var(--accent) 14%,var(--panel));color:var(--text-strong);font-size:.82rem;font-weight:750;font-variant-numeric:tabular-nums;white-space:nowrap}#selectionSize[hidden]{display:none}

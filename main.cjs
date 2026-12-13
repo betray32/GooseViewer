@@ -1,6 +1,6 @@
 const { app, BrowserWindow, Menu, dialog, ipcMain, protocol, screen, shell } = require('electron');
 const { createReadStream, readFileSync, writeFileSync, statSync } = require('node:fs');
-const { readdir, stat, realpath, unlink } = require('node:fs/promises');
+const { readdir, stat, realpath } = require('node:fs/promises');
 const { join, extname, basename, isAbsolute, resolve, relative, sep } = require('node:path');
 const { randomUUID } = require('node:crypto');
 const { spawn } = require('node:child_process');
@@ -189,11 +189,25 @@ else app.whenReady().then(() => {
         const rel=relative(root,full);
         if(!rel||rel==='..'||rel.startsWith('..'+sep)||isAbsolute(rel))throw new Error('outside library');
         if(!(await stat(full)).isFile())throw new Error('not a file');
-        await unlink(full);
+        await shell.trashItem(full);
         media.delete(id);library.mediaIds.delete(id);deleted.push(id);
       }catch{failed.push(id);}
     }
     return {deleted,failed};
+  });
+  ipcMain.handle('trash-file',async (event,id)=>{
+    const library=libraries.get(event.sender.id);
+    if(typeof id!=='string'||!library?.target||!library.mediaIds.has(id))throw new Error('Archivo no válido');
+    const entry=media.get(id);
+    if(!entry)throw new Error('El archivo ya no está disponible');
+    const root=await realpath(library.target);
+    const full=await realpath(entry.path);
+    const rel=relative(root,full);
+    if(!rel||rel==='..'||rel.startsWith('..'+sep)||isAbsolute(rel))throw new Error('El archivo está fuera de la carpeta seleccionada');
+    if(!(await stat(full)).isFile())throw new Error('El archivo ya no existe');
+    await shell.trashItem(full);
+    media.delete(id);library.mediaIds.delete(id);
+    return true;
   });
   ipcMain.handle('reveal', (event,id)=>{
     const entry=ownedEntry(event,id);
