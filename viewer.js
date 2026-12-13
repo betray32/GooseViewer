@@ -859,6 +859,20 @@ function rerollSlot(i){
 }
 const MB=1048576;
 const SIZE_LIMITS=[30*MB,50*MB,100*MB,300*MB,500*MB,1024*MB,2048*MB,5120*MB];
+const FILTER_PREFS=['search','sort','size','date','type','nested','images'];
+function saveFilterPreference(id){
+  const control=$(id);
+  localStorage.setItem('filter.'+id,control.type==='checkbox'?String(control.checked):control.value);
+}
+function restoreFilterPreferences(){
+  for(const id of FILTER_PREFS){
+    const saved=localStorage.getItem('filter.'+id);
+    if(saved===null)continue;
+    const control=$(id);
+    if(control.type==='checkbox')control.checked=saved==='true';
+    else if(id==='search'||[...control.options].some(option=>option.value===saved))control.value=saved;
+  }
+}
 function sizeBand(bytes){let i=0;while(i<SIZE_LIMITS.length&&bytes>=SIZE_LIMITS[i])i++;return i;}
 let prepared=null,pairs=[],memoKey='',memoGrid=null,memoResult=[];
 function prepare(){
@@ -950,6 +964,7 @@ function shuffleLibrary(exclude){
   }
   gridOrder=new Map(ids.map((id,i)=>[id,i]));
   $('sort').value='shuffle';
+  saveFilterPreference('sort');
   mosaicSource='';
   syncMosaic();
   renderList();
@@ -1032,8 +1047,9 @@ $('deleteDialog').addEventListener('close',async()=>{
   finally{$('deleteSelected').disabled=!selectedIds.size;}
 });
 $('top').onclick=()=>$('list').scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
-for(const id of ['size','date','type'])$(id).onchange=()=>renderList();
+for(const id of ['size','date','type'])$(id).onchange=()=>{saveFilterPreference(id);renderList();};
 $('sort').onchange=()=>{
+  saveFilterPreference('sort');
   if($('sort').value==='shuffle'&&!gridOrder.size){$('gridDice').click();return;}
   renderList();
 };
@@ -1302,7 +1318,14 @@ let scanning=false;
 async function scan(){
   scanning=true;$('status').textContent=t('scanning');
   $('choose').disabled=true;$('nested').disabled=true;$('images').disabled=true;$('clear').disabled=true;$('reset').disabled=true;
-  try{entries=await window.library.scan($('nested').checked,$('images').checked);selectedIds.clear();selectionMode=false;index=0;returnView=null;gridOrder.clear();rotations.clear();zooms.clear();if($('sort').value==='shuffle')$('sort').value='name';slots=entries.slice(0,Number($('count').value));$('status').textContent=entries.length+' '+t('files');render();renderList();}
+  try{
+    entries=await window.library.scan($('nested').checked,$('images').checked);
+    selectedIds.clear();selectionMode=false;index=0;returnView=null;
+    if($('sort').value==='shuffle')gridOrder=new Map(shuffle(entries.filter(entry=>!entry.gif&&!entry.photo).map(entry=>entry.id)).map((id,i)=>[id,i]));
+    else gridOrder.clear();
+    rotations.clear();zooms.clear();slots=filteredEntries().slice(0,Number($('count').value)).map(({entry})=>entry);
+    $('status').textContent=entries.length+' '+t('files');render();renderList();
+  }
   catch(error){$('status').textContent=error.message;}
   finally{scanning=false;$('choose').disabled=false;$('nested').disabled=false;$('images').disabled=false;$('clear').disabled=false;$('reset').disabled=false;}
 }
@@ -1565,7 +1588,7 @@ const CHEVRON='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" strok
 for(const id of ['asideHide','asideShow']){$(id).innerHTML=CHEVRON;$(id).onclick=()=>toggleAside();}
 $('dockToggle').onclick=()=>setDock(!document.body.classList.contains('dock-collapsed'));
 $('choose').onclick=async()=>{const target=await window.library.choose();if(target){setPath(target);$('clear').disabled=false;await scan();}};
-$('nested').onchange=$('images').onchange=()=>{if($('path').dataset.full)scan();};
+$('nested').onchange=$('images').onchange=event=>{saveFilterPreference(event.currentTarget.id);if($('path').dataset.full)scan();};
 async function clearSelection(reset){
   $('choose').disabled=true;
   try{
@@ -1574,7 +1597,8 @@ async function clearSelection(reset){
     entries=[];slots=[];index=0;browsing=true;returnView=null;gridOrder.clear();rotations.clear();zooms.clear();mosaicSource='';
     setPath('');$('status').textContent='';$('search').value='';
     for(const id of ['size','date','type'])$(id).value='';
-    $('sort').value='name';
+    $('search').value='';$('sort').value='name';
+    if(!reset)for(const id of ['search','size','date','type','sort'])saveFilterPreference(id);
     $('clear').disabled=true;
     if(reset){
       localStorage.clear();
@@ -1621,7 +1645,7 @@ $('count').onchange=()=>{for(let i=0;i<Number($('count').value);i++) if(!slots[i
 $('previous').onclick=()=>advance(-1);
 $('next').onclick=()=>advance(1);
 let searchTimer=0;
-$('preview').onchange=renderList;$('search').oninput=()=>{clearTimeout(searchTimer);searchTimer=setTimeout(renderList,140);};
+$('preview').onchange=renderList;$('search').oninput=()=>{saveFilterPreference('search');clearTimeout(searchTimer);searchTimer=setTimeout(renderList,140);};
 function setResolution(){document.documentElement.style.setProperty('--res',resolutionScale());}
 addEventListener('resize',setResolution);setResolution();
 function setZoom(value,manual=true){
@@ -1634,6 +1658,7 @@ function setZoom(value,manual=true){
 $('minus').onclick=()=>setZoom(zoom-10*ZOOM_BASE);$('plus').onclick=()=>setZoom(zoom+10*ZOOM_BASE);$('zoom').onclick=()=>{localStorage.removeItem('zoomSet');setZoom(autoZoom(),false);};
 function language(){localStorage.language=$('language').value;if(entries.length)$('status').textContent=entries.length+' '+t('files');document.documentElement.lang=$('language').value;for(const id of ['dice','top']){$(id).title=t(id);$(id).setAttribute('aria-label',t(id));}$('gridDice').title=t('shuffleGrid');$('gridDice').setAttribute('aria-label',t('shuffleGrid'));$('mosaicDice').title=t('shuffleGrid');$('mosaicDice').setAttribute('aria-label',t('shuffleGrid'));for(const node of document.querySelectorAll('[data-t]'))node.textContent=t(node.dataset.t);$('search').placeholder=t('search');for(const id of ['asideHide','asideShow'])$(id).title=$(id).ariaLabel=t('hkPanel');buildSkinMenu();buildLayoutGrid();if($('settingsDialog').open)buildHotkeys();$('settings').title=$('settings').ariaLabel=t('settings');$('reset').title=$('reset').ariaLabel=t('reset');$('settingsClose').title=$('settingsClose').ariaLabel=t('close');$('skins').title=$('skins').ariaLabel=t('skins');$('fullscreen').title=$('fullscreen').ariaLabel=t('fullscreen');updateDock();paintMaster();render();}
 $('language').value=words[localStorage.language]?localStorage.language:'es';
+restoreFilterPreferences();
 $('language').onchange=language;setZoom(zoom,false);language();renderList();
 
 
