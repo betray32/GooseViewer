@@ -1,7 +1,7 @@
 const { app, BrowserWindow, Menu, dialog, ipcMain, protocol, screen, shell } = require('electron');
 const { createReadStream, readFileSync, writeFileSync, statSync } = require('node:fs');
-const { readdir, stat } = require('node:fs/promises');
-const { join, extname, basename, isAbsolute, resolve } = require('node:path');
+const { readdir, stat, realpath, unlink } = require('node:fs/promises');
+const { join, extname, basename, isAbsolute, resolve, relative, sep } = require('node:path');
 const { randomUUID } = require('node:crypto');
 const { spawn } = require('node:child_process');
 const { Readable } = require('node:stream');
@@ -174,6 +174,27 @@ else app.whenReady().then(() => {
   function ownedEntry(event,id){
     return libraries.get(event.sender.id)?.mediaIds.has(id)?media.get(id):undefined;
   }
+  ipcMain.handle('delete-files',async (event,ids)=>{
+    const library=libraries.get(event.sender.id);
+    if(!library?.target||!Array.isArray(ids))return {deleted:[],failed:[]};
+    let root;
+    try{root=await realpath(library.target);}catch{return {deleted:[],failed:ids};}
+    const deleted=[],failed=[];
+    for(const id of new Set(ids)){
+      if(typeof id!=='string'||!library.mediaIds.has(id)){failed.push(id);continue;}
+      const entry=media.get(id);
+      if(!entry){failed.push(id);continue;}
+      try{
+        const full=await realpath(entry.path);
+        const rel=relative(root,full);
+        if(!rel||rel==='..'||rel.startsWith('..'+sep)||isAbsolute(rel))throw new Error('outside library');
+        if(!(await stat(full)).isFile())throw new Error('not a file');
+        await unlink(full);
+        media.delete(id);library.mediaIds.delete(id);deleted.push(id);
+      }catch{failed.push(id);}
+    }
+    return {deleted,failed};
+  });
   ipcMain.handle('reveal', (event,id)=>{
     const entry=ownedEntry(event,id);
     if(entry)shell.showItemInFolder(entry.path);

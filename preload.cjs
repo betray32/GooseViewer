@@ -4,6 +4,7 @@ contextBridge.exposeInMainWorld('library',{
   scan:(nested,images)=>ipcRenderer.invoke('scan',nested,images),
   clear:()=>ipcRenderer.invoke('clear-folder'),
   reveal:id=>ipcRenderer.invoke('reveal',id),
+  deleteFiles:ids=>ipcRenderer.invoke('delete-files',ids),
   duration:id=>ipcRenderer.invoke('duration',id),
   reset:()=>ipcRenderer.invoke('reset'),
   initialFolder:()=>ipcRenderer.invoke('initial-folder'),
