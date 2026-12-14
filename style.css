@@ -493,3 +493,8 @@ body[data-view=mosaic] #dice{display:none!important}
 .control-dock #path[role=button]{cursor:pointer;transition:filter .15s,box-shadow .15s}
 .control-dock #path[role=button]:hover,.control-dock #path[role=button]:focus-visible{filter:brightness(1.25);outline:none}
 #sizeRange{display:inline-flex;align-items:center;gap:.3rem}#sizeRange[hidden]{display:none}#sizeRange input{width:5.4rem;font:inherit;padding:5px 8px}
+body.browsing #listView{display:none}
+body.side-grid:not(.browsing) #list .entry{overflow:hidden;padding:0;align-items:end;background:var(--card)}
+body.side-grid:not(.browsing) #list .entry video,body.side-grid:not(.browsing) #list .entry img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:var(--media-bg)}
+body.side-grid:not(.browsing) #list .entry span{display:none}
+body.side-grid:not(.browsing) #list .entry small{position:absolute;top:4px;right:4px;z-index:1;margin:0;padding:2px 5px;border-radius:5px;background:color-mix(in srgb,var(--card) 85%,transparent)}

@@ -240,6 +240,8 @@ function individualPlayer(video,entry,tile){
   const mute=control('button','mute');
   const rotate=control('button','rotate');setIcon(rotate,'rotate',16);
   const repeat=control('button','repeatVideo');setIcon(repeat,'repeat',16);
+  const diceBtn=control('button','ctxSwap');diceBtn.classList.add('dice-btn');setIcon(diceBtn,'dice',16);
+  diceBtn.onclick=()=>$('dice').onclick();
   const reveal=control('button','reveal');setIcon(reveal,'folder',16);
   const trash=control('button','trashOne');setIcon(trash,'trash',16);trash.classList.add('danger');
   const infoBtn=control('button','info');infoBtn.classList.add('info-btn');setIcon(infoBtn,'info',16);
@@ -269,7 +271,7 @@ function individualPlayer(video,entry,tile){
   volume.step='.01';volume.max='1';volume.value=playerVolume;
   position.className='position';volume.className='volume';
   const tools=document.createElement('div');tools.className='player-tools';
-  tools.append(speedBtn,speedReset,zoomBtn,zoomReset,mute,volume,repeat,rotate,reveal,trash,infoBtn,fsBtn);
+  tools.append(speedBtn,speedReset,zoomBtn,zoomReset,mute,volume,repeat,rotate,diceBtn,reveal,trash,infoBtn,fsBtn);
   bar.append(play,position,time,tools);
   const pop=document.createElement('div');pop.className='player-pop';pop.hidden=true;
   viewport.append(pop);
@@ -543,7 +545,7 @@ function individualPlayer(video,entry,tile){
   });
   const baseEscape=playerKeys.escape;
   playerKeys.escape=()=>{if(!panel.hidden){panel.toggle(false);return true;}return baseEscape();};
-  releasePlayer=()=>{closed=true;document.removeEventListener('fullscreenchange',fsChange);document.removeEventListener('pointerdown',outsideInfo,true);if(document.fullscreenElement===tile)document.exitFullscreen().catch(()=>{});resize.disconnect();disconnect();document.removeEventListener('pointerdown',outside,true);playerKeys=null;};
+  releasePlayer=()=>{closed=true;document.removeEventListener('fullscreenchange',fsChange);document.removeEventListener('pointerdown',outsideInfo,true);if(!keepFullscreen&&document.fullscreenElement===tile)document.exitFullscreen().catch(()=>{});resize.disconnect();disconnect();document.removeEventListener('pointerdown',outside,true);playerKeys=null;};
   refresh();
 }
 const resumeTimes=new Map();
@@ -731,11 +733,22 @@ function progressBar(video,tile){
   bar.addEventListener('contextmenu',event=>event.stopPropagation());
   return bar;
 }
+let keepFullscreen=false;
+let sideGrid=localStorage.getItem('sideGrid')==='true';
+function paintListView(){const b=$('listView');b.textContent=sideGrid?'☰':'▦';b.title=sideGrid?'Lista':'Cuadrícula';b.setAttribute('aria-pressed',sideGrid);}
+$('listView').onclick=()=>{sideGrid=!sideGrid;localStorage.setItem('sideGrid',sideGrid);paintListView();document.body.classList.toggle('side-grid',sideGrid&&!browsing);renderList();};
+paintListView();
 function render(){
-  releasePlayer();releasePlayer=()=>{};
+  // Individual player in fullscreen: hand fullscreen to the next tile instead of leaving it.
+  const fsTile=document.fullscreenElement;
+  const carryFs=Boolean(fsTile&&!mosaic&&!browsing&&fsTile.parentNode===$('stage'));
+  keepFullscreen=carryFs;
+  releasePlayer();releasePlayer=()=>{};keepFullscreen=false;
   for(const video of $('stage').querySelectorAll('video')){video.removeAttribute('src');video.load();}
-  $('stage').replaceChildren();
+  const oldNodes=carryFs?[...$('stage').children]:null;
+  if(!carryFs)$('stage').replaceChildren();
   document.body.classList.toggle('browsing',browsing);
+  document.body.classList.toggle('side-grid',sideGrid&&!browsing);
   $('browse').setAttribute('aria-pressed',browsing);
   $('total').textContent=entries.length;
   $('single').setAttribute('aria-pressed',!mosaic&&!browsing);
@@ -756,9 +769,17 @@ function render(){
   stage.dataset.mosaic=mosaic&&!browsing?mosaicLayout:'';
   stage.style.setProperty('--side',Math.max(1,count-1));stage.style.setProperty('--rest',Math.max(1,count-2));stage.style.setProperty('--crow',Math.max(1,Math.ceil((count-1)/2)));stage.style.setProperty('--half',Math.max(1,Math.ceil((count-1)/2)));
   $('mosaicLayoutBtn').hidden=!inMosaic;updateMosaicLayoutButton();
-  if(browsing)return;
-  if(!entries.length){const empty=document.createElement('p');empty.className='empty';empty.textContent=t('empty');stage.append(empty);return;}
+  if(browsing||!entries.length){
+    oldNodes?.forEach(node=>node.remove());
+    if(browsing)return;
+    const empty=document.createElement('p');empty.className='empty';empty.textContent=t('empty');stage.append(empty);return;
+  }
   for(let i=0;i<count;i++)stage.append(buildTile(i));
+  if(oldNodes){
+    const next=stage.lastElementChild;
+    if(next)next.requestFullscreen().catch(()=>{});
+    oldNodes.forEach(node=>node.remove());
+  }
   fitColumns();
 }
 // Per-tile sound for the mosaic: every tile starts muted; unmute any of them independently.
@@ -1187,7 +1208,7 @@ function renderList(){
 
   function card(entry,i){
     const row=document.createElement('button');
-    row.className='entry';row.draggable=true;row.dataset.id=entry.id;
+    row.className='entry';row.draggable=true;row.dataset.id=entry.id;row.title=entry.name;
     row.classList.toggle('selected',selectedIds.has(entry.id));
     if(entry.id===activeId)row.classList.add('current');
     const title=document.createElement('span');
@@ -1251,9 +1272,10 @@ function renderList(){
     const cfg=layoutCfg();
     const strip=cfg.bottom||portraitWindow.matches;
     const scale=resolutionScale();
-    const columns=browsing?Math.max(1,Math.min(Math.round((portraitWindow.matches?cfg.cols[1]:cfg.cols[0])*scale),Math.floor((width+gap)/cfg.minCard))):(strip?Math.max(1,Math.floor((width+gap)/230)):1);
+    const gridSide=!browsing&&sideGrid;
+    const columns=gridSide?Math.max(2,Math.floor((width+gap)/(96+gap))):browsing?Math.max(1,Math.min(Math.round((portraitWindow.matches?cfg.cols[1]:cfg.cols[0])*scale),Math.floor((width+gap)/cfg.minCard))):(strip?Math.max(1,Math.floor((width+gap)/230)):1);
     const cardWidth=(width-gap*(columns-1))/columns;
-    const height=browsing?Math.round(Math.min(cardWidth*cfg.ratio,cfg.maxHeight*scale)):52;
+    const height=gridSide?Math.round(cardWidth):browsing?Math.round(Math.min(cardWidth*cfg.ratio,cfg.maxHeight*scale)):52;
     const pitch=height+gap;
     metrics={columns,pitch};
     const rows=Math.ceil(matching.length/columns);
