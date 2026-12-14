@@ -109,7 +109,7 @@ function xCaption(entry,extra){
   return box;
 }
 function xPlayer(entry,{controls=true,loop=false}={}){
-  const media=makeMedia(entry);
+  const media=makeMedia(entry);media._entry=entry;
   if(media.tagName==='VIDEO'){
     media.controls=controls;
     media.volume=playerVolume;media.muted=playerMuted;
@@ -182,6 +182,13 @@ function pause(root){for(const video of root.querySelectorAll('video')){video.pa
 function renderExtra(mode,stage){
   const root=({feed:feedMode,carousel:carouselMode,masonry:masonryMode,compare:compareMode,slideshow:slideshowMode,triage:triageMode,wall:wallMode})[mode](stage);
   stage.append(root);
+  // double click on the picture of any mode opens that item in Individual ("← Volver" returns to this mode)
+  if(mode!=='masonry'&&mode!=='wall')root.addEventListener('dblclick',event=>{
+    if(event.target.closest('button,input,select,.x-toolbar,.x-cell,.x-item,.x-pane-head'))return;
+    const media=event.target.closest('video,img');if(!media)return;
+    event.preventDefault();event.stopPropagation();
+    openSingle(media._entry||entries[index]);
+  },true);
   releasePlayer=()=>{for(const undo of xCleanup.splice(0))undo();pause(root);};
 }
 
@@ -533,3 +540,16 @@ applySideView();paintSideButton();
   show(0);
   try{attachRail(body,{mount:dialog});}catch{}
 })();
+
+/* brand: "GV" when the header is too narrow for the full name */
+{
+  const brand=document.querySelector('.control-dock .brand');
+  if(brand&&!brand.querySelector('.bn-full')){
+    const text=[...brand.childNodes].find(n=>n.nodeType===3&&n.textContent.trim());
+    if(text){
+      const full=document.createElement('span');full.className='bn-full';full.textContent=text.textContent.trim();
+      const short=document.createElement('span');short.className='bn-short';short.textContent='GV';short.setAttribute('aria-hidden','true');
+      text.replaceWith(full,short);brand.title=full.textContent;
+    }
+  }
+}

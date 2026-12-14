@@ -130,7 +130,7 @@ function folderFromArgs(args, cwd){
 }
 
 // ---- window memory: size/position persisted, always forced onto a visible display ----
-const DEFAULT_SIZE = {width:1440,height:950}, MIN_SIZE = {width:560,height:420};
+const DEFAULT_SIZE = {width:1440,height:950}, MIN_SIZE = {width:660,height:560};
 const stateFile = () => join(app.getPath('userData'),'window-state.json');
 let winState = {remember:true};
 function loadWinState(){
