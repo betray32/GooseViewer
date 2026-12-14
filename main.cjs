@@ -93,8 +93,20 @@ async function thumbResponse(entry, request){
     await thumbSlot();
     try{
       if (request.signal.aborted) return new Response(null,{status:499});
-      const image = await nativeImage.createThumbnailFromPath(entry.path,{width:420,height:420});
-      if (!image.isEmpty()) data = image.toJPEG(82);
+      // Windows/macOS: OS thumbnail provider, exactly as before.
+      // Linux has no such API in Electron: decode + downscale ourselves (GOOSE_FORCE_LINUX_THUMBS=1 simulates it for testing).
+      const linux = process.platform === 'linux' || process.env.GOOSE_FORCE_LINUX_THUMBS === '1';
+      if (!linux){
+        const image = await nativeImage.createThumbnailFromPath(entry.path,{width:420,height:420});
+        if (!image.isEmpty()) data = image.toJPEG(82);
+      }else{
+        const full = nativeImage.createFromPath(entry.path);
+        if (!full.isEmpty()){
+          const {width,height} = full.getSize();
+          const scale = Math.min(1,420/Math.max(width,height));
+          data = (scale < 1 ? full.resize({width:Math.max(1,Math.round(width*scale)),height:Math.max(1,Math.round(height*scale)),quality:'good'}) : full).toJPEG(82);
+        }
+      }
     }catch{}
     finally{ thumbDone(); }
     if (!data) return fileResponse(entry,request);
