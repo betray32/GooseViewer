@@ -911,10 +911,8 @@ function filteredEntries(){
       return order==='largeType'||order==='smallType'?a.kind.localeCompare(b.kind):sizeDirection*(a.bytes-b.bytes);
     });
   }else if(order==='shuffle'){
-    const videos=matches.filter(({entry})=>gridOrder.has(entry.id));
-    videos.sort((a,b)=>gridOrder.get(a.entry.id)-gridOrder.get(b.entry.id));
-    let cursor=0;
-    result=matches.map(match=>gridOrder.has(match.entry.id)?videos[cursor++]:match);
+    const rank=match=>gridOrder.get(match.entry.id)??Infinity;
+    result=matches.slice().sort((a,b)=>rank(a)-rank(b));
   }else if(order!=='name'){
     result=matches===pairs?pairs.slice():matches;
     result.sort(({entry:a},{entry:b})=>{
@@ -947,7 +945,8 @@ $('dice').onclick=()=>{
 };
 let mosaicSource='';
 function syncMosaic(){
-  const ordered=filteredEntries().map(match=>match.entry);
+  let ordered=filteredEntries().map(match=>match.entry);
+  if($('sort').value==='shuffle')ordered=ordered.filter(entry=>!entry.gif&&!entry.photo);
   const source=ordered.map(entry=>entry.id).join(',');
   if(source!==mosaicSource){
     slots=ordered.slice(0,Number($('count').value));
@@ -957,7 +956,7 @@ function syncMosaic(){
 }
 
 function shuffleLibrary(exclude){
-  const ids=shuffle(entries.filter(entry=>!entry.gif&&!entry.photo).map(entry=>entry.id));
+  const ids=shuffle(entries.map(entry=>entry.id));
   if(typeof exclude==='string'){
     const first=ids.indexOf(exclude);
     if(first>=0){ids.splice(first,1);ids.push(exclude);}
@@ -1321,7 +1320,7 @@ async function scan(){
   try{
     entries=await window.library.scan($('nested').checked,$('images').checked);
     selectedIds.clear();selectionMode=false;index=0;returnView=null;
-    if($('sort').value==='shuffle')gridOrder=new Map(shuffle(entries.filter(entry=>!entry.gif&&!entry.photo).map(entry=>entry.id)).map((id,i)=>[id,i]));
+    if($('sort').value==='shuffle')gridOrder=new Map(shuffle(entries.map(entry=>entry.id)).map((id,i)=>[id,i]));
     else gridOrder.clear();
     rotations.clear();zooms.clear();slots=filteredEntries().slice(0,Number($('count').value)).map(({entry})=>entry);
     $('status').textContent=entries.length+' '+t('files');render();renderList();
@@ -1337,6 +1336,9 @@ function setPath(target){
   if(!target)setDock(false);
   box.title=target||'';
   if(!target)return;
+  box.setAttribute('role','button');box.tabIndex=0;
+  box.onclick=()=>window.library.openFolder();
+  box.onkeydown=event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();window.library.openFolder();}};
   const parts=target.split(/[/\x5c]+/).filter(Boolean);
   const name=parts.length>1?parts.pop():target;
   const parent=parts.length?target.slice(0,target.length-name.length).replace(/[/\x5c]+$/,''):'';

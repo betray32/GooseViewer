@@ -213,6 +213,10 @@ else app.whenReady().then(() => {
     const entry=ownedEntry(event,id);
     if(entry)shell.showItemInFolder(entry.path);
   });
+  ipcMain.handle('open-folder',async event=>{
+    const target=libraries.get(event.sender.id)?.target;
+    if(target)await shell.openPath(target);
+  });
   ipcMain.handle('duration',(event,id)=>{
     const entry=ownedEntry(event,id);
     if(!entry)return null;
