@@ -880,7 +880,7 @@ function rerollSlot(i){
 }
 const MB=1048576;
 const SIZE_LIMITS=[30*MB,50*MB,100*MB,300*MB,500*MB,1024*MB,2048*MB,5120*MB];
-const FILTER_PREFS=['search','sort','size','sizeMin','sizeMax','date','type','nested','images'];
+const FILTER_PREFS=['search','sort','size','sizeMin','sizeMax','date','type','nested','images','shuffleLoad'];
 const UNITS={'':MB,k:1024,kb:1024,m:MB,mb:MB,g:1024*MB,gb:1024*MB,t:1024*1024*MB,tb:1024*1024*MB};
 function parseSize(text){
   const m=/^\s*(\d+(?:[.,]\d+)?)\s*([a-z]*)\s*$/i.exec(text||'');
@@ -1354,6 +1354,7 @@ async function scan(){
   try{
     entries=await window.library.scan($('nested').checked,$('images').checked);
     selectedIds.clear();selectionMode=false;index=0;returnView=null;
+    if($('shuffleLoad').checked){$('sort').value='shuffle';saveFilterPreference('sort');}
     if($('sort').value==='shuffle')gridOrder=new Map(shuffle(entries.map(entry=>entry.id)).map((id,i)=>[id,i]));
     else gridOrder.clear();
     rotations.clear();zooms.clear();slots=filteredEntries().slice(0,Number($('count').value)).map(({entry})=>entry);
@@ -1624,6 +1625,7 @@ const CHEVRON='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" strok
 for(const id of ['asideHide','asideShow']){$(id).innerHTML=CHEVRON;$(id).onclick=()=>toggleAside();}
 $('dockToggle').onclick=()=>setDock(!document.body.classList.contains('dock-collapsed'));
 $('choose').onclick=async()=>{const target=await window.library.choose();if(target){setPath(target);$('clear').disabled=false;await scan();}};
+$('shuffleLoad').onchange=()=>saveFilterPreference('shuffleLoad');
 $('nested').onchange=$('images').onchange=event=>{saveFilterPreference(event.currentTarget.id);if($('path').dataset.full)scan();};
 async function clearSelection(reset){
   $('choose').disabled=true;
@@ -1692,7 +1694,7 @@ function setZoom(value,manual=true){
   $('zoom').textContent=Math.round(zoom/ZOOM_BASE)+'%';
 }
 $('minus').onclick=()=>setZoom(zoom-10*ZOOM_BASE);$('plus').onclick=()=>setZoom(zoom+10*ZOOM_BASE);$('zoom').onclick=()=>{localStorage.removeItem('zoomSet');setZoom(autoZoom(),false);};
-function language(){localStorage.language=$('language').value;if(entries.length)$('status').textContent=entries.length+' '+t('files');document.documentElement.lang=$('language').value;for(const id of ['dice','top']){$(id).title=t(id);$(id).setAttribute('aria-label',t(id));}$('gridDice').title=t('shuffleGrid');$('gridDice').setAttribute('aria-label',t('shuffleGrid'));$('mosaicDice').title=t('shuffleGrid');$('mosaicDice').setAttribute('aria-label',t('shuffleGrid'));for(const node of document.querySelectorAll('[data-t]'))node.textContent=t(node.dataset.t);$('search').placeholder=t('search');for(const id of ['asideHide','asideShow'])$(id).title=$(id).ariaLabel=t('hkPanel');buildSkinMenu();buildLayoutGrid();if($('settingsDialog').open)buildHotkeys();$('settings').title=$('settings').ariaLabel=t('settings');$('reset').title=$('reset').ariaLabel=t('reset');$('settingsClose').title=$('settingsClose').ariaLabel=t('close');$('skins').title=$('skins').ariaLabel=t('skins');$('fullscreen').title=$('fullscreen').ariaLabel=t('fullscreen');updateDock();paintMaster();render();}
+function language(){localStorage.language=$('language').value;$('shuffleLoadText').textContent=({es:'Barajar al cargar',en:'Shuffle on load',pt:'Embaralhar ao carregar'})[$('language').value]||'Barajar al cargar';if(entries.length)$('status').textContent=entries.length+' '+t('files');document.documentElement.lang=$('language').value;for(const id of ['dice','top']){$(id).title=t(id);$(id).setAttribute('aria-label',t(id));}$('gridDice').title=t('shuffleGrid');$('gridDice').setAttribute('aria-label',t('shuffleGrid'));$('mosaicDice').title=t('shuffleGrid');$('mosaicDice').setAttribute('aria-label',t('shuffleGrid'));for(const node of document.querySelectorAll('[data-t]'))node.textContent=t(node.dataset.t);$('search').placeholder=t('search');for(const id of ['asideHide','asideShow'])$(id).title=$(id).ariaLabel=t('hkPanel');buildSkinMenu();buildLayoutGrid();if($('settingsDialog').open)buildHotkeys();$('settings').title=$('settings').ariaLabel=t('settings');$('reset').title=$('reset').ariaLabel=t('reset');$('settingsClose').title=$('settingsClose').ariaLabel=t('close');$('skins').title=$('skins').ariaLabel=t('skins');$('fullscreen').title=$('fullscreen').ariaLabel=t('fullscreen');updateDock();paintMaster();render();}
 $('language').value=words[localStorage.language]?localStorage.language:'es';
 restoreFilterPreferences();syncSizeRange();
 $('language').onchange=language;setZoom(zoom,false);language();renderList();
