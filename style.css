@@ -492,3 +492,4 @@ body[data-view=mosaic] #dice{display:none!important}
 .trash-summary{display:grid;gap:5px;margin:.6rem 0 1rem;max-width:100%;font-size:.9rem}.trash-stat{display:grid;grid-template-columns:minmax(70px,.65fr) minmax(0,1.35fr);gap:.7rem;padding:.38rem .55rem;border:1px solid var(--line-soft);border-radius:7px;background:var(--panel-3)}.trash-stat span{color:var(--text-muted)}.trash-stat strong{overflow-wrap:anywhere;text-align:right;color:var(--text-strong);font-weight:650}
 .control-dock #path[role=button]{cursor:pointer;transition:filter .15s,box-shadow .15s}
 .control-dock #path[role=button]:hover,.control-dock #path[role=button]:focus-visible{filter:brightness(1.25);outline:none}
+#sizeRange{display:inline-flex;align-items:center;gap:.3rem}#sizeRange[hidden]{display:none}#sizeRange input{width:5.4rem;font:inherit;padding:5px 8px}

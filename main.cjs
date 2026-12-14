@@ -238,7 +238,7 @@ else app.whenReady().then(() => {
     const library = libraries.get(event.sender.id);
     const win = BrowserWindow.fromWebContents(event.sender);
     if (!library || !win) return null;
-    const result = await dialog.showOpenDialog(win,{properties:['openDirectory']});
+    const result = await dialog.showOpenDialog(win,{properties:['openDirectory'],...(library.target?{defaultPath:library.target}:{})});
     if (result.canceled || win.isDestroyed()) return null;
     library.generation++;
     library.target = result.filePaths[0];
