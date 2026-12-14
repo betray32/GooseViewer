@@ -2,14 +2,32 @@
 /* Extra view modes (feed, carousel, masonry, compare, slideshow, triage, wall) and the "more modes" picker.
    Loaded after viewer.js: it shares its top-level state (entries, index, browsing, mosaic, extraMode…). */
 const xt=(es,en,pt)=>({es,en,pt})[$('language').value]||es;
+Object.assign(ICONS,{
+ feed:'<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M12 18h.01"/>',
+ carousel:'<rect x="7" y="5" width="10" height="14" rx="2"/><path d="M3 8v8M21 8v8"/>',
+ masonry:'<rect x="3" y="3" width="7" height="10" rx="1.5"/><rect x="14" y="3" width="7" height="6" rx="1.5"/><rect x="14" y="13" width="7" height="8" rx="1.5"/><rect x="3" y="17" width="7" height="4" rx="1.5"/>',
+ compare:'<path d="M8 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3M16 3h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-3M12 2v2M12 8v2M12 14v2M12 20v2"/>',
+ slideshow:'<path d="M2 3h20M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3M7 21l5-5 5 5"/>',
+ triage:'<path d="m3 17 2 2 4-4M3 7l2 2 4-4M13 6h8M13 12h8M13 18h8"/>',
+ wall:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/>',
+ sList:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+ sCompact:'<path d="M3 6h18M3 12h18M3 18h18"/>',
+ sDetails:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 12h10M7 15h6"/>',
+ sGrid:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+ sCards:'<rect x="3" y="3" width="8" height="18" rx="2"/><rect x="13" y="3" width="8" height="18" rx="2"/>',
+ layoutApp:'<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
+ window:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/>',
+ keyboard:'<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>',
+ chevron:'<path d="m6 9 6 6 6-6"/>'
+});
 const MODES=[
-  {id:'feed',icon:'↕',name:()=>xt('Feed vertical','Vertical feed','Feed vertical'),hint:()=>xt('Un video a la vez, rueda para pasar','One video at a time, scroll to move on','Um vídeo por vez, role para passar')},
-  {id:'carousel',icon:'🎞',name:()=>xt('Carrusel','Carousel','Carrossel'),hint:()=>xt('Video grande y cinta de miniaturas','Big video with a thumbnail strip','Vídeo grande com tira de miniaturas')},
-  {id:'masonry',icon:'▥',name:()=>'Masonry',hint:()=>xt('Cuadrícula con proporción real','Grid with true aspect ratio','Grade com proporção real')},
-  {id:'compare',icon:'◧',name:()=>xt('Comparar','Compare','Comparar'),hint:()=>xt('Dos videos lado a lado','Two videos side by side','Dois vídeos lado a lado')},
-  {id:'slideshow',icon:'▶',name:()=>xt('Presentación','Slideshow','Apresentação'),hint:()=>xt('Pasa solo cada N segundos','Advances by itself every N seconds','Avança sozinho a cada N segundos')},
-  {id:'triage',icon:'✂',name:()=>xt('Revisión rápida','Quick review','Revisão rápida'),hint:()=>xt('Conservar / eliminar con una tecla','Keep / delete with one key','Manter / excluir com uma tecla')},
-  {id:'wall',icon:'▦',name:()=>xt('Pared GIF/fotos','GIF/photo wall','Parede GIF/fotos'),hint:()=>xt('Miniaturas pequeñas de GIFs e imágenes','Tiny thumbnails of GIFs and images','Miniaturas de GIFs e imagens')}
+  {id:'feed',icon:'feed',name:()=>xt('Feed vertical','Vertical feed','Feed vertical'),hint:()=>xt('Un video a la vez, rueda para pasar','One video at a time, scroll to move on','Um vídeo por vez, role para passar')},
+  {id:'carousel',icon:'carousel',name:()=>xt('Carrusel','Carousel','Carrossel'),hint:()=>xt('Video grande y cinta de miniaturas','Big video with a thumbnail strip','Vídeo grande com tira de miniaturas')},
+  {id:'masonry',icon:'masonry',name:()=>'Masonry',hint:()=>xt('Cuadrícula con proporción real','Grid with true aspect ratio','Grade com proporção real')},
+  {id:'compare',icon:'compare',name:()=>xt('Comparar','Compare','Comparar'),hint:()=>xt('Dos videos lado a lado','Two videos side by side','Dois vídeos lado a lado')},
+  {id:'slideshow',icon:'slideshow',name:()=>xt('Presentación','Slideshow','Apresentação'),hint:()=>xt('Pasa solo cada N segundos','Advances by itself every N seconds','Avança sozinho a cada N segundos')},
+  {id:'triage',icon:'triage',name:()=>xt('Revisión rápida','Quick review','Revisão rápida'),hint:()=>xt('Conservar / eliminar con una tecla','Keep / delete with one key','Manter / excluir com uma tecla')},
+  {id:'wall',icon:'wall',name:()=>xt('Pared GIF/fotos','GIF/photo wall','Parede GIF/fotos'),hint:()=>xt('Miniaturas pequeñas de GIFs e imágenes','Tiny thumbnails of GIFs and images','Miniaturas de GIFs e imagens')}
 ];
 const modeById=id=>MODES.find(mode=>mode.id===id);
 const currentMode=()=>browsing?'library':mosaic?'mosaic':(extraMode||'single');
@@ -20,7 +38,7 @@ function paintModes(){
   $('single').setAttribute('aria-pressed',now==='single');
   const more=$('modeMore');
   more.setAttribute('aria-pressed',Boolean(extra));
-  more.textContent=(extra?extra.icon+' '+extra.name():xt('Más modos','More modes','Mais modos'))+' ▾';
+  more.innerHTML=window.icon(extra?extra.icon:'grid',16)+'<span>'+(extra?extra.name():xt('Más modos','More modes','Mais modos'))+'</span>'+window.icon('chevron',14);
   if(!$('modeMenu').hidden)buildModeMenu();
 }
 function closeModeMenu(){$('modeMenu').hidden=true;$('modeMore').setAttribute('aria-expanded','false');}
@@ -29,7 +47,7 @@ function buildModeMenu(){
   $('modeMenu').replaceChildren(...MODES.map(mode=>{
     const item=document.createElement('button');
     item.type='button';item.setAttribute('role','menuitemradio');item.setAttribute('aria-checked',mode.id===now);
-    const icon=document.createElement('span');icon.className='mode-icon';icon.textContent=mode.icon;
+    const icon=document.createElement('span');icon.className='mode-icon';icon.innerHTML=window.icon(mode.icon,20);
     const text=document.createElement('span');text.className='mode-text';
     const name=document.createElement('strong');name.textContent=mode.name();
     const hint=document.createElement('small');hint.textContent=mode.hint();
@@ -134,7 +152,7 @@ function xThumb(entry,hover){
     el.addEventListener('loadedmetadata',()=>{if(el.duration>0.3)el.currentTime=0.1;},{once:true});
     if(hover){
       el.addEventListener('pointerenter',()=>el.play().catch(()=>{}));
-      el.addEventListener('pointerleave',()=>{el.pause();if(el.duration>0.3)el.currentTime=0.1;});
+      el.addEventListener('pointerleave',()=>{if(el._auto)return;el.pause();if(el.duration>0.3)el.currentTime=0.1;});
     }
   }
   return el;
@@ -239,6 +257,25 @@ function thumbGrid(root,list,hover,kind){
     setTarget(target*Math.exp(-event.deltaY*.0016));
   },{passive:false});
   root._shown=()=>shown;
+  // Videos in the grid move by themselves, but only the few nearest to the middle of the view play at once
+  // (cheap on CPU/GPU/memory); the rest stay on their poster frame. Follows the "animated thumbnails" checkbox.
+  const autoplay=kind==='masonry',MAXPLAY=6,vis=new Set(),playing=new Set();
+  let tick=0;
+  const mid=()=>{const r=root.getBoundingClientRect();return r.top+r.height/2;};
+  const dist=(v,m)=>{const r=v.getBoundingClientRect();return Math.abs(r.top+r.height/2-m);};
+  const pick=()=>{
+    tick=0;
+    const m=mid(),want=new Set($('preview').checked?[...vis].sort((a,b)=>dist(a,m)-dist(b,m)).slice(0,MAXPLAY):[]);
+    for(const v of [...playing])if(!want.has(v)){playing.delete(v);if(!v.matches(':hover'))v.pause();}
+    for(const v of want)if(!playing.has(v)){playing.add(v);v.play().catch(()=>playing.delete(v));}
+  };
+  const schedule=()=>{if(!tick)tick=setTimeout(pick,140);};
+  const vo=new IntersectionObserver(list=>{for(const e of list)e.isIntersecting?vis.add(e.target):(vis.delete(e.target),playing.delete(e.target),e.target.pause());schedule();},{root,rootMargin:'80px'});
+  if(autoplay){
+    root.addEventListener('scroll',schedule,{passive:true});
+    $('preview').addEventListener('change',schedule);
+    xCleanup.push(()=>{vo.disconnect();clearTimeout(tick);$('preview').removeEventListener('change',schedule);});
+  }
   xCleanup.push(()=>{cancelAnimationFrame(raf);imgQueue.pending.length=0;});
   root.style.setProperty('--cell',size+'px');
   const sentinel=document.createElement('div');sentinel.className='x-sentinel';
@@ -248,7 +285,8 @@ function thumbGrid(root,list,hover,kind){
     for(;shown<end;shown++){
       const entry=list[shown],cell=document.createElement('button');
       cell.type='button';cell.className='x-item'+(entry===entries[index]?' current':'');cell.title=entry.name;
-      cell.append(xThumb(entry,hover));
+      const thumb=xThumb(entry,hover);cell.append(thumb);
+      if(autoplay&&thumb.tagName==='VIDEO'){thumb._auto=true;vo.observe(thumb);}
       cell.onclick=()=>{index=entries.indexOf(entry);grid.querySelector('.current')?.classList.remove('current');cell.classList.add('current');};
       cell.ondblclick=()=>openSingle(entry);
       cell.oncontextmenu=event=>libraryMenu(event,entry,()=>openSingle(entry));
@@ -312,7 +350,7 @@ function compareMode(){
     const head=document.createElement('div');head.className='x-pane-head';
     const label=document.createElement('strong');label.textContent=entry.name;label.title=entry.name;const badge=document.createElement('b');badge.className='x-badge';badge.textContent=side;
     const size=document.createElement('small');size.textContent=bytesLabel(entry.bytes);
-    const trash=document.createElement('button');trash.type='button';trash.className='danger';trash.textContent='🗑';trash.title=t('trashOne');
+    const trash=document.createElement('button');trash.type='button';trash.className='danger';trash.innerHTML=window.icon('trash',16);trash.title=t('trashOne');
     trash.onclick=()=>askTrash(entry,media);
     head.append(badge,label,size,trash);
     pane.append(head,media);panes.append(pane);
@@ -345,8 +383,8 @@ function slideshowMode(){
   const arm=()=>{clearTimeout(timer);if(!slidePaused)timer=setTimeout(()=>advance(1,false),secs*1000);};
   xCleanup.push(()=>clearTimeout(timer));arm();
   const bar=document.createElement('div');bar.className='x-toolbar x-bottom';
-  const toggle=document.createElement('button');toggle.type='button';toggle.textContent=slidePaused?'▶':'⏸';
-  toggle.onclick=()=>{slidePaused=!slidePaused;toggle.textContent=slidePaused?'▶':'⏸';if(media.tagName==='VIDEO'){if(slidePaused)media.pause();else media.play().catch(()=>{});}arm();};
+  const toggle=document.createElement('button');toggle.type='button';toggle.innerHTML=window.icon(slidePaused?'play':'pause',16);
+  toggle.onclick=()=>{slidePaused=!slidePaused;toggle.innerHTML=window.icon(slidePaused?'play':'pause',16);if(media.tagName==='VIDEO'){if(slidePaused)media.pause();else media.play().catch(()=>{});}arm();};
   const select=document.createElement('select');
   for(const value of [3,5,10,15,30,60]){const option=document.createElement('option');option.value=value;option.textContent=value+' s';select.append(option);}
   select.value=String(secs);
@@ -387,7 +425,7 @@ function triageMode(){
   bar.append(
     mk('✓ '+xt('Conservar','Keep','Manter'),'K',triageKeep,'keep'),
     mk('⏭ '+xt('Saltar','Skip','Pular'),'S / →',()=>triageNext(1)),
-    mk('🗑 '+xt('Eliminar','Delete','Excluir'),'Del / D',()=>askTrash(entry,media),'danger'),
+    mk(xt('Eliminar','Delete','Excluir'),'Del / D',()=>askTrash(entry,media),'danger'),
     mk('↺',xt('Olvidar conservados','Forget kept','Esquecer mantidos'),()=>{triageKept.clear();render();}),
     counter);
   root.append(media,xCaption(entry,triageKept.has(entry.id)?'✓':''),bar);
@@ -419,25 +457,25 @@ paintModes();
 
 /* ---------- sidebar layouts: one button, one menu, last choice remembered (default: list) ---------- */
 const SIDE_INFO={
-  list:{icon:'☰',name:()=>xt('Lista','List','Lista'),hint:()=>xt('Miniatura y nombre (por defecto)','Thumbnail and name (default)','Miniatura e nome (padrão)')},
-  compact:{icon:'≡',name:()=>xt('Compacta','Compact','Compacta'),hint:()=>xt('Solo nombres, caben muchos más','Names only, fits many more','Só nomes, cabem muitos mais')},
-  details:{icon:'▤',name:()=>xt('Detalles','Details','Detalhes'),hint:()=>xt('Miniatura, nombre, tamaño y fecha','Thumbnail, name, size and date','Miniatura, nome, tamanho e data')},
-  grid:{icon:'▦',name:()=>xt('Cuadrícula','Grid','Grade'),hint:()=>xt('Cuadraditos solo con la imagen','Small squares, image only','Quadradinhos só com a imagem')},
-  cards:{icon:'▯',name:()=>xt('Tarjetas','Cards','Cartões'),hint:()=>xt('Tarjetas verticales con nombre','Portrait cards with name','Cartões verticais com nome')}
+  list:{icon:'sList',name:()=>xt('Lista','List','Lista'),hint:()=>xt('Miniatura y nombre (por defecto)','Thumbnail and name (default)','Miniatura e nome (padrão)')},
+  compact:{icon:'sCompact',name:()=>xt('Compacta','Compact','Compacta'),hint:()=>xt('Solo nombres, caben muchos más','Names only, fits many more','Só nomes, cabem muitos mais')},
+  details:{icon:'sDetails',name:()=>xt('Detalles','Details','Detalhes'),hint:()=>xt('Miniatura, nombre, tamaño y fecha','Thumbnail, name, size and date','Miniatura, nome, tamanho e data')},
+  grid:{icon:'sGrid',name:()=>xt('Cuadrícula','Grid','Grade'),hint:()=>xt('Cuadraditos solo con la imagen','Small squares, image only','Quadradinhos só com a imagem')},
+  cards:{icon:'sCards',name:()=>xt('Tarjetas','Cards','Cartões'),hint:()=>xt('Tarjetas verticales con nombre','Portrait cards with name','Cartões verticais com nome')}
 };
 const sideMenu=document.createElement('div');
 sideMenu.id='sideViewMenu';sideMenu.setAttribute('role','menu');sideMenu.hidden=true;
 document.body.append(sideMenu);
 function paintSideButton(){
   const b=$('listView'),info=SIDE_INFO[sideView];
-  b.textContent=info.icon+' ▾';b.title=info.name();b.setAttribute('aria-haspopup','menu');b.setAttribute('aria-expanded',!sideMenu.hidden);
+  b.innerHTML=window.icon(info.icon,18)+window.icon('chevron',14);b.title=info.name();b.setAttribute('aria-haspopup','menu');b.setAttribute('aria-expanded',!sideMenu.hidden);
 }
 function closeSideMenu(){sideMenu.hidden=true;paintSideButton();}
 function buildSideMenu(){
   sideMenu.replaceChildren(...SIDE_VIEWS.map(id=>{
     const info=SIDE_INFO[id],item=document.createElement('button');
     item.type='button';item.setAttribute('role','menuitemradio');item.setAttribute('aria-checked',id===sideView);
-    const icon=document.createElement('span');icon.className='mode-icon';icon.textContent=info.icon;
+    const icon=document.createElement('span');icon.className='mode-icon';icon.innerHTML=window.icon(info.icon,20);
     const text=document.createElement('span');text.className='mode-text';
     const name=document.createElement('strong');name.textContent=info.name();
     const hint=document.createElement('small');hint.textContent=info.hint();
@@ -460,3 +498,38 @@ $('listView').onclick=event=>{
 document.addEventListener('pointerdown',event=>{if(!sideMenu.hidden&&!sideMenu.contains(event.target)&&event.target!==$('listView'))closeSideMenu();},true);
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!sideMenu.hidden){closeSideMenu();$('listView').focus();}},true);
 applySideView();paintSideButton();
+
+/* ---- Settings dialog: side navigation, one section at a time (same look as the [PROYECTO-B] options) ---- */
+(function settingsNav(){
+  const dialog=document.getElementById('settingsDialog'),body=dialog?.querySelector('.settings-body');
+  if(!dialog||!body)return;
+  const cards=[...body.querySelectorAll(':scope>.set-card')];
+  const ICONS=['layoutApp','info','window','keyboard'];
+  const shell=document.createElement('div');shell.className='set-shell';
+  const nav=document.createElement('nav');nav.className='set-nav';nav.setAttribute('role','tablist');
+  body.before(shell);shell.append(nav,body);
+  body.classList.add('set-pane');
+  const tabs=cards.map((card,i)=>{
+    const b=document.createElement('button');b.type='button';b.setAttribute('role','tab');
+    b.innerHTML='<i aria-hidden="true">'+window.icon(ICONS[i]||'info',18)+'</i><span></span>';
+    b.onclick=()=>show(i);nav.append(b);return b;
+  });
+  function labels(){tabs.forEach((b,i)=>{b.querySelector('span').textContent=cards[i].querySelector('h3')?.textContent||'';});}
+  function show(i){
+    cards.forEach((c,k)=>c.classList.toggle('active',k===i));
+    tabs.forEach((b,k)=>b.setAttribute('aria-selected',String(k===i)));
+    body.scrollTop=0;try{localStorage.settingsTab=String(i);}catch{}
+    try{rails.get(body)?.measure?.();}catch{}
+  }
+  nav.addEventListener('keydown',e=>{
+    const k=e.key==='ArrowDown'||e.key==='ArrowRight'?1:e.key==='ArrowUp'||e.key==='ArrowLeft'?-1:0;
+    if(!k)return;e.preventDefault();const cur=tabs.findIndex(b=>b.getAttribute('aria-selected')==='true');
+    const n=(cur+k+tabs.length)%tabs.length;show(n);tabs[n].focus();
+  });
+  labels();
+  new MutationObserver(labels).observe(body,{subtree:true,childList:true,characterData:true});
+  let first=true;
+  new MutationObserver(()=>{if(dialog.open){labels();if(first){first=false;}const s=Number(localStorage.settingsTab);show(Number.isInteger(s)&&s>=0&&s<cards.length?s:0);}}).observe(dialog,{attributes:true,attributeFilter:['open']});
+  show(0);
+  try{attachRail(body,{mount:dialog});}catch{}
+})();

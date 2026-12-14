@@ -619,3 +619,80 @@ body.side-cards:not(.browsing) #list .entry span{position:relative;z-index:1;wid
 
 .x-zoomwrap{position:sticky;top:6px;height:0;z-index:6;display:flex;justify-content:flex-end;pointer-events:none}
 .x-zoomwrap .x-zoombar{position:static;float:none;margin:0 4px 0 0;pointer-events:auto}
+
+/* settings dialog: side navigation + one section at a time */
+#settingsDialog[open]{display:flex;flex-direction:column;overflow:hidden;width:min(94vw,60rem);height:min(86vh,38rem);max-height:94vh}
+.set-shell{display:grid;grid-template-columns:13rem minmax(0,1fr);gap:1.1rem;flex:1 1 auto;min-height:0;margin-top:1rem}
+.set-nav{display:flex;flex-direction:column;gap:.35rem;align-content:start;overflow:auto;padding-right:.2rem}
+.set-nav button{display:flex;align-items:center;gap:.65rem;width:100%;text-align:left;padding:.7rem .9rem;border:1px solid transparent;border-radius:12px;background:transparent;color:var(--text-muted);font-weight:650;font-size:.95rem;line-height:1.2;cursor:pointer;box-shadow:none;transition:background .15s,color .15s,border-color .15s}
+.set-nav button i{font-style:normal;display:grid;place-items:center;width:1.5rem;height:1.5rem;border-radius:8px;font-size:.95rem;color:var(--accent-soft);background:color-mix(in srgb,var(--accent) 12%,transparent);flex:none}
+.set-nav button:hover{color:var(--text);background:color-mix(in srgb,var(--accent) 9%,transparent)}
+.set-nav button[aria-selected="true"]{color:var(--text);border-color:color-mix(in srgb,var(--accent) 55%,var(--line-soft));background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 22%,transparent),color-mix(in srgb,var(--accent-2) 10%,transparent));box-shadow:inset 3px 0 0 var(--accent-soft);font-weight:750}
+.set-nav button[aria-selected="true"] i{color:var(--on-accent);background:linear-gradient(115deg,var(--accent),var(--accent-2))}
+#settingsDialog .set-pane{display:block;margin:0;min-width:0;overflow:auto;padding-right:.5rem}
+#settingsDialog .set-pane>.set-card{display:none;margin:0}
+#settingsDialog .set-pane>.set-card.active{display:block;animation:setIn .22s ease-out}
+#settingsDialog .set-pane>.set-card>header h3{font-size:1.2rem}
+@keyframes setIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media(orientation:portrait),(max-width:760px){
+  #settingsDialog[open]{width:min(94vw,40rem);height:min(90vh,52rem)}
+  .set-shell{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:.7rem;margin-top:.7rem}
+  .set-nav{flex-direction:row;flex-wrap:wrap;overflow:visible}
+  .set-nav button{width:auto;flex:1 1 40%;padding:.5rem .7rem;font-size:.86rem}
+  .set-nav button[aria-selected="true"]{box-shadow:none}
+}
+
+/* landscape: folder chip sits on its own row under the folder controls, left-aligned (not floating at the right) */
+.control-dock .folder-controls #path{margin-left:0;flex:0 1 auto;order:99;max-width:100%}
+.control-dock .folder-controls{align-content:center}
+
+/* ===== Header: one deterministic layout per width tier (no free-form wrapping) ===== */
+div.control-dock{container:dock/inline-size}
+div.control-dock header{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"brand folder tools";align-items:center;gap:8px 14px;padding:8px 12px}
+div.control-dock .brand{grid-area:brand;margin:0;min-width:0;font-size:19px}
+div.control-dock .brand img{width:40px;height:40px}
+div.control-dock .window-controls{grid-area:tools;display:flex;flex-wrap:nowrap;align-items:center;justify-content:flex-end;gap:6px;margin:0}
+div.control-dock .window-controls>button,div.control-dock .window-controls>#skinWrap>button{width:38px;height:38px;padding:0;display:inline-grid;place-items:center}
+div.control-dock .window-controls>button svg,div.control-dock .window-controls>#skinWrap>button svg{width:20px;height:20px}
+div.control-dock .window-controls select{height:38px;padding:0 8px}
+div.control-dock .zoom-controls{display:flex;flex-wrap:nowrap;align-items:center;gap:2px;padding:2px 4px;border:1px solid var(--line-soft);border-radius:10px}
+div.control-dock .zoom-controls button{border:0;background:none;box-shadow:none;min-width:34px;height:32px;padding:0 4px}
+div.control-dock .folder-controls{grid-area:folder;display:flex;flex-wrap:nowrap;align-items:center;gap:8px;min-width:0;flex:none}
+div.control-dock .folder-controls #choose{order:1}
+div.control-dock .folder-controls #clear{order:2}
+div.control-dock .folder-controls label{order:4;display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border:1px solid var(--line-soft);border-radius:999px;font-size:13px;white-space:nowrap;grid-row:auto;grid-column:auto}
+div.control-dock .folder-controls #path{order:5;flex:1 1 9rem;min-width:7rem;max-width:22rem;margin:0;grid-row:auto;grid-column:auto}
+div.control-dock nav{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 12px}
+div.control-dock nav #back{order:0;flex:1 1 100%}
+div.control-dock nav #browse,div.control-dock nav #single,div.control-dock nav #mosaic{order:1;flex:0 0 auto;min-width:6.4rem;padding:8px 12px;text-align:center;white-space:nowrap}
+div.control-dock nav #modeWrap{order:1;flex:0 0 auto;display:inline-flex}
+div.control-dock nav #modeMore{min-width:7.6rem;padding:8px 12px;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+div.control-dock nav #count{order:2;flex:none;height:38px}
+div.control-dock nav #dice,div.control-dock nav #mosaicDice,div.control-dock nav #mosaicLayoutBtn,div.control-dock nav #previous,div.control-dock nav #next{order:2;flex:none;width:40px;height:38px;padding:0;margin:0;display:inline-grid;place-items:center;font-size:inherit}
+div.control-dock nav #dice svg,div.control-dock nav #mosaicDice svg,div.control-dock nav #mosaicLayoutBtn svg{width:20px;height:20px}
+div.control-dock nav #previous svg,div.control-dock nav #next svg{width:20px;height:20px}
+div.control-dock nav label{order:3;display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border:1px solid var(--line-soft);border-radius:999px;font-size:13px;white-space:nowrap}
+div.control-dock nav #masterLabel{order:4;flex:1 1 14rem;max-width:22rem;display:flex;align-items:center;gap:8px}
+div.control-dock nav #masterLabel input{flex:1;min-width:0;width:auto}
+div.control-dock nav #status{order:5;flex:0 1 auto;margin-left:auto}
+div.control-dock nav #navTools{order:6}
+#modeMore svg{flex:none}
+/* tier B: below ~1400px the folder block drops under brand + tools; path joins the first line of it */
+@container dock (max-width:1399px){
+  div.control-dock header{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"brand tools" "folder folder"}
+  div.control-dock .folder-controls{flex-wrap:wrap}
+  div.control-dock .folder-controls #path{order:3;flex:1 1 10rem;max-width:none}
+}
+/* tier C: narrow (portrait phones / small windows): equal-width mode buttons, full-width volume + status */
+@container dock (max-width:720px){
+  div.control-dock nav #browse,div.control-dock nav #single,div.control-dock nav #mosaic,div.control-dock nav #modeWrap{flex:1 1 20%;min-width:0;padding:8px 4px}
+  div.control-dock nav #modeMore{width:100%;min-width:0;padding:8px 4px}
+  div.control-dock nav #previous{margin-left:auto}
+  div.control-dock nav #masterLabel{flex:1 1 100%;max-width:none}
+  div.control-dock nav #status{flex:1 1 100%;margin-left:0}
+  div.control-dock .brand{font-size:clamp(16px,4.4vw,19px)}
+}
+
+/* slim rail in the small side panel: thinner hand, same skin colours and glow */
+.rail.slim .rail-hand{border-width:1.5px}
+.rail.slim .rail-hand svg{width:70%;max-height:46%}

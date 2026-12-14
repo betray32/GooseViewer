@@ -1022,7 +1022,7 @@ function formatSelectionBytes(bytes){
 function paintSelection(){
   const selected=selectedIds.size;
   $('deleteSelected').disabled=!selected;
-  $('deleteSelected').textContent='🗑 '+selected;
+  $('deleteSelected').innerHTML=icon('trash',16)+' '+selected;
   $('deleteSelected').title=t('deleteSelected');$('deleteSelected').ariaLabel=t('deleteSelected');
   const selectedBytes=entries.reduce((sum,entry)=>sum+(selectedIds.has(entry.id)?(entry.bytes||0):0),0);
   $('selectionSize').textContent=selected+' '+t('selectedItems')+' · '+formatSelectionBytes(selectedBytes);
@@ -1752,15 +1752,17 @@ function attachRail(el,{mount=document.body,label=null,bounce=false}={}){
     const r=el.getBoundingClientRect(),view=el.clientHeight,total=el.scrollHeight;
     const range=Math.max(0,total-view);
     const scale=clamp(zoom/120,.85,1.5);
-    const w=clamp(Math.round((16+r.height/30)*scale/2)*2,18,46);
+    const slim=r.width<460;  // small side panel: slimmer rail
+    const w=slim?clamp(Math.round((10+r.height/90)*scale/2)*2,14,20):clamp(Math.round((16+r.height/30)*scale/2)*2,18,46);
     if(el._rw!==w){el._rw=w;el.style.setProperty('--rw',w+'px');}
     const pad=6,height=Math.max(24,view-pad*2);
-    const hh=clamp(Math.round(view/Math.max(1,total)*height),Math.round(w*1.7),Math.max(Math.round(w*1.7),height));
+    const minH=Math.round(w*(slim?2.4:1.7));
+    const hh=clamp(Math.round(view/Math.max(1,total)*height),minH,Math.max(minH,height));
     const on=range>2&&r.height>40&&r.width>0;
     m={range,view,height,hh,w,on,travel:Math.max(1,height-hh),top:r.top+el.clientTop+pad};
     const left=r.left+el.clientLeft+el.clientWidth;
     rail.style.cssText='left:'+left+'px;top:'+m.top+'px;height:'+height+'px;width:'+w+'px;--rh:'+hh+'px';
-    rail.classList.toggle('on',on);
+    rail.classList.toggle('on',on);rail.classList.toggle('slim',slim);
     place();
   }
   const scheduleMeasure=()=>{if(!measuring)measuring=requestAnimationFrame(measure);};
