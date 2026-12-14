@@ -93,7 +93,7 @@ function source(entry){return 'goose://'+entry.id+'/media';}
 function makeMedia(entry, preview=false){
   const el=document.createElement(entry.gif||entry.photo?'img':'video');
   if(!preview&&!entry.gif&&!entry.photo)el.crossOrigin='anonymous';
-  el.src=source(entry);
+  el.src=preview&&entry.photo?'goose://'+entry.id+'/thumb':source(entry);
   if(entry.gif||entry.photo) return el;
   el.muted=preview||mosaic;
   el.playsInline=true;
@@ -563,8 +563,9 @@ function openIndividual(entry,view,time){
 
 $('back').onclick=()=>{
   if(!returnView)return;
-  const {view,scroll}=returnView;
+  const {view,scroll,shown}=returnView;
   returnView=null;
+  if(view!=='library'&&view!=='mosaic'&&view!=='single'&&typeof goBackToMode==='function'){goBackToMode(view,scroll,shown);return;}
   browsing=view==='library';
   mosaic=view==='mosaic';
   render();
@@ -734,10 +735,13 @@ function progressBar(video,tile){
   return bar;
 }
 let keepFullscreen=false;
-let sideGrid=localStorage.getItem('sideGrid')==='true';
-function paintListView(){const b=$('listView');b.textContent=sideGrid?'☰':'▦';b.title=sideGrid?'Lista':'Cuadrícula';b.setAttribute('aria-pressed',sideGrid);}
-$('listView').onclick=()=>{sideGrid=!sideGrid;localStorage.setItem('sideGrid',sideGrid);paintListView();document.body.classList.toggle('side-grid',sideGrid&&!browsing);renderList();};
-paintListView();
+let extraMode='';
+const SIDE_VIEWS=['list','compact','details','grid','cards'];
+let sideView=localStorage.getItem('sideView')||(localStorage.getItem('sideGrid')==='true'?'grid':'list');
+if(!SIDE_VIEWS.includes(sideView))sideView='list';
+function applySideView(){
+  for(const name of SIDE_VIEWS)document.body.classList.toggle('side-'+name,!browsing&&sideView===name);
+}
 function render(){
   // Individual player in fullscreen: hand fullscreen to the next tile instead of leaving it.
   const fsTile=document.fullscreenElement;
@@ -748,7 +752,8 @@ function render(){
   const oldNodes=carryFs?[...$('stage').children]:null;
   if(!carryFs)$('stage').replaceChildren();
   document.body.classList.toggle('browsing',browsing);
-  document.body.classList.toggle('side-grid',sideGrid&&!browsing);
+  applySideView();
+  if(typeof paintModes==='function')paintModes();
   $('browse').setAttribute('aria-pressed',browsing);
   $('total').textContent=entries.length;
   $('single').setAttribute('aria-pressed',!mosaic&&!browsing);
@@ -773,6 +778,10 @@ function render(){
     oldNodes?.forEach(node=>node.remove());
     if(browsing)return;
     const empty=document.createElement('p');empty.className='empty';empty.textContent=t('empty');stage.append(empty);return;
+  }
+  if(extraMode&&!mosaic&&typeof renderExtra==='function'){
+    oldNodes?.forEach(node=>node.remove());
+    stage.dataset.mosaic='';renderExtra(extraMode,stage);return;
   }
   for(let i=0;i<count;i++)stage.append(buildTile(i));
   if(oldNodes){
@@ -1213,6 +1222,7 @@ function renderList(){
     if(entry.id===activeId)row.classList.add('current');
     const title=document.createElement('span');
     title.textContent=entry.name;row.append(title);
+    const meta=document.createElement('em');meta.textContent=bytesLabel(entry.bytes)+' · '+new Date(entry.modified).toLocaleDateString($('language').value);row.append(meta);
     const badge=document.createElement('small');
     if(entry.gif)badge.textContent='GIF';else setIcon(badge,entry.photo?'photo':'play',12);row.append(badge);
     row.ondragstart=event=>event.dataTransfer.setData('text/plain','entry:'+entry.id);
@@ -1272,10 +1282,10 @@ function renderList(){
     const cfg=layoutCfg();
     const strip=cfg.bottom||portraitWindow.matches;
     const scale=resolutionScale();
-    const gridSide=!browsing&&sideGrid;
-    const columns=gridSide?Math.max(2,Math.floor((width+gap)/(96+gap))):browsing?Math.max(1,Math.min(Math.round((portraitWindow.matches?cfg.cols[1]:cfg.cols[0])*scale),Math.floor((width+gap)/cfg.minCard))):(strip?Math.max(1,Math.floor((width+gap)/230)):1);
+    const sv=browsing?'':sideView;
+    const columns=sv==='grid'?Math.max(2,Math.floor((width+gap)/(96+gap))):sv==='cards'?Math.max(2,Math.floor((width+gap)/(150+gap))):browsing?Math.max(1,Math.min(Math.round((portraitWindow.matches?cfg.cols[1]:cfg.cols[0])*scale),Math.floor((width+gap)/cfg.minCard))):(strip?Math.max(1,Math.floor((width+gap)/230)):1);
     const cardWidth=(width-gap*(columns-1))/columns;
-    const height=gridSide?Math.round(cardWidth):browsing?Math.round(Math.min(cardWidth*cfg.ratio,cfg.maxHeight*scale)):52;
+    const height=sv==='grid'?Math.round(cardWidth):sv==='cards'?Math.round(cardWidth*4/3):sv==='compact'?30:sv==='details'?66:browsing?Math.round(Math.min(cardWidth*cfg.ratio,cfg.maxHeight*scale)):52;
     const pitch=height+gap;
     metrics={columns,pitch};
     const rows=Math.ceil(matching.length/columns);
@@ -1302,6 +1312,7 @@ function renderList(){
         row.fresh=false;
         Object.assign(row.style,{left:(i%columns)*(cardWidth+gap)+'px',top:Math.floor(i/columns)*pitch+'px',width:cardWidth+'px',height:height+'px'});
       }
+      if(sv==='compact')continue;
       if(!row.querySelector('video,img')){
         if(scrolling||budget<=0)pending=true;
         else{budget--;row.attach();}
@@ -1358,7 +1369,7 @@ async function scan(){
     if($('sort').value==='shuffle')gridOrder=new Map(shuffle(entries.map(entry=>entry.id)).map((id,i)=>[id,i]));
     else gridOrder.clear();
     rotations.clear();zooms.clear();slots=filteredEntries().slice(0,Number($('count').value)).map(({entry})=>entry);
-    $('status').textContent=entries.length+' '+t('files');render();renderList();
+    $('status').textContent=entries.length+' '+t('files');render();renderList();if(typeof applySavedMode==='function')applySavedMode();
   }
   catch(error){$('status').textContent=error.message;}
   finally{scanning=false;$('choose').disabled=false;$('nested').disabled=false;$('images').disabled=false;$('clear').disabled=false;$('reset').disabled=false;}
@@ -1764,7 +1775,7 @@ function attachRail(el,{mount=document.body,label=null,bounce=false}={}){
   function kick(){if(!raf){last=performance.now();raf=requestAnimationFrame(frame);}}
   function frame(now){
     raf=0;
-    const dt=Math.min(40,now-last||16);last=now;
+    const dt=Math.max(1,Math.min(40,(now-last)||16));last=Math.max(last,now);
     let busy=false;
     if(mode==='fling'){
       pos+=vel*dt;

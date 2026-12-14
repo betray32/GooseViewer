@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Menu, dialog, ipcMain, protocol, screen, shell } = require('electron');
+const { app, BrowserWindow, Menu, dialog, ipcMain, nativeImage, protocol, screen, shell } = require('electron');
 const { createReadStream, readFileSync, writeFileSync, statSync } = require('node:fs');
 const { readdir, stat, realpath } = require('node:fs/promises');
 const { join, extname, basename, isAbsolute, resolve, relative, sep } = require('node:path');
@@ -81,6 +81,28 @@ function fileResponse(entry, request){
   const stream=createReadStream(entry.path,{start,end,signal:request.signal,highWaterMark:524288});
   return new Response(Readable.toWeb(stream),{status:range?206:200,headers});
 }
+// Small JPEG previews of photos (24 MP originals would choke grids). Decoded 3 at a time, cached in memory.
+const thumbCache = new Map();
+let thumbActive = 0;
+const thumbWaiting = [];
+const thumbSlot = () => new Promise(resolve => { if (thumbActive < 3){ thumbActive++; resolve(); } else thumbWaiting.push(resolve); });
+const thumbDone = () => { const next = thumbWaiting.shift(); if (next) next(); else thumbActive--; };
+async function thumbResponse(entry, request){
+  let data = thumbCache.get(entry.id);
+  if (!data){
+    await thumbSlot();
+    try{
+      if (request.signal.aborted) return new Response(null,{status:499});
+      const image = await nativeImage.createThumbnailFromPath(entry.path,{width:420,height:420});
+      if (!image.isEmpty()) data = image.toJPEG(82);
+    }catch{}
+    finally{ thumbDone(); }
+    if (!data) return fileResponse(entry,request);
+    thumbCache.set(entry.id,data);
+    if (thumbCache.size > 600) thumbCache.delete(thumbCache.keys().next().value);
+  }
+  return new Response(data,{headers:{'Content-Type':'image/jpeg','Content-Length':String(data.length),'Access-Control-Allow-Origin':'*'}});
+}
 // Folder passed on the command line (Explorer's "Open with GooseViewer" or `GooseViewer.exe <folder>`).
 function folderFromArgs(args, cwd){
   for (const raw of args.slice(app.isPackaged ? 1 : 2)){
@@ -161,6 +183,7 @@ else app.whenReady().then(() => {
     const url = new URL(request.url);
     const entry = media.get(url.hostname);
     if (!entry) return new Response(null,{status:404});
+    if (url.pathname === '/thumb' && entry.photo) return thumbResponse(entry,request);
     if (url.pathname !== '/convert') return fileResponse(entry,request);
     const offset=Math.max(0,Number(url.searchParams.get('start'))||0);
     const child = spawn(ffmpeg,
