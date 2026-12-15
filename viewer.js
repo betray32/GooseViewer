@@ -1403,7 +1403,10 @@ function startLoaded(list){
   selectedIds.clear();selectionMode=false;index=0;returnView=null;
   if($('shuffleLoad').checked){$('sort').value='shuffle';saveFilterPreference('sort');}
   reshuffle();
-  rotations.clear();zooms.clear();slots=filteredEntries().slice(0,Number($('count').value)).map(({entry})=>entry);
+  rotations.clear();zooms.clear();
+  const ordered=filteredEntries();
+  index=ordered.length?ordered[0].i:0;   // the foreground follows the list order, so a shuffled load starts on a random video
+  slots=ordered.slice(0,Number($('count').value)).map(({entry})=>entry);
 }
 function reshuffle(){
   if($('sort').value==='shuffle')gridOrder=new Map(shuffle(entries.map(entry=>entry.id)).map((id,i)=>[id,i]));
@@ -1723,7 +1726,7 @@ async function clearSelection(reset){
   try{
     if(reset) await window.library.reset();
     else await window.library.clear();
-    entries=[];slots=[];index=0;browsing=true;returnView=null;gridOrder.clear();rotations.clear();zooms.clear();mosaicSource='';
+    entries=[];slots=[];index=0;if(reset)browsing=true;returnView=null;gridOrder.clear();rotations.clear();zooms.clear();mosaicSource='';
     setPath('');$('status').textContent='';$('search').value='';
     for(const id of ['size','date','type','sizeMin','sizeMax'])$(id).value='';syncSizeRange();
     $('search').value='';$('sort').value='name';
