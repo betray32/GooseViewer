@@ -364,7 +364,7 @@ function thumbGrid(root,list,hover,kind){
     const barBtn=(ico,label,fn)=>{const b=document.createElement('button');b.type='button';b.className='x-barbtn';b.title=label;b.setAttribute('aria-label',label);b.innerHTML=window.icon(ico,16);b.onclick=fn;return b;};
     const dice=barBtn('dice',xt('Barajar la grilla','Shuffle the grid','Embaralhar a grade'),()=>{
       xBloom=true;grid.classList.add('x-shuffling');
-      setTimeout(()=>{shuffleLibrary();render();},200);
+      setTimeout(()=>{shuffleLibrary(undefined,false);render();},200);
     });
     const soundLabel=()=>xt('Sonido al pasar el mouse','Sound on hover','Som ao passar o mouse')+(hoverSound?' ✓':'');
     const sound=barBtn(hoverSound?'volume':'mute',soundLabel(),()=>{

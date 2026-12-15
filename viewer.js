@@ -1053,7 +1053,8 @@ function spinWhileLoading(host,media){
 function shuffleLibrary(exclude,firstId){
   const ids=shuffle(entries.map(entry=>entry.id));
   // the video in the foreground (or the one just picked) leads the new order everywhere
-  const lead=typeof firstId==='string'?firstId:(!browsing&&!mosaic&&entries[index]?entries[index].id:null);
+  // firstId===false: nobody leads (the Masonry wall reshuffles every card, including the highlighted one)
+  const lead=firstId===false?null:typeof firstId==='string'?firstId:(!browsing&&!mosaic&&entries[index]?entries[index].id:null);
   if(lead){const at=ids.indexOf(lead);if(at>0){ids.splice(at,1);ids.unshift(lead);}}
   if(typeof exclude==='string'){
     const first=ids.indexOf(exclude);
