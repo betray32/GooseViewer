@@ -387,6 +387,7 @@ function thumbGrid(root,list,hover,kind){
       if(reveal&&root.isConnected){const r=cell.getBoundingClientRect(),b=root.getBoundingClientRect();if(r.top<b.top||r.bottom>b.bottom)cell.scrollIntoView({block:'center',behavior:'smooth'});}
     }
     try{markCurrent();}catch{}
+    if(reveal&&cell&&root.isConnected)cell.focus({preventScroll:true});
   }
   function closeLightbox(){
     if(!lb)return;
@@ -394,6 +395,7 @@ function thumbGrid(root,list,hover,kind){
     document.removeEventListener('keydown',lb.key,true);
     if(lb.release){lb.release();lb.release=null;}
     for(const v of lb.el.querySelectorAll('video')){v.pause();v.removeAttribute('src');v.load();}
+    root.inert=false;if(lb.railEl)lb.railEl.style.visibility='';
     lb.el.remove();lb=null;schedule();
     markCell(watched,true);
   }
@@ -427,7 +429,12 @@ function thumbGrid(root,list,hover,kind){
       };
       document.addEventListener('keydown',key,true);
       document.body.append(el);
-      lb={el,key,entry,release:null};schedule();
+      // the viewer owns the focus: the wall behind can't be scrolled, tabbed into or dragged by its scrollbar
+      root.inert=true;
+      const railEl=rails.get(root)?.rail;if(railEl)railEl.style.visibility='hidden';
+      el.addEventListener('wheel',event=>{if(!event.target.closest('.player-pop'))event.preventDefault();},{passive:false});
+      el.tabIndex=-1;el.focus({preventScroll:true});
+      lb={el,key,entry,release:null,railEl};schedule();
     }
     lb.entry=entry;
     const el=lb.el;
@@ -480,9 +487,11 @@ function thumbGrid(root,list,hover,kind){
     const paint=()=>{pauseBtn.innerHTML=window.icon(a.paused?'play':'pause',18);pauseBtn.title=a.paused?xt('Reanudar (Espacio)','Resume (Space)','Retomar (Espaço)'):xt('Pausar (Espacio)','Pause (Space)','Pausar (Espaço)');root.classList.toggle('paused',a.paused);};
     const toggle=()=>{a.paused=!a.paused;paint();};
     pauseBtn.onclick=toggle;paint();
-    const speed=document.createElement('select');speed.title=xt('Velocidad','Speed','Velocidade');speed.setAttribute('aria-label',speed.title);
-    for(const v of [.5,1,2,4]){const o=document.createElement('option');o.value=v;o.textContent=v+'×';if(v===a.speed)o.selected=true;speed.append(o);}
-    speed.onchange=()=>{a.speed=Number(speed.value);localStorage.xAmbientSpeed=a.speed;};
+    // speed: four capsules instead of a native dropdown
+    const speed=document.createElement('div');speed.className='x-seg';speed.setAttribute('role','group');speed.title=xt('Velocidad','Speed','Velocidade');speed.setAttribute('aria-label',speed.title);
+    const paintSpeed=()=>{for(const b of speed.children)b.setAttribute('aria-pressed',Number(b.dataset.v)===a.speed);};
+    for(const v of [.5,1,2,4]){const b=document.createElement('button');b.type='button';b.dataset.v=v;b.textContent=v+'×';b.onclick=()=>{a.speed=v;localStorage.xAmbientSpeed=v;paintSpeed();};speed.append(b);}
+    paintSpeed();
     const exit=document.createElement('button');exit.type='button';exit.innerHTML=window.icon('close',18);exit.title=xt('Salir (Esc)','Exit (Esc)','Sair (Esc)');exit.onclick=exitAmbient;
     bar2.append(pauseBtn,speed,exit);root.append(bar2);a.bar=bar2;
     a.move=event=>{
@@ -497,7 +506,7 @@ function thumbGrid(root,list,hover,kind){
       else if(event.key==='ArrowUp'||event.key==='ArrowDown'){
         event.preventDefault();event.stopPropagation();
         const all=[.5,1,2,4],at=Math.max(0,Math.min(all.length-1,all.indexOf(a.speed)+(event.key==='ArrowUp'?1:-1)));
-        a.speed=all[at];speed.value=a.speed;localStorage.xAmbientSpeed=a.speed;
+        a.speed=all[at];localStorage.xAmbientSpeed=a.speed;paintSpeed();
       }
     };
     document.addEventListener('keydown',a.key,true);
