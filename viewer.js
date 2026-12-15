@@ -777,7 +777,9 @@ function render(){
   if(browsing||!entries.length){
     oldNodes?.forEach(node=>node.remove());
     if(browsing)return;
-    const empty=document.createElement('p');empty.className='empty';empty.textContent=t('empty');stage.append(empty);return;
+    if(mosaic){for(let i=0;i<count;i++)stage.append(emptyTile(i));fitColumns();}
+    else stage.append(emptyStage());
+    return;
   }
   if(extraMode&&!mosaic&&typeof renderExtra==='function'){
     oldNodes?.forEach(node=>node.remove());
@@ -819,6 +821,39 @@ function tileVolume(media){
   media.addEventListener('volumechange',sync);
   sync();
   return box;
+}
+const EMPTY_TEXT={
+  es:{title:'Nada que reproducir por ahora',sub:'Elige una carpeta con videos y aparecerán aquí.',pick:'Elegir carpeta',slot:'Aquí aparecerá un video'},
+  en:{title:'Nothing to play yet',sub:'Pick a folder with videos and they will show up here.',pick:'Choose folder',slot:'A video will show up here'},
+  pt:{title:'Nada para reproduzir por enquanto',sub:'Escolha uma pasta com vídeos e eles aparecem aqui.',pick:'Escolher pasta',slot:'Um vídeo vai aparecer aqui'}
+};
+function emptyText(){return EMPTY_TEXT[$('language').value]||EMPTY_TEXT.es;}
+function pickButton(){const b=document.createElement('button');b.type='button';b.className='es-pick';b.textContent=emptyText().pick;b.onclick=()=>$('choose').click();return b;}
+function emptyStage(){
+  const box=document.createElement('div');box.className='empty-state';box.setAttribute('role','status');
+  const art=document.createElement('div');art.className='es-art';art.innerHTML=icon('play',34);
+  const h=document.createElement('h2');h.textContent=emptyText().title;
+  const p=document.createElement('p');p.textContent=emptyText().sub;
+  box.append(art,h,p,pickButton());return box;
+}
+function emptyTile(i){
+  const tile=document.createElement('div');tile.className='tile tile-empty';
+  const art=document.createElement('div');art.className='es-art small';art.innerHTML=icon('play',22);
+  tile.append(art);
+  if(i===0){
+    const p=document.createElement('p');p.textContent=emptyText().sub;tile.append(p,pickButton());
+  }else{const p=document.createElement('p');p.textContent=emptyText().slot;tile.append(p);}
+  return tile;
+}
+function refillSlots(){
+  const count=Number($('count').value);
+  if(slots.length>=count&&slots.slice(0,count).every(Boolean))return false;
+  const used=new Set(slots.filter(Boolean).map(entry=>entry.id));
+  const pool=filteredEntries().map(({entry})=>entry).filter(entry=>!used.has(entry.id));
+  const next=[];
+  for(let i=0;i<count;i++)next[i]=slots[i]||pool.shift();
+  const changed=next.some((entry,i)=>entry!==slots[i]);
+  slots=next;return changed;
 }
 function buildTile(i){
   const entry=mosaic?slots[i]:entries[index];
@@ -1386,6 +1421,7 @@ function flushStream(){
     entries=entries.concat(batch);
     $('status').textContent=entries.length+' '+t('files')+' …';
     keepListScroll=true;renderList();
+    if(refillSlots()&&mosaic&&!browsing)render();
   }
 }
 window.library.onScanBatch((token,batch)=>{
@@ -1407,6 +1443,7 @@ async function scan(){
       if(!slots.length)slots=filteredEntries().slice(0,Number($('count').value)).map(({entry})=>entry);
       $('status').textContent=entries.length+' '+t('files');
       keepListScroll=true;renderList();
+      if(refillSlots()&&mosaic&&!browsing)render();
     }else{
       startLoaded(found);
       $('status').textContent=entries.length+' '+t('files');render();renderList();if(typeof applySavedMode==='function')applySavedMode();

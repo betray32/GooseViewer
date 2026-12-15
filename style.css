@@ -812,3 +812,19 @@ div.control-dock .folder-controls #scanWrap{order:3}
   #mosaicLayoutGrid{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
 @media (orientation:landscape) and (max-height:760px){.mlayout .pv{aspect-ratio:16/9}}
+
+/* empty states: single/modes (centered invitation) and mosaic (placeholder tiles that keep the selected layout) */
+.empty-state{grid-column:1/-1;width:100%;display:grid;justify-items:center;align-content:center;gap:.7rem;text-align:center;padding:2rem;min-height:100%}
+.empty-state h2{margin:.4rem 0 0;font-size:1.4rem}
+.empty-state p,.tile-empty p{margin:0;color:var(--text-muted);max-width:30ch;line-height:1.4}
+.es-art{position:relative;width:5.5rem;height:5.5rem;display:grid;place-items:center;border-radius:50%;color:var(--text);background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 35%,transparent),color-mix(in srgb,var(--accent-2) 35%,transparent))}
+.es-art.small{width:3rem;height:3rem}
+.es-art::before,.es-art::after{content:'';position:absolute;inset:0;border-radius:50%;border:2px solid var(--accent-line);animation:esPulse 2.8s ease-out infinite}
+.es-art::after{animation-delay:1.4s}
+.es-art svg{width:42%;height:42%}
+@keyframes esPulse{from{transform:scale(.8);opacity:.9}to{transform:scale(1.6);opacity:0}}
+.es-pick{margin-top:.4rem;padding:.55rem 1.2rem;border:1px solid var(--accent-line);border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--accent-2));color:var(--on-accent);font-weight:700;cursor:pointer}
+.tile.tile-empty{position:relative;overflow:hidden;display:grid;grid-template-rows:none;justify-items:center;align-content:center;gap:.6rem;padding:1rem;text-align:center;border-style:dashed}
+.tile-empty::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(100deg,transparent 30%,color-mix(in srgb,var(--accent) 14%,transparent) 50%,transparent 70%);transform:translateX(-100%);animation:esSweep 3s ease-in-out infinite}
+@keyframes esSweep{to{transform:translateX(100%)}}
+@media (prefers-reduced-motion:reduce){.es-art::before,.es-art::after,.tile-empty::after{animation:none}}
