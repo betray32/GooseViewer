@@ -678,7 +678,7 @@ div.control-dock nav #status{order:5;flex:0 1 auto;margin-left:auto}
 div.control-dock nav #navTools{order:6}
 #modeMore svg{flex:none}
 /* tier B: below ~1400px the folder block drops under brand + tools; path joins the first line of it */
-@container dock (max-width:1649px){
+@container dock (max-width:1259px){
   div.control-dock header{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"brand tools" "folder folder"}
   div.control-dock .folder-controls{flex-wrap:wrap}
   div.control-dock .folder-controls #path{order:3;flex:1 1 10rem;max-width:none}
@@ -777,3 +777,23 @@ html aside :is(select,input[type=search],#selectMode,#listView,#dice){height:40p
 html aside #dice,html aside #listView{width:44px;padding-inline:0}
 html aside #search{font-size:14px}
 html aside .entry .name,html #list .entry span{font-size:15px}
+
+/* popovers (scan options, filters) */
+#scanWrap{display:inline-flex}
+#scanOpts,#filterBtn{display:inline-flex;align-items:center;gap:.4rem;white-space:nowrap}
+#filterBtn{font-size:14px}
+div.control-dock .folder-controls #scanWrap{order:3}
+#filterBtn b{display:inline-grid;place-items:center;min-width:1.25em;height:1.25em;padding:0 .3em;border-radius:999px;background:var(--accent);color:var(--on-accent);font-size:.78em;font-weight:800}
+#filterBtn b[hidden]{display:none}
+.pop{position:fixed;z-index:60;display:flex;flex-direction:column;align-items:stretch;gap:.55rem;min-width:13rem;max-width:min(92vw,22rem);padding:.7rem;border:1px solid var(--line-card);border-radius:13px;background:var(--panel);box-shadow:0 14px 34px #0008}
+.pop[hidden]{display:none}
+.pop label{display:flex;align-items:center;gap:.5rem;white-space:nowrap}
+.pop select{width:100%;font-size:.85rem}
+.pop #sizeRange{display:flex;align-items:center;gap:.4rem}
+.pop #sizeRange[hidden]{display:none}
+.pop #sizeRange input{flex:1;min-width:0}
+@media(orientation:portrait){.control-dock .folder-controls #scanWrap{grid-column:3;grid-row:1;justify-self:end}}
+/* play badge only on hover in the grid; clutter-free cards */
+.browsing #list .entry small.kind-play{opacity:0;transition:opacity .15s}
+.browsing #list .entry:hover small.kind-play,.browsing #list .entry:focus-visible small.kind-play{opacity:1}
+@media(hover:none){.browsing #list .entry small.kind-play{opacity:1}}
