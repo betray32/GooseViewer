@@ -797,3 +797,18 @@ div.control-dock .folder-controls #scanWrap{order:3}
 .browsing #list .entry small.kind-play{opacity:0;transition:opacity .15s}
 .browsing #list .entry:hover small.kind-play,.browsing #list .entry:focus-visible small.kind-play{opacity:1}
 @media(hover:none){.browsing #list .entry small.kind-play{opacity:1}}
+
+/* mosaic layout picker: all 14 layouts visible without scrolling on landscape screens (1080p: 7 columns, 2 rows); portrait keeps the auto-fill grid */
+@media (orientation:landscape) and (min-width:1200px){
+  #mosaicLayoutDialog{width:min(95vw,1500px);max-width:min(95vw,1500px)}
+  #mosaicLayoutGrid{grid-template-columns:repeat(7,minmax(0,1fr))}
+}
+@media (orientation:landscape) and (min-width:900px) and (max-width:1199px){
+  #mosaicLayoutDialog{width:95vw;max-width:95vw}
+  #mosaicLayoutGrid{grid-template-columns:repeat(5,minmax(0,1fr))}
+}
+@media (orientation:landscape) and (min-width:660px) and (max-width:899px){
+  #mosaicLayoutDialog{width:95vw;max-width:95vw}
+  #mosaicLayoutGrid{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media (orientation:landscape) and (max-height:760px){.mlayout .pv{aspect-ratio:16/9}}
