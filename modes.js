@@ -257,13 +257,13 @@ function carouselMode(){
 function thumbGrid(root,list,hover,kind){
   const grid=document.createElement('div');grid.className='x-grid';
   // card size: Ctrl+wheel (or pinch) and a slider, eased so it glides
-  const range=kind==='wall'?[40,320]:[90,480],fallback=kind==='wall'?88:190;
+  const range=kind==='wall'?[40,320]:[90,480],fallback=kind==='wall'?88:150;
   let size=Number(localStorage['xCell_'+kind])||fallback,target=size,raf=0;
   const apply=()=>{
     const before=root.scrollHeight?root.scrollTop/root.scrollHeight:0;
     root.style.setProperty('--cell',size.toFixed(1)+'px');
     root.scrollTop=before*root.scrollHeight;
-    slider.value=size;
+    slider.value=size;layoutSoon();
   };
   const glide=()=>{
     raf=0;
@@ -275,9 +275,18 @@ function thumbGrid(root,list,hover,kind){
   const bar=document.createElement('div');bar.className='x-zoombar';
   const slider=document.createElement('input');slider.type='range';slider.min=range[0];slider.max=range[1];slider.step=1;slider.value=size;
   slider.setAttribute('aria-label',xt('Tamaño de tarjetas','Card size','Tamanho dos cartões'));
-  slider.title=xt('Tamaño de tarjetas (Ctrl + rueda)','Card size (Ctrl + wheel)','Tamanho dos cartões (Ctrl + roda)');
+  slider.title=xt('Más videos ← → menos videos (Ctrl + rueda)','More videos ← → fewer videos (Ctrl + wheel)','Mais vídeos ← → menos vídeos (Ctrl + roda)');
   slider.oninput=()=>setTarget(Number(slider.value));
   bar.append('▫',slider,'▣');
+  let maxPlay=Math.max(1,Number(localStorage.xMaxPlay)||6);
+  if(kind==='masonry'){
+    const play=document.createElement('select');play.className='x-playcount';
+    const label=xt('En movimiento','Playing','Em movimento');
+    play.setAttribute('aria-label',label);play.title=label;
+    for(const n of [2,4,6,9,12,16]){const o=document.createElement('option');o.value=n;o.textContent='▶ '+n;if(n===maxPlay)o.selected=true;play.append(o);}
+    play.onchange=()=>{maxPlay=Number(play.value);localStorage.xMaxPlay=maxPlay;schedule();};
+    bar.append(play);
+  }
   const zoomWrap=document.createElement('div');zoomWrap.className='x-zoomwrap';zoomWrap.append(bar);
   root.addEventListener('wheel',event=>{
     if(!event.ctrlKey)return;
@@ -287,13 +296,13 @@ function thumbGrid(root,list,hover,kind){
   root._shown=()=>shown;
   // Videos in the grid move by themselves, but only the few nearest to the middle of the view play at once
   // (cheap on CPU/GPU/memory); the rest stay on their poster frame. Follows the "animated thumbnails" checkbox.
-  const autoplay=kind==='masonry',MAXPLAY=6,vis=new Set(),playing=new Set();
+  const autoplay=kind==='masonry',vis=new Set(),playing=new Set();
   let tick=0;
   const mid=()=>{const r=root.getBoundingClientRect();return r.top+r.height/2;};
   const dist=(v,m)=>{const r=v.getBoundingClientRect();return Math.abs(r.top+r.height/2-m);};
   const pick=()=>{
     tick=0;
-    const m=mid(),want=new Set($('preview').checked?[...vis].filter(v=>v.readyState>=2).sort((a,b)=>dist(a,m)-dist(b,m)).slice(0,MAXPLAY):[]);
+    const m=mid(),want=new Set($('preview').checked?[...vis].filter(v=>v.readyState>=2).sort((a,b)=>dist(a,m)-dist(b,m)).slice(0,maxPlay):[]);
     for(const v of [...playing])if(!want.has(v)){playing.delete(v);if(!v.matches(':hover'))v.pause();}
     for(const v of want)if(!playing.has(v)){playing.add(v);v.play().catch(()=>playing.delete(v));}
   };
@@ -308,15 +317,39 @@ function thumbGrid(root,list,hover,kind){
   const lazyVideos=new IntersectionObserver(items=>{for(const e of items)if(e.isIntersecting){lazyVideos.unobserve(e.target);e.target._load&&e.target._load();}},{root,rootMargin:'700px'});
   xCleanup.push(()=>lazyVideos.disconnect());
   root.style.setProperty('--cell',size+'px');
+  // masonry is a dense grid on an 8px row unit: each cell spans the rows its real proportions need, and some span two columns,
+  // so big and small, wide and tall videos mix and the screen fills up
+  const cells=[];let layoutFrame=0;
+  const layout=()=>{
+    layoutFrame=0;
+    if(kind!=='masonry'||!grid.clientWidth)return;
+    const cols=getComputedStyle(grid).gridTemplateColumns.split(' ').length||1,gap=8,w=(grid.clientWidth-gap*(cols-1))/cols;
+    for(const cell of cells){
+      const span=cell._wide&&cols>=4?2:1,h=(w*span+gap*(span-1))*(cell._ratio||.5625);
+      cell.style.gridColumn=span>1?'span 2':'';
+      cell.style.gridRowEnd='span '+Math.max(4,Math.round((h+gap)/8));
+    }
+  };
+  const layoutSoon=()=>{if(!layoutFrame)layoutFrame=requestAnimationFrame(layout);};
+  if(kind==='masonry'){
+    const resize=new ResizeObserver(layoutSoon);resize.observe(grid);
+    xCleanup.push(()=>{resize.disconnect();cancelAnimationFrame(layoutFrame);});
+  }
   const sentinel=document.createElement('div');sentinel.className='x-sentinel';
   let shown=0,observer=null;
   const more=()=>{
-    const end=Math.min(list.length,shown+(hover?60:30));
+    const end=Math.min(list.length,shown+(kind==='masonry'?80:hover?60:30));
     for(;shown<end;shown++){
       const entry=list[shown],cell=document.createElement('button');
       cell.type='button';cell.className='x-item'+(entry===entries[index]?' current':'');cell.title=entry.name;
       const thumb=xThumb(entry,hover,schedule);cell.append(thumb);
       if(thumb.tagName==='VIDEO')lazyVideos.observe(thumb);
+      if(kind==='masonry'){
+        cell._wide=shown===0||[...entry.id].reduce((n,c)=>n+c.charCodeAt(0),0)%6===0;
+        const measure=()=>{const w=thumb.videoWidth||thumb.naturalWidth,h=thumb.videoHeight||thumb.naturalHeight;if(w&&h){cell._ratio=h/w;layoutSoon();}};
+        thumb.addEventListener(thumb.tagName==='VIDEO'?'loadedmetadata':'load',measure,{once:true});
+        cells.push(cell);
+      }
       spinWhileLoading(cell,thumb);
       if(autoplay&&thumb.tagName==='VIDEO'){thumb._auto=true;vo.observe(thumb);}
       cell.onclick=()=>{index=entries.indexOf(entry);grid.querySelector('.current')?.classList.remove('current');cell.classList.add('current');};
@@ -324,6 +357,7 @@ function thumbGrid(root,list,hover,kind){
       cell.oncontextmenu=event=>libraryMenu(event,entry,()=>openSingle(entry));
       grid.append(cell);
     }
+    layoutSoon();
     sentinel.hidden=shown>=list.length;
     // the sentinel only reports changes: re-arm it so a half-empty screen keeps filling
     if(!sentinel.hidden&&observer){observer.unobserve(sentinel);observer.observe(sentinel);}
@@ -345,10 +379,39 @@ function masonryMode(){
   thumbGrid(root,ordered(),true,'masonry');
   return root;
 }
+let wallLoading=false;
+function wallNotice(loading){
+  const t=loading
+    ?{title:xt('Buscando GIFs e imágenes…','Looking for GIFs and images…','Procurando GIFs e imagens…'),sub:xt('Solo para este modo; los demás siguen igual.','Only for this mode; the others stay as they are.','Só para este modo; os outros continuam iguais.')}
+    :{title:xt('Esta carpeta no tiene GIFs ni imágenes','This folder has no GIFs or images','Esta pasta não tem GIFs nem imagens'),sub:xt('Elige otra carpeta o cambia de modo.','Pick another folder or switch mode.','Escolha outra pasta ou mude de modo.')};
+  const box=document.createElement('div');box.className='empty-state';box.setAttribute('role','status');
+  const art=document.createElement('div');art.className='es-art';art.innerHTML=window.icon('photo',34);
+  const h=document.createElement('h2');h.textContent=t.title;
+  const p=document.createElement('p');p.textContent=t.sub;
+  box.append(art,h,p);
+  if(!loading)box.append(pickButton());
+  return box;
+}
 function wallMode(){
   const root=xRoot('wall');
+  if(!$('images').checked&&!extraPhotos&&$('path').dataset.full){
+    // images are off: find the photos just for the wall, without touching the check or the other modes
+    root.append(wallNotice(true));
+    if(!wallLoading){
+      wallLoading=true;const token=scanToken;
+      window.library.scanPhotos($('nested').checked).then(found=>found,()=>[]).then(found=>{
+        wallLoading=false;
+        if(token!==scanToken||scanning||!$('path').dataset.full)return;
+        extraPhotos=true;
+        if(found.length)entries=entries.concat(found);
+        if(extraMode==='wall'&&!browsing&&!mosaic)render();
+      });
+    }
+    return root;
+  }
   const list=ordered().filter(entry=>entry.gif||entry.photo);
   if(!list.length){
+    root.append(wallNotice(false));return root;
     const empty=document.createElement('p');empty.className='x-empty';
     empty.textContent=xt('No hay GIFs ni imágenes en esta vista (activa "Incluir imágenes").','No GIFs or images in this view (enable "Include images").','Não há GIFs nem imagens nesta vista (ative "Incluir imagens").');
     root.append(empty);return root;

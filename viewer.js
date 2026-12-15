@@ -735,7 +735,7 @@ function progressBar(video,tile){
   return bar;
 }
 let keepFullscreen=false;
-let extraMode='';
+let extraMode='',extraPhotos=false;   // extraPhotos: photos loaded only for the wall while "Include images" is off
 const SIDE_VIEWS=['list','compact','details','grid','cards'];
 let sideView=localStorage.getItem('sideView')||(localStorage.getItem('sideGrid')==='true'?'grid':'list');
 if(!SIDE_VIEWS.includes(sideView))sideView='list';
@@ -967,14 +967,16 @@ function filteredEntries(){
   const minBytes=custom?parseSize($('sizeMin').value):null,maxBytes=custom?parseSize($('sizeMax').value):null;
   const type=$('type').value;
   const order=$('sort').value;
-  const key=[query,days,days?Math.floor(Date.now()/60000):0,size,minBytes,maxBytes,type,order,gridOrder.size].join('|');
+  const hidePhotos=extraPhotos&&!$('images').checked&&!(extraMode==='wall'&&!browsing&&!mosaic);
+  const key=[query,days,days?Math.floor(Date.now()/60000):0,size,minBytes,maxBytes,type,order,gridOrder.size,hidePhotos].join('|');
   if(key===memoKey&&gridOrder===memoGrid)return memoResult;
   const band=size===''||custom?-1:Number(size);
   const ranged=custom&&(minBytes!==null||maxBytes!==null);
   const cutoff=days?Date.now()-days*86400000:0;
   let matches=pairs;
+  if(hidePhotos)matches=pairs.filter(({entry})=>!entry.photo);
   if(query||days||band>=0||type||ranged){
-    matches=pairs.filter(({entry})=>(!query||entry.lower.includes(query))&&(!days||entry.modified>=cutoff)&&(band<0||entry.band===band)&&(!ranged||((minBytes===null||entry.bytes>=minBytes)&&(maxBytes===null||entry.bytes<=maxBytes)))&&(!type||entry.kind===type));
+    matches=matches.filter(({entry})=>(!query||entry.lower.includes(query))&&(!days||entry.modified>=cutoff)&&(band<0||entry.band===band)&&(!ranged||((minBytes===null||entry.bytes>=minBytes)&&(maxBytes===null||entry.bytes<=maxBytes)))&&(!type||entry.kind===type));
   }
   let result=matches;
   if(order==='typeLarge'||order==='typeSmall'||order==='largeType'||order==='smallType'||order==='typeNew'){
@@ -1456,6 +1458,7 @@ window.library.onScanBatch((token,batch)=>{
 });
 async function scan(){
   const token=++scanToken;
+  extraPhotos=false;
   clearTimeout(streamTimer);streamTimer=0;streamBuf=[];streamed=false;
   holdForShuffle=$('shuffleLoad').checked||$('sort').value==='shuffle';   // shuffled loads show nothing until everything is shuffled, then start at the top
   scanning=true;$('status').textContent=t('scanning');
@@ -1748,7 +1751,7 @@ async function clearSelection(reset){
   try{
     if(reset) await window.library.reset();
     else await window.library.clear();
-    entries=[];slots=[];index=0;if(reset)browsing=true;returnView=null;gridOrder.clear();rotations.clear();zooms.clear();mosaicSource='';
+    entries=[];extraPhotos=false;slots=[];index=0;if(reset)browsing=true;returnView=null;gridOrder.clear();rotations.clear();zooms.clear();mosaicSource='';
     setPath('');$('status').textContent='';$('search').value='';
     for(const id of ['size','date','type','sizeMin','sizeMax'])$(id).value='';syncSizeRange();
     $('search').value='';$('sort').value='name';

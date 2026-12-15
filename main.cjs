@@ -26,7 +26,7 @@ const skipDirs = /^(\..+|node_modules|\$RECYCLE\.BIN|System Volume Information|_
 const images = /^(jpg|jpeg|png|webp|avif|bmp)$/i;
 app.commandLine.appendSwitch('disable-http-cache');
 
-async function scan(folder, nested, includeImages, output, progress, isCurrent, onEntry, emit) {
+async function scan(folder, nested, includeImages, output, progress, isCurrent, onEntry, emit, photosOnly = false) {
   const queue = [];
   const pending = [folder];
   let walking = 0, statting = 0, found = 0, batch = [], lastFlush = 0;
@@ -50,7 +50,7 @@ async function scan(folder, nested, includeImages, output, progress, isCurrent, 
             if (!entry.isFile()) continue;
             const extension = extname(path).slice(1);
             const photo = images.test(extension);
-            if (formats.test(extension) || (includeImages && photo)) { queue.push({path,photo}); found++; }
+            if (photosOnly ? photo : (formats.test(extension) || (includeImages && photo))) { queue.push({path,photo}); found++; }
           }
           progress(found);
           walking--;
@@ -343,6 +343,19 @@ else app.whenReady().then(() => {
     await scan(library.target,nested,includeImages,entries,progress,current,onEntry,emit);
     if (!current()) return [];
     return entries.sort((a,b)=>collator.compare(a.path,b.path)).map(slim);
+  });
+  // Photos only, on demand (the GIF/photo wall when "Include images" is off): they join the library without touching the rest
+  ipcMain.handle('scan-photos',async (event,nested) => {
+    const senderId = event.sender.id;
+    const library = libraries.get(senderId);
+    if (!library?.target) return [];
+    const generation = library.generation;
+    const entries = [];
+    const current = () => libraries.has(senderId) && generation === library.generation;
+    const onEntry = entry => { media.set(entry.id,entry); library.mediaIds.add(entry.id); };
+    await scan(library.target,nested,true,entries,() => {},current,onEntry,() => {},true);
+    if (!current()) return [];
+    return entries.sort((a,b)=>collator.compare(a.path,b.path)).map(({id,name,gif,photo,bytes,modified})=>({id,name,gif,photo,bytes,modified}));
   });
   const open = folder => {
     const others = BrowserWindow.getAllWindows().length;

@@ -834,6 +834,12 @@ div.control-dock .folder-controls #scanWrap{order:3}
 .gv-spin::before{content:'';width:clamp(22px,22%,38px);aspect-ratio:1;border-radius:50%;border:3px solid color-mix(in srgb,var(--accent) 22%,transparent);border-top-color:var(--accent);border-right-color:var(--accent-2);animation:gvSpin .85s linear infinite;box-shadow:0 0 18px color-mix(in srgb,var(--accent) 30%,transparent)}
 @keyframes gvSpin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.gv-spin::before{animation:gvPulse 1.6s ease-in-out infinite}@keyframes gvPulse{50%{opacity:.35}}}
-.xmode-masonry .x-item:has(.gv-spin){min-height:110px;aspect-ratio:4/5;background:var(--panel-2)}
-.xmode-masonry .x-item:has(.gv-spin) video,.xmode-masonry .x-item:has(.gv-spin) img{opacity:0;position:absolute;inset:0;height:100%}
+.xmode-masonry .x-item:has(.gv-spin){background:var(--panel-2)}
+.xmode-masonry .x-item:has(.gv-spin) video,.xmode-masonry .x-item:has(.gv-spin) img{opacity:0}
 .xmode-masonry .x-item{position:relative}
+.x-zoombar .x-playcount{height:28px;padding:0 .4rem;border:1px solid var(--accent-line);border-radius:8px;background:var(--panel-2);color:var(--text);font:inherit;font-size:.8rem}
+
+/* masonry = dense bento grid: spans come from each video's real proportions, some cells are double width */
+.xmode-masonry .x-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--cell,150px),1fr));grid-auto-rows:8px;grid-auto-flow:dense;column-gap:8px;row-gap:0;column-width:auto}
+.xmode-masonry .x-item{margin:0 0 8px;width:auto;height:auto;break-inside:auto}
+.xmode-masonry .x-item video,.xmode-masonry .x-item img{width:100%;height:100%;min-height:0;object-fit:cover}
