@@ -131,7 +131,16 @@ function applySavedMode(){
 
 /* ---------- shared helpers ---------- */
 let xCleanup=[];
-const xProgressMap=new Map();   // video id → seconds reached in the Masonry viewer (kept for the whole session)
+const xProgressMap=new Map();   // video id → seconds reached anywhere in the app (kept for the whole session): viewer, Individual, and the small cards pick it up
+// remembers how far a video got; a finished (or untouched) one starts over. Returns true when there is progress to keep.
+function xSaveProgress(entry,video){
+  if(!entry||!video||entry.gif||entry.photo)return false;
+  const t=video.currentTime;
+  if(t>.3&&(!video.duration||t<video.duration-1)){xProgressMap.set(entry.id,t);return true;}
+  if(video.duration&&t>=video.duration-1)xProgressMap.delete(entry.id);
+  return false;
+}
+const xStartAt=entry=>xProgressMap.get(entry.id)||0.1;
 const ordered=()=>filteredEntries().map(match=>match.entry);
 function xRoot(name){const root=document.createElement('div');root.className='xmode xmode-'+name;return root;}
 function xCaption(entry,extra){
@@ -218,10 +227,11 @@ function xThumb(entry,hover,lazy){
   if(false){}
   else{
     el.muted=true;el.playsInline=true;el.preload='metadata';el.loop=true;
-    el.addEventListener('loadedmetadata',()=>{if(el.duration>0.3)el.currentTime=0.1;},{once:true});
+    const startAt=()=>Math.min(xStartAt(entry),Math.max(.1,el.duration-.2));
+    el.addEventListener('loadedmetadata',()=>{if(el.duration>0.3)el.currentTime=startAt();},{once:true});
     if(hover){
       el.addEventListener('pointerenter',()=>el.play().catch(()=>{}));
-      el.addEventListener('pointerleave',()=>{if(el._auto)return;el.pause();if(el.duration>0.3)el.currentTime=0.1;});
+      el.addEventListener('pointerleave',()=>{if(el._auto)return;el.pause();if(el.duration>0.3)el.currentTime=startAt();});
     }
   }
   return el;
@@ -422,11 +432,11 @@ function thumbGrid(root,list,hover,kind){
   // how far each video got in this viewer: reopening it (here or in Individual) continues from there; a finished video starts over
   const xProgress=xProgressMap;
   function saveProgress(entry,video){
-    if(!entry||!video)return false;
-    const t=video.currentTime;
-    if(t>.3&&(!video.duration||t<video.duration-1)){xProgress.set(entry.id,t);return true;}
-    if(video.duration&&t>=video.duration-1)xProgress.delete(entry.id);
-    return false;
+    const kept=xSaveProgress(entry,video);
+    // the small card of that video jumps to the same point, so the wall shows where it was left
+    const cell=cells.find(c=>c._entry===entry),thumb=cell&&cell.querySelector('video');
+    if(thumb&&thumb.readyState>=1&&thumb.duration>0.3)thumb.currentTime=Math.min(xStartAt(entry),thumb.duration-.2);
+    return kept;
   }
   function closeLightbox(){
     if(!lb)return;

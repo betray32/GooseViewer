@@ -96,6 +96,7 @@ function makeMedia(entry, preview=false){
   el.src=preview&&entry.photo?'goose://'+entry.id+'/thumb':source(entry);
   if(entry.gif||entry.photo) return el;
   el.muted=preview||mosaic;
+  if(!preview&&!mosaic){el._solo=true;el._entry=entry;}   // a single-video player: its progress is remembered when it goes away
   el.playsInline=true;
   el.preload=preview?'none':'metadata';
   el.loop=mosaic||preview;
@@ -748,7 +749,10 @@ function render(){
   const carryFs=Boolean(fsTile&&!mosaic&&!browsing&&fsTile.parentNode===$('stage'));
   keepFullscreen=carryFs;
   releasePlayer();releasePlayer=()=>{};keepFullscreen=false;
-  for(const video of $('stage').querySelectorAll('video')){video.removeAttribute('src');video.load();}
+  for(const video of $('stage').querySelectorAll('video')){
+    if(video._solo&&typeof xSaveProgress==='function'&&xSaveProgress(video._entry,video))resumeTimes.set(video._entry.id,xProgressMap.get(video._entry.id));
+    video.removeAttribute('src');video.load();
+  }
   const oldNodes=carryFs?[...$('stage').children]:null;
   if(!carryFs)$('stage').replaceChildren();
   document.body.classList.toggle('browsing',browsing);
@@ -860,7 +864,7 @@ function buildTile(i){
   const tile=document.createElement('div');tile.className='tile';
   if(entry){
     const media=makeMedia(entry);
-    const resume=resumeTimes.get(entry.id);
+    const resume=resumeTimes.get(entry.id)||(!mosaic&&typeof xProgressMap!=='undefined'?xProgressMap.get(entry.id):0);
     if(resume){
       resumeTimes.delete(entry.id);
       if(media.tagName==='VIDEO')media.addEventListener('loadedmetadata',()=>{if(media.duration>resume+.5)media.currentTime=resume;},{once:true});
