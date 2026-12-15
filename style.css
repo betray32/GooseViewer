@@ -828,3 +828,12 @@ div.control-dock .folder-controls #scanWrap{order:3}
 .tile-empty::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(100deg,transparent 30%,color-mix(in srgb,var(--accent) 14%,transparent) 50%,transparent 70%);transform:translateX(-100%);animation:esSweep 3s ease-in-out infinite}
 @keyframes esSweep{to{transform:translateX(100%)}}
 @media (prefers-reduced-motion:reduce){.es-art::before,.es-art::after,.tile-empty::after{animation:none}}
+
+/* loading spinner shared by every tile/card/cell that is still waiting for its media */
+.gv-spin{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;z-index:3;background:radial-gradient(closest-side,color-mix(in srgb,var(--bg) 55%,transparent),transparent)}
+.gv-spin::before{content:'';width:clamp(22px,22%,38px);aspect-ratio:1;border-radius:50%;border:3px solid color-mix(in srgb,var(--accent) 22%,transparent);border-top-color:var(--accent);border-right-color:var(--accent-2);animation:gvSpin .85s linear infinite;box-shadow:0 0 18px color-mix(in srgb,var(--accent) 30%,transparent)}
+@keyframes gvSpin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.gv-spin::before{animation:gvPulse 1.6s ease-in-out infinite}@keyframes gvPulse{50%{opacity:.35}}}
+.xmode-masonry .x-item:has(.gv-spin){min-height:110px;aspect-ratio:4/5;background:var(--panel-2)}
+.xmode-masonry .x-item:has(.gv-spin) video,.xmode-masonry .x-item:has(.gv-spin) img{opacity:0;position:absolute;inset:0;height:100%}
+.xmode-masonry .x-item{position:relative}

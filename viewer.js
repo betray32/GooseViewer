@@ -881,6 +881,7 @@ function buildTile(i){
     }
     if(individual){tile.classList.add('individual-player');individualPlayer(media,entry,tile);}
     else tile.append(media);
+    spinWhileLoading(tile,media);
     if(mosaic&&media.tagName==='VIDEO'){tile.append(progressBar(media,tile));tile.append(tileVolume(media));}
     const caption=document.createElement('div');caption.className='caption';caption.textContent=entry.name;
     if(mosaic&&media.tagName==='VIDEO')caption.append(infoOverlay(entry,media,true));
@@ -1016,6 +1017,7 @@ $('dice').onclick=()=>{
   const others=pool.filter(({entry})=>entry!==entries[index]);
   const pick=(others.length?others:pool)[Math.floor(Math.random()*(others.length||pool.length))];
   index=pick.i;
+  shuffleLibrary(undefined,pick.entry.id);
   mosaic=false;browsing=false;render();
 };
 let mosaicSource='';
@@ -1030,8 +1032,27 @@ function syncMosaic(){
   return ordered;
 }
 
-function shuffleLibrary(exclude){
+// one elegant spinner for anything that is still loading (skin colors, honours reduced motion)
+function spinWhileLoading(host,media){
+  if(!host||!media||media._spun)return;
+  const video=media.tagName==='VIDEO';
+  if(video?media.readyState>=2:(media.complete&&media.naturalWidth>0))return;
+  media._spun=true;
+  const spinner=document.createElement('span');spinner.className='gv-spin';spinner.setAttribute('aria-hidden','true');
+  const position=getComputedStyle(host).position;
+  const wasStatic=position==='static'||position==='';   // detached hosts report ''
+  if(wasStatic)host.style.position='relative';
+  host.append(spinner);
+  const stop=()=>{spinner.remove();if(wasStatic)host.style.position='';for(const ev of events)media.removeEventListener(ev,stop);clearTimeout(timer);};
+  const events=video?['loadeddata','seeked','error']:['load','error'];
+  for(const ev of events)media.addEventListener(ev,stop);
+  const timer=setTimeout(stop,25000);
+}
+function shuffleLibrary(exclude,firstId){
   const ids=shuffle(entries.map(entry=>entry.id));
+  // the video in the foreground (or the one just picked) leads the new order everywhere
+  const lead=typeof firstId==='string'?firstId:(!browsing&&!mosaic&&entries[index]?entries[index].id:null);
+  if(lead){const at=ids.indexOf(lead);if(at>0){ids.splice(at,1);ids.unshift(lead);}}
   if(typeof exclude==='string'){
     const first=ids.indexOf(exclude);
     if(first>=0){ids.splice(first,1);ids.push(exclude);}
@@ -1041,6 +1062,7 @@ function shuffleLibrary(exclude){
   saveFilterPreference('sort');
   mosaicSource='';
   syncMosaic();
+  if(browsing||mosaic){const first=filteredEntries()[0];if(first)index=first.i;}
   renderList();
 }
 $('gridDice').onclick=()=>shuffleLibrary();
@@ -1284,7 +1306,7 @@ function renderList(){
           if(media.paused&&media.duration>0.15)media.currentTime=0.1;
         },{once:true});
       }else media.decoding='async';
-      row.prepend(media);
+      row.prepend(media);spinWhileLoading(row,media);
       return media;
     };
     row.addEventListener('pointerenter',event=>{

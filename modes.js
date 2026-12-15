@@ -116,6 +116,7 @@ function xPlayer(entry,{controls=true,loop=false}={}){
     media.loop=loop||repeatVideo;
     media.addEventListener('volumechange',()=>{playerVolume=media.volume;playerMuted=media.muted;localStorage.playerVolume=playerVolume;localStorage.playerMuted=playerMuted;});
   }
+  queueMicrotask(()=>{if(media.parentElement)spinWhileLoading(media.parentElement,media);});
   return media;
 }
 function xAutoNext(media,entry,ms=7000){
@@ -141,10 +142,30 @@ function pumpImages(){
     el.src=url;
   }
 }
-function xThumb(entry,hover){
+// video thumbnails in big grids load lazily (only near the viewport) and a few at a time
+const vidQueue={pending:[],active:0};
+function queueVideo(el,url,ready){
+  vidQueue.pending.push([el,url,ready]);pumpVideos();
+}
+function pumpVideos(){
+  while(vidQueue.active<8&&vidQueue.pending.length){
+    const [el,url,ready]=vidQueue.pending.shift();
+    if(!el.isConnected)continue;
+    vidQueue.active++;
+    let done=false;
+    // the slot frees as soon as the metadata is in (cheap); the poster frame can arrive later
+    const finish=()=>{if(done)return;done=true;clearTimeout(timer);vidQueue.active=Math.max(0,vidQueue.active-1);pumpVideos();};
+    for(const ev of ['loadedmetadata','error'])el.addEventListener(ev,finish,{once:true});
+    if(ready)el.addEventListener('loadeddata',ready,{once:true});
+    const timer=setTimeout(finish,3000);
+    el.src=url;
+  }
+}
+function xThumb(entry,hover,lazy){
   const gif=entry.gif||entry.photo;
   const el=document.createElement(gif?'img':'video');
   if(gif){el.decoding='async';queueImage(el,entry.photo?'goose://'+entry.id+'/thumb':source(entry));}
+  else if(lazy){el._load=()=>{if(el._queued)return;el._queued=true;queueVideo(el,source(entry),lazy);};}
   else el.src=source(entry);
   if(false){}
   else{
@@ -272,7 +293,7 @@ function thumbGrid(root,list,hover,kind){
   const dist=(v,m)=>{const r=v.getBoundingClientRect();return Math.abs(r.top+r.height/2-m);};
   const pick=()=>{
     tick=0;
-    const m=mid(),want=new Set($('preview').checked?[...vis].sort((a,b)=>dist(a,m)-dist(b,m)).slice(0,MAXPLAY):[]);
+    const m=mid(),want=new Set($('preview').checked?[...vis].filter(v=>v.readyState>=2).sort((a,b)=>dist(a,m)-dist(b,m)).slice(0,MAXPLAY):[]);
     for(const v of [...playing])if(!want.has(v)){playing.delete(v);if(!v.matches(':hover'))v.pause();}
     for(const v of want)if(!playing.has(v)){playing.add(v);v.play().catch(()=>playing.delete(v));}
   };
@@ -283,7 +304,9 @@ function thumbGrid(root,list,hover,kind){
     $('preview').addEventListener('change',schedule);
     xCleanup.push(()=>{vo.disconnect();clearTimeout(tick);$('preview').removeEventListener('change',schedule);});
   }
-  xCleanup.push(()=>{cancelAnimationFrame(raf);imgQueue.pending.length=0;});
+  xCleanup.push(()=>{cancelAnimationFrame(raf);imgQueue.pending.length=0;vidQueue.pending.length=0;});
+  const lazyVideos=new IntersectionObserver(items=>{for(const e of items)if(e.isIntersecting){lazyVideos.unobserve(e.target);e.target._load&&e.target._load();}},{root,rootMargin:'700px'});
+  xCleanup.push(()=>lazyVideos.disconnect());
   root.style.setProperty('--cell',size+'px');
   const sentinel=document.createElement('div');sentinel.className='x-sentinel';
   let shown=0,observer=null;
@@ -292,7 +315,9 @@ function thumbGrid(root,list,hover,kind){
     for(;shown<end;shown++){
       const entry=list[shown],cell=document.createElement('button');
       cell.type='button';cell.className='x-item'+(entry===entries[index]?' current':'');cell.title=entry.name;
-      const thumb=xThumb(entry,hover);cell.append(thumb);
+      const thumb=xThumb(entry,hover,schedule);cell.append(thumb);
+      if(thumb.tagName==='VIDEO')lazyVideos.observe(thumb);
+      spinWhileLoading(cell,thumb);
       if(autoplay&&thumb.tagName==='VIDEO'){thumb._auto=true;vo.observe(thumb);}
       cell.onclick=()=>{index=entries.indexOf(entry);grid.querySelector('.current')?.classList.remove('current');cell.classList.add('current');};
       cell.ondblclick=()=>openSingle(entry);
