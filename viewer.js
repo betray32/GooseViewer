@@ -1752,7 +1752,7 @@ function attachRail(el,{mount=document.body,label=null,bounce=false}={}){
     const r=el.getBoundingClientRect(),view=el.clientHeight,total=el.scrollHeight;
     const range=Math.max(0,total-view);
     const scale=clamp(zoom/120,.85,1.5);
-    const slim=r.width<460;  // small side panel: slimmer rail
+    const slim=r.width<460||!!el.closest("dialog");  // small side panel: slimmer rail
     const w=slim?clamp(Math.round((10+r.height/90)*scale/2)*2,14,20):clamp(Math.round((16+r.height/30)*scale/2)*2,18,46);
     if(el._rw!==w){el._rw=w;el.style.setProperty('--rw',w+'px');}
     const pad=6,height=Math.max(24,view-pad*2);

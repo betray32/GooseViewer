@@ -2,7 +2,7 @@
 /* Extra view modes (feed, carousel, masonry, compare, slideshow, triage, wall) and the "more modes" picker.
    Loaded after viewer.js: it shares its top-level state (entries, index, browsing, mosaic, extraMode…). */
 const xt=(es,en,pt)=>({es,en,pt})[$('language').value]||es;
-Object.assign(ICONS,{
+Object.assign(ICONS,{layers:'<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/><path d="M3 17.5l9 5 9-5" opacity=".55"/>',
  feed:'<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M12 18h.01"/>',
  carousel:'<rect x="7" y="5" width="10" height="14" rx="2"/><path d="M3 8v8M21 8v8"/>',
  masonry:'<rect x="3" y="3" width="7" height="10" rx="1.5"/><rect x="14" y="3" width="7" height="6" rx="1.5"/><rect x="14" y="13" width="7" height="8" rx="1.5"/><rect x="3" y="17" width="7" height="4" rx="1.5"/>',
@@ -38,7 +38,7 @@ function paintModes(){
   $('single').setAttribute('aria-pressed',now==='single');
   const more=$('modeMore');
   more.setAttribute('aria-pressed',Boolean(extra));
-  more.innerHTML=window.icon(extra?extra.icon:'grid',16)+'<span>'+(extra?extra.name():xt('Más modos','More modes','Mais modos'))+'</span>'+window.icon('chevron',14);
+  more.innerHTML=window.icon(extra?extra.icon:'layers',16)+'<span>'+(extra?extra.name():xt('Más modos','More modes','Mais modos'))+'</span>'+window.icon('chevron',14);
   if(!$('modeMenu').hidden)buildModeMenu();
 }
 function closeModeMenu(){$('modeMenu').hidden=true;$('modeMore').setAttribute('aria-expanded','false');}
@@ -554,3 +554,17 @@ applySideView();paintSideButton();
     }
   }
 }
+
+/* short windows: fold the top panel automatically instead of showing clipped rows; restore when tall again (manual choice wins) */
+(()=>{
+  let auto=false,manual=false;
+  const check=()=>{
+    const short=innerHeight<=700,folded=document.body.classList.contains('dock-collapsed');
+    if(!short)manual=false;
+    if(short&&!folded&&!auto&&!manual){auto=true;setDock(true);}
+    else if(!short&&auto){auto=false;if(folded)setDock(false);}
+  };
+  addEventListener('resize',check);
+  $('dockToggle').addEventListener('click',()=>{auto=false;manual=true;});
+  setTimeout(check,400);
+})();

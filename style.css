@@ -100,16 +100,16 @@ dialog{background:var(--panel);border-color:var(--line-card)}
 @media(prefers-reduced-motion:reduce){.control-dock #path{animation:none}}
 
 /* skins */
-:root{--scheme:dark;--bg:#08070c;--bg-glow:#251329;--panel:#15101e;--panel-2:#130e1a;--panel-3:#17111f;--field:#17111f;--field-deep:#0f0b16;--card:#16101e;--card-glow:#382044;--media-bg:#0b0810;--line:#41304d;--line-soft:#303c43;--line-2:#523563;--line-3:#483653;--line-card:#855087;--text:#f7efff;--text-strong:#ffffff;--text-muted:#b9a6c9;--caption:#21152c;--caption-text:#efe0ff;--tint:#f594c8;--hover:#2e1742;--hover-line:#bf7aff;--hover-2:#ee78be;--focus:#e2a2ff;--accent:#a33bf3;--accent-2:#f72572;--accent-line:#d45bf7;--accent-soft:#e65dcd;--glow:#ae54ff;--on-accent:#ffffff;--h1-a:#ffffff;--h1-b:#eeabfb;--h1-c:#ff6fae}
+:root{--scheme:dark;--bg:#08070c;--bg-glow:#251329;--panel:#15101e;--panel-2:#130e1a;--panel-3:#17111f;--field:#17111f;--field-deep:#0f0b16;--card:#16101e;--card-glow:#382044;--media-bg:#0b0810;--line:#41304d;--line-soft:#303c43;--line-2:#523563;--line-3:#483653;--line-card:#855087;--text:#f7efff;--text-strong:#ffffff;--text-muted:#b9a6c9;--caption:#21152c;--caption-text:#efe0ff;--tint:#f594c8;--hover:#2e1742;--hover-line:#bf7aff;--hover-2:#ee78be;--focus:#e2a2ff;--accent:#a33bf3;--accent-2:#e11d63;--accent-line:#d45bf7;--accent-soft:#e65dcd;--glow:#ae54ff;--on-accent:#ffffff;--h1-a:#ffffff;--h1-b:#eeabfb;--h1-c:#ff6fae}
 html[data-skin="dark"]{--scheme:dark;--bg:#09090b;--bg-glow:#1c1209;--panel:#121214;--panel-2:#101012;--panel-3:#18181b;--field:#18181b;--field-deep:#0b0b0d;--card:#141416;--card-glow:#2a1a0c;--media-bg:#050506;--line:#27272a;--line-soft:#27272a;--line-2:#3f3f46;--line-3:#2e2e33;--line-card:#52525b;--text:#f4f4f5;--text-strong:#ffffff;--text-muted:#a1a1aa;--caption:#1b1b1f;--caption-text:#e4e4e7;--tint:#fb923c;--hover:#27272a;--hover-line:#fb923c;--hover-2:#fdba74;--focus:#fdba74;--accent:#f97316;--accent-2:#ea580c;--accent-line:#fb923c;--accent-soft:#fb923c;--glow:#f97316;--on-accent:#1a0e03;--h1-a:#ffffff;--h1-b:#fdba74;--h1-c:#f97316}
-html[data-skin="midnight"]{--scheme:dark;--bg:#0a0624;--bg-glow:#1a1450;--panel:#130d3a;--panel-2:#100a32;--panel-3:#1a1245;--field:#1a1245;--field-deep:#0b0728;--card:#150f40;--card-glow:#241a66;--media-bg:#060318;--line:#2d2470;--line-soft:#262060;--line-2:#3b3190;--line-3:#2d2470;--line-card:#4a40a8;--text:#e2e8f0;--text-strong:#ffffff;--text-muted:#94a3b8;--caption:#1a1450;--caption-text:#cbd5e1;--tint:#67e8f9;--hover:#241c66;--hover-line:#22d3ee;--hover-2:#67e8f9;--focus:#a5f3fc;--accent:#22d3ee;--accent-2:#6366f1;--accent-line:#38bdf8;--accent-soft:#22d3ee;--glow:#22d3ee;--on-accent:#04222b;--h1-a:#ffffff;--h1-b:#a5f3fc;--h1-c:#67e8f9}
+html[data-skin="midnight"]{--scheme:dark;--bg:#0a0624;--bg-glow:#1a1450;--panel:#130d3a;--panel-2:#100a32;--panel-3:#1a1245;--field:#1a1245;--field-deep:#0b0728;--card:#150f40;--card-glow:#241a66;--media-bg:#060318;--line:#2d2470;--line-soft:#262060;--line-2:#3b3190;--line-3:#2d2470;--line-card:#4a40a8;--text:#e2e8f0;--text-strong:#ffffff;--text-muted:#94a3b8;--caption:#1a1450;--caption-text:#cbd5e1;--tint:#67e8f9;--hover:#241c66;--hover-line:#22d3ee;--hover-2:#67e8f9;--focus:#a5f3fc;--accent:#22d3ee;--accent-2:#818cf8;--accent-line:#38bdf8;--accent-soft:#22d3ee;--glow:#22d3ee;--on-accent:#04222b;--h1-a:#ffffff;--h1-b:#a5f3fc;--h1-c:#67e8f9}
 html[data-skin="circuit"]{--scheme:dark;--bg:#000000;--bg-glow:#1a1500;--panel:#0c0a00;--panel-2:#0a0800;--panel-3:#141000;--field:#141000;--field-deep:#060500;--card:#100d00;--card-glow:#2a2200;--media-bg:#000000;--line:#4d4000;--line-soft:#2a2300;--line-2:#6b5800;--line-3:#4d4000;--line-card:#8a7200;--text:#fef3c7;--text-strong:#ffffff;--text-muted:#ca8a04;--caption:#161200;--caption-text:#fde68a;--tint:#fde047;--hover:#2a2300;--hover-line:#facc15;--hover-2:#fde047;--focus:#fef08a;--accent:#facc15;--accent-2:#ca8a04;--accent-line:#facc15;--accent-soft:#facc15;--glow:#facc15;--on-accent:#111111;--h1-a:#ffffff;--h1-b:#fde68a;--h1-c:#facc15}
 html[data-skin="matrix"]{--scheme:dark;--bg:#050805;--bg-glow:#06240f;--panel:#081208;--panel-2:#060d06;--panel-3:#0b180b;--field:#0b180b;--field-deep:#040a04;--card:#0a140a;--card-glow:#0d3a1a;--media-bg:#020502;--line:#0f3d1b;--line-soft:#0c2a14;--line-2:#14602b;--line-3:#0f3d1b;--line-card:#1c8a3d;--text:#c8f7c5;--text-strong:#eaffea;--text-muted:#2ecc71;--caption:#0b1c0b;--caption-text:#a8e6a3;--tint:#33ff71;--hover:#0f3d1b;--hover-line:#00ff41;--hover-2:#33ff71;--focus:#8cffa8;--accent:#00c030;--accent-2:#00ff41;--accent-line:#00ff41;--accent-soft:#00ff41;--glow:#00ff41;--on-accent:#02140a;--h1-a:#eaffea;--h1-b:#a8e6a3;--h1-c:#00ff41}
-html[data-skin="vaporwave"]{--scheme:dark;--bg:#120824;--bg-glow:#3a0f52;--panel:#1d0d38;--panel-2:#190b30;--panel-3:#241046;--field:#241046;--field-deep:#120824;--card:#200f3f;--card-glow:#4a1a66;--media-bg:#0c0618;--line:#4b2a78;--line-soft:#3a2060;--line-2:#6a3aa8;--line-3:#5a2f94;--line-card:#8a4fd0;--text:#fce7f3;--text-strong:#ffffff;--text-muted:#e9a8d4;--caption:#2a1250;--caption-text:#fbcfe8;--tint:#f9a8d4;--hover:#3a1a66;--hover-line:#f472b6;--hover-2:#f9a8d4;--focus:#67e8f9;--accent:#c026d3;--accent-2:#f472b6;--accent-line:#f472b6;--accent-soft:#f472b6;--glow:#e879f9;--on-accent:#ffffff;--h1-a:#ffffff;--h1-b:#fbcfe8;--h1-c:#f472b6}
+html[data-skin="vaporwave"]{--scheme:dark;--bg:#120824;--bg-glow:#3a0f52;--panel:#1d0d38;--panel-2:#190b30;--panel-3:#241046;--field:#241046;--field-deep:#120824;--card:#200f3f;--card-glow:#4a1a66;--media-bg:#0c0618;--line:#4b2a78;--line-soft:#3a2060;--line-2:#6a3aa8;--line-3:#5a2f94;--line-card:#8a4fd0;--text:#fce7f3;--text-strong:#ffffff;--text-muted:#e9a8d4;--caption:#2a1250;--caption-text:#fbcfe8;--tint:#f9a8d4;--hover:#3a1a66;--hover-line:#f472b6;--hover-2:#f9a8d4;--focus:#67e8f9;--accent:#c026d3;--accent-2:#db2777;--accent-line:#f472b6;--accent-soft:#f472b6;--glow:#e879f9;--on-accent:#ffffff;--h1-a:#ffffff;--h1-b:#fbcfe8;--h1-c:#f472b6}
 html[data-skin="teal"]{--scheme:dark;--bg:#09151c;--bg-glow:#0f3a3d;--panel:#10232c;--panel-2:#0e1f27;--panel-3:#18343f;--field:#18343f;--field-deep:#0a1a21;--card:#10232c;--card-glow:#18484a;--media-bg:#061017;--line:#2b4a55;--line-soft:#22404a;--line-2:#2f6b72;--line-3:#2b4a55;--line-card:#3a8f93;--text:#e8f0ee;--text-strong:#ffffff;--text-muted:#99b3b8;--caption:#14303a;--caption-text:#d4efec;--tint:#81dfec;--hover:#1f4752;--hover-line:#40dac6;--hover-2:#81dfec;--focus:#e5ad58;--accent:#28bfb1;--accent-2:#2baab9;--accent-line:#40dac6;--accent-soft:#40dac6;--glow:#28bfb1;--on-accent:#032622;--h1-a:#ffffff;--h1-b:#81dfec;--h1-c:#40dac6}
 html[data-skin="gold"]{--scheme:dark;--bg:#060912;--bg-glow:#241d08;--panel:#101522;--panel-2:#0d1220;--panel-3:#1b2335;--field:#1b2335;--field-deep:#0a0e19;--card:#101522;--card-glow:#2a2410;--media-bg:#04060d;--line:#39404d;--line-soft:#2a313f;--line-2:#5a5030;--line-3:#39404d;--line-card:#8a7430;--text:#e9edf5;--text-strong:#ffffff;--text-muted:#a5b0c8;--caption:#161d2e;--caption-text:#fff1bf;--tint:#f4d36d;--hover:#26304a;--hover-line:#e3bd52;--hover-2:#f4d36d;--focus:#c6d5ef;--accent:#e3bd52;--accent-2:#fae49b;--accent-line:#f4d36d;--accent-soft:#e3bd52;--glow:#e3bd52;--on-accent:#1c1500;--h1-a:#fff9d5;--h1-b:#f6d66d;--h1-c:#e3bd52}
-html[data-skin="light"]{--scheme:light;--bg:#eef0f8;--bg-glow:#dfe4ff;--panel:#ffffff;--panel-2:#fbfbff;--panel-3:#f3f4fc;--field:#ffffff;--field-deep:#e8ebf8;--card:#ffffff;--card-glow:#e6eaff;--media-bg:#161a2b;--line:#d5d9ee;--line-soft:#e4e7f5;--line-2:#cdd2ea;--line-3:#dde0f2;--line-card:#bfc6ee;--text:#232846;--text-strong:#141833;--text-muted:#6a7094;--caption:#f1f3fd;--caption-text:#2f3558;--tint:#4f5fe6;--hover:#e9ecff;--hover-line:#4f5fe6;--hover-2:#7a86f5;--focus:#5b6cf0;--accent:#4f5fe6;--accent-2:#6f63ec;--accent-line:#7482f3;--accent-soft:#4f5fe6;--glow:#6f7df2;--on-accent:#ffffff;--h1-a:#232846;--h1-b:#4f5fe6;--h1-c:#6f63ec}
-html[data-skin="reddit"]{--scheme:light;--bg:#dae0e6;--bg-glow:#ffe3d4;--panel:#ffffff;--panel-2:#ffffff;--panel-3:#f6f7f8;--field:#f6f7f8;--field-deep:#e9edf0;--card:#ffffff;--card-glow:#ffe9dc;--media-bg:#14171a;--line:#ccd0d4;--line-soft:#e1e4e8;--line-2:#c9ced3;--line-3:#dfe2e6;--line-card:#f0b79a;--text:#1c1c1c;--text-strong:#111111;--text-muted:#6b7075;--caption:#fff4ed;--caption-text:#3a3a3c;--tint:#ff4500;--hover:#fff0e8;--hover-line:#ff4500;--hover-2:#ff6a33;--focus:#ff6a33;--accent:#ff4500;--accent-2:#ff8b3d;--accent-line:#ff7a45;--accent-soft:#ff4500;--glow:#ff6a33;--on-accent:#ffffff;--h1-a:#1c1c1c;--h1-b:#ff4500;--h1-c:#ff8b3d}
+html[data-skin="light"]{--scheme:light;--bg:#eef0f8;--bg-glow:#dfe4ff;--panel:#ffffff;--panel-2:#fbfbff;--panel-3:#f3f4fc;--field:#ffffff;--field-deep:#e8ebf8;--card:#ffffff;--card-glow:#e6eaff;--media-bg:#161a2b;--line:#d5d9ee;--line-soft:#e4e7f5;--line-2:#cdd2ea;--line-3:#dde0f2;--line-card:#bfc6ee;--text:#232846;--text-strong:#141833;--text-muted:#6a7094;--caption:#f1f3fd;--caption-text:#2f3558;--tint:#4f5fe6;--hover:#e9ecff;--hover-line:#4f5fe6;--hover-2:#7a86f5;--focus:#5b6cf0;--accent:#4f5fe6;--accent-2:#6558e6;--accent-line:#7482f3;--accent-soft:#4f5fe6;--glow:#6f7df2;--on-accent:#ffffff;--h1-a:#232846;--h1-b:#4f5fe6;--h1-c:#6f63ec}
+html[data-skin="reddit"]{--scheme:light;--bg:#dae0e6;--bg-glow:#ffe3d4;--panel:#ffffff;--panel-2:#ffffff;--panel-3:#f6f7f8;--field:#f6f7f8;--field-deep:#e9edf0;--card:#ffffff;--card-glow:#ffe9dc;--media-bg:#14171a;--line:#ccd0d4;--line-soft:#e1e4e8;--line-2:#c9ced3;--line-3:#dfe2e6;--line-card:#f0b79a;--text:#1c1c1c;--text-strong:#111111;--text-muted:#6b7075;--caption:#fff4ed;--caption-text:#3a3a3c;--tint:#ff4500;--hover:#fff0e8;--hover-line:#ff4500;--hover-2:#ff6a33;--focus:#ff6a33;--accent:#d93900;--accent-2:#c2410c;--accent-line:#ff7a45;--accent-soft:#ff4500;--glow:#ff6a33;--on-accent:#ffffff;--h1-a:#1c1c1c;--h1-b:#ff4500;--h1-c:#ff8b3d}
 body{background:radial-gradient(ellipse at 70% 0,var(--bg-glow) 0,transparent 48%),var(--bg)}
 #skinWrap{position:relative;display:inline-flex}
 #skinMenu{position:absolute;top:calc(100% + 8px);right:0;z-index:40;display:grid;gap:2px;min-width:12.5rem;padding:6px;border:1px solid var(--line-card);border-radius:13px;background:var(--panel);box-shadow:0 14px 34px #0008,0 0 18px color-mix(in srgb,var(--glow) 20%,transparent)}
@@ -678,7 +678,7 @@ div.control-dock nav #status{order:5;flex:0 1 auto;margin-left:auto}
 div.control-dock nav #navTools{order:6}
 #modeMore svg{flex:none}
 /* tier B: below ~1400px the folder block drops under brand + tools; path joins the first line of it */
-@container dock (max-width:1399px){
+@container dock (max-width:1649px){
   div.control-dock header{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"brand tools" "folder folder"}
   div.control-dock .folder-controls{flex-wrap:wrap}
   div.control-dock .folder-controls #path{order:3;flex:1 1 10rem;max-width:none}
@@ -740,3 +740,40 @@ html div.control-dock .zoom-controls button{height:calc(var(--ch) - 6px);min-wid
 html div.control-dock nav #browse,html div.control-dock nav #single,html div.control-dock nav #mosaic,html div.control-dock nav #modeMore{height:var(--ch)}
 html div.control-dock .folder-controls #choose,html div.control-dock .folder-controls #clear{height:var(--ch)}
 html div.control-dock .window-controls svg,html div.control-dock nav #dice svg,html div.control-dock nav #mosaicDice svg,html div.control-dock nav #mosaicLayoutBtn svg,html div.control-dock nav #previous svg,html div.control-dock nav #next svg{width:20px;height:20px}
+
+/* ===== polish: header labels never wrap, chip keeps a readable width, tiers shifted so 1500px uses the two-row layout ===== */
+html div.control-dock button,html div.control-dock .folder-controls label,html div.control-dock nav label{white-space:nowrap}
+html div.control-dock .folder-controls #choose,html div.control-dock .folder-controls #clear{padding-inline:14px;flex:none}
+html div.control-dock .folder-controls #path{min-width:12rem}
+
+/* ===== polish: control borders reach ~3:1 against the panel in every skin (shared token, hover/active states untouched) ===== */
+html{--ctl-line:color-mix(in srgb,var(--text-muted) 62%,var(--panel))}
+html div.control-dock :is(button,select):not([aria-pressed=true]):not(#choose):not(:hover),
+html aside :is(button,select,input[type=search]):not([aria-pressed=true]):not(:hover),
+html div.control-dock .zoom-controls,
+html div.control-dock .folder-controls label,html div.control-dock nav label{border-color:var(--ctl-line)}
+html div.control-dock .zoom-controls button{border-color:transparent}
+
+/* ===== polish: chips share rows evenly (no lonely chip on its own line) in narrow / portrait headers ===== */
+@container dock (max-width:900px){
+  html div.control-dock .folder-controls label,html div.control-dock nav label{flex:1 1 auto;justify-content:center}
+}
+@container dock (max-width:720px){
+  html div.control-dock .folder-controls label,html div.control-dock nav label{flex:1 1 calc(50% - 8px)}
+}
+
+/* short + narrow: the folded panel keeps only modes, navigation and volume (chips and file count live in Settings / the library) */
+@media(max-height:700px){
+  @container dock (max-width:720px){
+    html body.dock-collapsed div.control-dock nav label,html body.dock-collapsed div.control-dock nav #status{display:none}
+    html body.dock-collapsed div.control-dock nav #previous{margin-left:0}
+  }
+}
+html[data-skin="light"],html[data-skin="reddit"]{--ctl-line:color-mix(in srgb,var(--text-muted) 85%,var(--panel))}
+
+/* ===== polish 5-8: back-to-top clear of the rail, one type scale + one control height in the library filters ===== */
+html #top{right:64px}
+html aside :is(select,input[type=search],#selectMode,#listView,#dice){height:40px;box-sizing:border-box;font-size:14px;padding-block:0}
+html aside #dice,html aside #listView{width:44px;padding-inline:0}
+html aside #search{font-size:14px}
+html aside .entry .name,html #list .entry span{font-size:15px}
