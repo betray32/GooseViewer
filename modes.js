@@ -338,6 +338,9 @@ function thumbGrid(root,list,hover,kind){
   bar.append(sizeGroup);
   let maxPlay=Math.max(1,Number(localStorage.xMaxPlay)||6);
   let lb=null,ambient=null,hoverSound=localStorage.xHoverSound==='1';
+  // one volume for every card's hover sound (own setting, gentle by default, so a loud video never blasts)
+  let hoverVol=Math.max(0,Math.min(1,Number(localStorage.xHoverVol??.3)));if(!Number.isFinite(hoverVol))hoverVol=.3;
+  let hoveredThumb=null;
   if(kind==='masonry'){
     const play=document.createElement('select');play.className='x-playcount';
     const label=xt('En movimiento','Playing','Em movimento');
@@ -370,11 +373,25 @@ function thumbGrid(root,list,hover,kind){
     const sound=barBtn(hoverSound?'volume':'mute',soundLabel(),()=>{
       hoverSound=!hoverSound;localStorage.xHoverSound=hoverSound?'1':'0';
       sound.innerHTML=window.icon(hoverSound?'volume':'mute',16);sound.title=soundLabel();sound.classList.toggle('on',hoverSound);
+      volGroup.hidden=!hoverSound;
+      if(!hoverSound&&hoveredThumb)hoveredThumb.muted=true;
     });
     sound.classList.toggle('on',hoverSound);
+    // card volume: only shown while the hover sound is on
+    const volGroup=document.createElement('div');volGroup.className='x-group x-volgroup';volGroup.hidden=!hoverSound;
+    const volLabel=xt('Volumen de las tarjetas','Card volume','Volume dos cartões');
+    const vol=document.createElement('input');vol.type='range';vol.min=0;vol.max=100;vol.step=1;vol.value=Math.round(hoverVol*100);
+    vol.setAttribute('aria-label',volLabel);vol.title=volLabel+': '+vol.value+'%';
+    const volIcon=document.createElement('span');volIcon.className='x-dens';volIcon.innerHTML=window.icon('volume',14);
+    const volText=document.createElement('span');volText.className='x-voltext';volText.textContent=vol.value+'%';
+    vol.oninput=()=>{
+      hoverVol=Number(vol.value)/100;localStorage.xHoverVol=hoverVol;volText.textContent=vol.value+'%';vol.title=volLabel+': '+vol.value+'%';
+      if(hoveredThumb&&hoverSound){hoveredThumb.muted=hoverVol===0;hoveredThumb.volume=hoverVol;}
+    };
+    volGroup.append(volIcon,vol,volText);
     const amb=barBtn('expand',xt('Modo ambiente: pantalla completa con scroll automático','Ambient mode: full screen with automatic scroll','Modo ambiente: tela cheia com rolagem automática'),()=>enterAmbient());
     const actions=document.createElement('div');actions.className='x-group';actions.append(dice,sound,amb);
-    bar.append(orient,actions);
+    bar.append(orient,actions,volGroup);
   }
   // orientation filter: only the matching shapes stay in the wall
   const fits=cell=>{const mode=localStorage.xOrient||'all',r=cell._ratio;return mode==='all'||!r||(mode==='tall'?r>1:r<=1);};
@@ -709,8 +726,8 @@ function thumbGrid(root,list,hover,kind){
           mk('trash',xt('Eliminar','Delete','Excluir'),()=>askTrash(entry,thumb)));
         cell.append(act);
         if(thumb.tagName==='VIDEO'){
-          cell.addEventListener('pointerenter',()=>{if(hoverSound&&!ambient&&!lb){thumb.muted=false;thumb.volume=Math.min(1,playerVolume||1);}});
-          cell.addEventListener('pointerleave',()=>{thumb.muted=true;});
+          cell.addEventListener('pointerenter',()=>{if(hoverSound&&!ambient&&!lb){thumb.volume=hoverVol;thumb.muted=hoverVol===0;hoveredThumb=thumb;}});
+          cell.addEventListener('pointerleave',()=>{thumb.muted=true;if(hoveredThumb===thumb)hoveredThumb=null;});
         }
       }
       spinWhileLoading(cell,thumb);
