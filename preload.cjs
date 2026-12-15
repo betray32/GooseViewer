@@ -1,7 +1,7 @@
 const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('library',{
   choose:()=>ipcRenderer.invoke('choose'),
-  scan:(nested,images)=>ipcRenderer.invoke('scan',nested,images),
+  scan:(nested,images,token)=>ipcRenderer.invoke('scan',nested,images,token),
   clear:()=>ipcRenderer.invoke('clear-folder'),
   reveal:id=>ipcRenderer.invoke('reveal',id),
   openFolder:()=>ipcRenderer.invoke('open-folder'),
@@ -11,6 +11,7 @@ contextBridge.exposeInMainWorld('library',{
   reset:()=>ipcRenderer.invoke('reset'),
   initialFolder:()=>ipcRenderer.invoke('initial-folder'),
   windowMemory:enabled=>ipcRenderer.invoke('window-memory',enabled),
+  onScanBatch:callback=>ipcRenderer.on('scan-batch',(_event,token,batch)=>callback(token,batch)),
   onScanProgress:callback=>ipcRenderer.on('scan-progress',(_event,count)=>callback(count))
 });
 

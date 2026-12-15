@@ -22,19 +22,27 @@ function resetLibrary(library) {
 const collator = new Intl.Collator(undefined,{numeric:true});
 const formats = /^(mp4|m4v|webm|mov|mkv|avi|mpeg|mpg|wmv|flv|m2ts|ogv|3gp|vob|asf|rmvb|gif)$/i;
 // code/system folders never hold the user's media; skipping them keeps huge trees (node_modules, .git) fast and clean
-const skipDirs = /^(node_modules|\.git|\.svn|\.hg|\$RECYCLE\.BIN|System Volume Information|__pycache__|\.venv|venv)$/i;
-const images = /^(jpg|jpeg|png|webp|avif|bmp|ico)$/i;
+const skipDirs = /^(\..+|node_modules|\$RECYCLE\.BIN|System Volume Information|__pycache__|venv|site-packages)$/i;
+const images = /^(jpg|jpeg|png|webp|avif|bmp)$/i;
 app.commandLine.appendSwitch('disable-http-cache');
 
-async function scan(folder, nested, includeImages, output, progress, isCurrent) {
-  const files = [];
+async function scan(folder, nested, includeImages, output, progress, isCurrent, onEntry, emit) {
+  const queue = [];
   const pending = [folder];
-  let active = 0;
+  let walking = 0, statting = 0, found = 0, batch = [], lastFlush = 0;
+  const flush = force => {
+    if (!batch.length) return;
+    const now = Date.now();
+    if (!force && now - lastFlush < 250) return;
+    lastFlush = now;
+    emit(batch.splice(0));
+  };
   await new Promise(done => {
+    const finish = () => { if (!walking && !statting && (!(pending.length || queue.length) || !isCurrent())) { flush(true); done(); } };
     const pump = () => {
-      while (active < 8 && pending.length && isCurrent()) {
+      while (walking < 8 && pending.length && isCurrent()) {
         const current = pending.pop();
-        active++;
+        walking++;
         readdir(current,{withFileTypes:true}).catch(() => []).then(items => {
           for (const entry of items) {
             const path = join(current,entry.name);
@@ -42,23 +50,32 @@ async function scan(folder, nested, includeImages, output, progress, isCurrent) 
             if (!entry.isFile()) continue;
             const extension = extname(path).slice(1);
             const photo = images.test(extension);
-            if (formats.test(extension) || (includeImages && photo)) files.push({path,photo});
+            if (formats.test(extension) || (includeImages && photo)) { queue.push({path,photo}); found++; }
           }
-          progress(files.length);
-          active--;
-          pump();
+          progress(found);
+          walking--;
+          pump();drain();
         });
       }
-      if (!active && (!pending.length || !isCurrent())) done();
+      finish();
+    };
+    const drain = () => {
+      while (statting < 48 && queue.length && isCurrent()) {
+        const {path,photo} = queue.pop();
+        statting++;
+        stat(path).catch(() => null).then(info => {
+          if (info && isCurrent()) {
+            const entry = {id:randomUUID(),path,name:basename(path),photo,bytes:info.size,modified:info.mtimeMs,gif:/\.gif$/i.test(path)};
+            output.push(entry);onEntry(entry);batch.push(entry);flush(false);
+          }
+          statting--;
+          drain();finish();
+        });
+      }
+      finish();
     };
     pump();
   });
-  for (let i = 0; i < files.length && isCurrent(); i += 64) {
-    await Promise.all(files.slice(i,i+64).map(async ({path,photo}) => {
-      const info = await stat(path).catch(() => null);
-      if (info) output.push({id:randomUUID(),path,name:basename(path),photo,bytes:info.size,modified:info.mtimeMs,gif:/\.gif$/i.test(path)});
-    }));
-  }
 }
 const ffmpeg = process.env.GOOSE_FFMPEG || (app.isPackaged ? join(process.resourcesPath, process.platform === 'win32' ? 'ffmpeg.exe' : 'ffmpeg') : 'ffmpeg');
 const contentTypes={mp4:'video/mp4',m4v:'video/mp4',webm:'video/webm',mov:'video/quicktime',mkv:'video/x-matroska',ogv:'video/ogg',gif:'image/gif',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',avif:'image/avif',bmp:'image/bmp',ico:'image/x-icon'};
@@ -305,12 +322,13 @@ else app.whenReady().then(() => {
     if (library) resetLibrary(library);
     await event.sender.session.clearCache();
   });
-  ipcMain.handle('scan',async (event,nested,includeImages) => {
+  ipcMain.handle('scan',async (event,nested,includeImages,token) => {
     const senderId = event.sender.id;
     const library = libraries.get(senderId);
     if (!library?.target) return [];
     const scanGeneration = ++library.generation;
     const entries = [];
+    clearLibraryMedia(library);
     let last = 0;
     const progress = count => {
       const now = Date.now();
@@ -318,14 +336,13 @@ else app.whenReady().then(() => {
       last = now;
       event.sender.send('scan-progress',count);
     };
-    await scan(library.target,nested,includeImages,entries,progress,() => libraries.has(senderId) && scanGeneration === library.generation);
-    if (!libraries.has(senderId) || scanGeneration !== library.generation) return [];
-    clearLibraryMedia(library);
-    for (const entry of entries) {
-      media.set(entry.id,entry);
-      library.mediaIds.add(entry.id);
-    }
-    return entries.sort((a,b)=>collator.compare(a.path,b.path)).map(({id,name,gif,photo,bytes,modified})=>({id,name,gif,photo,bytes,modified}));
+    const slim = ({id,name,gif,photo,bytes,modified}) => ({id,name,gif,photo,bytes,modified});
+    const current = () => libraries.has(senderId) && scanGeneration === library.generation;
+    const onEntry = entry => { media.set(entry.id,entry); library.mediaIds.add(entry.id); };
+    const emit = batch => { if (!event.sender.isDestroyed()) event.sender.send('scan-batch',token,batch.map(slim)); };
+    await scan(library.target,nested,includeImages,entries,progress,current,onEntry,emit);
+    if (!current()) return [];
+    return entries.sort((a,b)=>collator.compare(a.path,b.path)).map(slim);
   });
   const open = folder => {
     const others = BrowserWindow.getAllWindows().length;

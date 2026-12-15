@@ -1183,6 +1183,7 @@ function markCurrent(){
 let libraryTotal=0;
 function renderList(){
   const center=centerOnce;centerOnce=false;
+  const keepTop=keepListScroll?$('list').scrollTop:0;keepListScroll=false;
   releaseList();
   const list=$('list');
   const matching=filteredEntries();
@@ -1347,6 +1348,7 @@ function renderList(){
     list.replaceChildren(empty);
   }else{
     update();
+    if(keepTop&&!center){list.scrollTop=keepTop;update();}
     if(center&&activeId&&metrics){
       const at=matching.findIndex(match=>match.entry.id===activeId);
       if(at>=0){
@@ -1360,23 +1362,58 @@ function renderList(){
 window.library.onScanProgress(count=>{if(scanning)$('status').textContent=t('scanning')+' '+count;});
 let scanning=false,scanToken=0;
 function scanControls(on){$('choose').disabled=false;$('clear').disabled=false;$('nested').disabled=!on;$('images').disabled=!on;$('reset').disabled=!on;}
+let streamBuf=[],streamTimer=0,streamed=false,keepListScroll=false;
+function startLoaded(list){
+  entries=list;
+  selectedIds.clear();selectionMode=false;index=0;returnView=null;
+  if($('shuffleLoad').checked){$('sort').value='shuffle';saveFilterPreference('sort');}
+  reshuffle();
+  rotations.clear();zooms.clear();slots=filteredEntries().slice(0,Number($('count').value)).map(({entry})=>entry);
+}
+function reshuffle(){
+  if($('sort').value==='shuffle')gridOrder=new Map(shuffle(entries.map(entry=>entry.id)).map((id,i)=>[id,i]));
+  else gridOrder.clear();
+}
+function flushStream(){
+  streamTimer=0;
+  if(!scanning||!streamBuf.length)return;
+  const batch=streamBuf;streamBuf=[];
+  if(!streamed){
+    streamed=true;startLoaded(batch);
+    $('status').textContent=entries.length+' '+t('files')+' …';
+    render();renderList();if(typeof applySavedMode==='function')applySavedMode();
+  }else{
+    entries=entries.concat(batch);
+    $('status').textContent=entries.length+' '+t('files')+' …';
+    keepListScroll=true;renderList();
+  }
+}
+window.library.onScanBatch((token,batch)=>{
+  if(!scanning||token!==scanToken)return;
+  for(const item of batch)streamBuf.push(item);
+  if(!streamTimer)streamTimer=setTimeout(flushStream,streamed?600:120);
+});
 async function scan(){
   const token=++scanToken;
+  clearTimeout(streamTimer);streamTimer=0;streamBuf=[];streamed=false;
   scanning=true;$('status').textContent=t('scanning');
   scanControls(false);
   try{
-    const found=await window.library.scan($('nested').checked,$('images').checked);
+    const found=await window.library.scan($('nested').checked,$('images').checked,token);
     if(token!==scanToken)return;
-    entries=found;
-    selectedIds.clear();selectionMode=false;index=0;returnView=null;
-    if($('shuffleLoad').checked){$('sort').value='shuffle';saveFilterPreference('sort');}
-    if($('sort').value==='shuffle')gridOrder=new Map(shuffle(entries.map(entry=>entry.id)).map((id,i)=>[id,i]));
-    else gridOrder.clear();
-    rotations.clear();zooms.clear();slots=filteredEntries().slice(0,Number($('count').value)).map(({entry})=>entry);
-    $('status').textContent=entries.length+' '+t('files');render();renderList();if(typeof applySavedMode==='function')applySavedMode();
+    clearTimeout(streamTimer);streamTimer=0;streamBuf=[];
+    if(streamed){
+      entries=found;reshuffle();
+      if(!slots.length)slots=filteredEntries().slice(0,Number($('count').value)).map(({entry})=>entry);
+      $('status').textContent=entries.length+' '+t('files');
+      keepListScroll=true;renderList();
+    }else{
+      startLoaded(found);
+      $('status').textContent=entries.length+' '+t('files');render();renderList();if(typeof applySavedMode==='function')applySavedMode();
+    }
   }
   catch(error){$('status').textContent=error.message;}
-  finally{if(token===scanToken){scanning=false;scanControls(true);}}
+  finally{if(token===scanToken){scanning=false;streamed=false;scanControls(true);}}
 }
 function setPath(target){
   const box=$('path');
