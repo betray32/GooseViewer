@@ -131,6 +131,7 @@ function applySavedMode(){
 
 /* ---------- shared helpers ---------- */
 let xCleanup=[];
+const xProgressMap=new Map();   // video id → seconds reached in the Masonry viewer (kept for the whole session)
 const ordered=()=>filteredEntries().map(match=>match.entry);
 function xRoot(name){const root=document.createElement('div');root.className='xmode xmode-'+name;return root;}
 function xCaption(entry,extra){
@@ -418,13 +419,25 @@ function thumbGrid(root,list,hover,kind){
     try{markCurrent();}catch{}
     if(reveal&&cell&&root.isConnected)cell.focus({preventScroll:true});
   }
+  // how far each video got in this viewer: reopening it (here or in Individual) continues from there; a finished video starts over
+  const xProgress=xProgressMap;
+  function saveProgress(entry,video){
+    if(!entry||!video)return false;
+    const t=video.currentTime;
+    if(t>.3&&(!video.duration||t<video.duration-1)){xProgress.set(entry.id,t);return true;}
+    if(video.duration&&t>=video.duration-1)xProgress.delete(entry.id);
+    return false;
+  }
   function closeLightbox(){
     if(!lb)return;
     const watched=lb.entry;
+    // remember how far the video got: Individual (or the next time it opens) resumes from there
+    if(saveProgress(watched,lb.el.querySelector('video')))resumeTimes.set(watched.id,xProgress.get(watched.id));
     document.removeEventListener('keydown',lb.key,true);
     if(lb.release){lb.release();lb.release=null;}
     for(const v of lb.el.querySelectorAll('video')){v.pause();v.removeAttribute('src');v.load();}
     lb.lock.inert=false;if(lb.railEl)lb.railEl.style.visibility='';
+    lb.el._unfollow&&lb.el._unfollow();
     lb.el.remove();lb=null;schedule();
     markCell(watched,true);
   }
@@ -451,8 +464,12 @@ function thumbGrid(root,list,hover,kind){
       const el=document.createElement('div');el.className='x-lightbox';
       // the viewer ignores the mouse for a moment, so the second click of a double click can't pause or zoom the video
       el.style.pointerEvents='none';setTimeout(()=>{if(lb&&lb.el===el)el.style.pointerEvents='';},450);
-      const r=root.getBoundingClientRect();
-      Object.assign(el.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});
+      // the viewer sits exactly over the wall and follows it whenever the window or the layout changes
+      const place=()=>{const r=root.getBoundingClientRect();Object.assign(el.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});};
+      place();
+      const follow=new ResizeObserver(place);follow.observe(root);follow.observe(document.documentElement);
+      window.addEventListener('resize',place);
+      el._unfollow=()=>{follow.disconnect();window.removeEventListener('resize',place);};
       el.addEventListener('click',event=>{if(event.target===el||event.target.classList.contains('x-lb-stage'))closeLightbox();});
       const key=event=>{
         // Ctrl + arrows: previous / next video (plain arrows keep seeking inside the video, N / P also switch)
@@ -477,8 +494,10 @@ function thumbGrid(root,list,hover,kind){
       el.tabIndex=-1;el.focus({preventScroll:true});
       lb={el,key,entry,release:null,railEl,lock};schedule();
     }
+    const prev=lb.entry;
     lb.entry=entry;
     const el=lb.el;
+    if(prev!==entry)saveProgress(prev,el.querySelector('video'));
     for(const v of el.querySelectorAll('video')){v.pause();v.removeAttribute('src');v.load();}
     if(lb.release){lb.release();lb.release=null;}
     el.replaceChildren();
@@ -493,6 +512,8 @@ function thumbGrid(root,list,hover,kind){
       const outer=releasePlayer;
       individualPlayer(media,entry,tile);
       lb.release=releasePlayer;releasePlayer=outer;
+      const resume=xProgress.get(entry.id);
+      if(resume&&media.tagName==='VIDEO')media.addEventListener('loadedmetadata',()=>{if(media.duration>resume+.5)media.currentTime=resume;},{once:true});
       playerKeys.next=()=>lbStep(1);playerKeys.prev=()=>lbStep(-1);
       const baseEscape=playerKeys.escape;
       playerKeys.escape=()=>baseEscape()||(closeLightbox(),true);
