@@ -155,7 +155,7 @@ let winState = {remember:true};
 function loadWinState(){
   try{
     const data = JSON.parse(readFileSync(stateFile(),'utf8'));
-    if (data && typeof data === 'object') winState = {remember:data.remember !== false, bounds:data.bounds, maximized:!!data.maximized};
+    if (data && typeof data === 'object') winState = {remember:data.remember !== false, bounds:data.bounds, maximized:!!data.maximized, area:data.area};
   }catch{}
 }
 function saveWinState(){ try{ writeFileSync(stateFile(),JSON.stringify(winState)); }catch{} }
@@ -183,12 +183,29 @@ function visibleBounds(bounds){
     y:Math.min(Math.max(bounds.y,area.y),area.y+area.height-height),width,height};
   return {x:area.x+Math.round((area.width-width)/2),y:area.y+Math.round((area.height-height)/2),width,height};
 }
+// A remembered window that is absurd (huge, tiny, strange shape or off every screen) opens at the default size instead.
+function sane(bounds){
+  if (!bounds || ![bounds.x,bounds.y,bounds.width,bounds.height].every(finite)) return false;
+  if (bounds.width < MIN_SIZE.width || bounds.height < MIN_SIZE.height) return false;
+  const ratio = bounds.width/bounds.height;
+  if (ratio > 3.2 || ratio < 0.5) return false;
+  return screen.getAllDisplays().some(d => bandOverlap(bounds,d.workArea) > 0 && bounds.width <= d.workArea.width+16 && bounds.height <= d.workArea.height+16);
+}
+// Puts the remembered normal bounds on the monitor it was last on (matters when it was maximized there).
+function homeBounds(saved,area){
+  const display = area && screen.getAllDisplays().find(d => d.workArea.x === area.x && d.workArea.y === area.y && d.workArea.width === area.width && d.workArea.height === area.height);
+  if (!display) return saved;
+  const a = display.workArea, width = Math.min(saved.width,a.width), height = Math.min(saved.height,a.height);
+  const inside = saved.x >= a.x && saved.y >= a.y && saved.x+width <= a.x+a.width && saved.y+height <= a.y+a.height;
+  return inside ? saved : {x:a.x+Math.round((a.width-width)/2),y:a.y+Math.round((a.height-height)/2),width,height};
+}
 function trackWindow(win){
   let timer;
   const capture = () => {
     if (win.isDestroyed() || win.isMinimized() || win.isFullScreen()) return;
     winState.maximized = win.isMaximized();
     winState.bounds = win.getNormalBounds();
+    winState.area = screen.getDisplayMatching(win.getBounds()).workArea;   // which monitor it lives on (a maximized window has no other trace)
   };
   const later = () => { clearTimeout(timer); timer = setTimeout(()=>{ capture(); if (winState.remember) saveWinState(); },400); };
   win.on('resize',later); win.on('move',later);
@@ -364,7 +381,7 @@ else app.whenReady().then(() => {
   });
   const open = folder => {
     const others = BrowserWindow.getAllWindows().length;
-    const saved = winState.remember && winState.bounds ? winState.bounds : undefined;
+    const saved = winState.remember && sane(winState.bounds) ? homeBounds(winState.bounds,winState.maximized?winState.area:undefined) : undefined;
     const base = saved ? {...saved,x:saved.x+30*others,y:saved.y+30*others} : DEFAULT_SIZE;
     const win = new BrowserWindow({...visibleBounds(base),minWidth:MIN_SIZE.width,minHeight:MIN_SIZE.height,backgroundColor:'#111519',icon:join(__dirname,'build','icon.png'),
       webPreferences:{preload:join(__dirname,'preload.cjs'),sandbox:true,contextIsolation:true}});
