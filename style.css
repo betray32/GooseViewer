@@ -710,8 +710,33 @@ div.control-dock nav #browse{--ico:url("data:image/svg+xml,%3Csvg xmlns='http://
 div.control-dock nav #single{--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='16' rx='2'/%3E%3Cpath d='m10 9 5 3-5 3z'/%3E%3C/svg%3E")}
 div.control-dock nav #mosaic{--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='3' width='7' height='7' rx='1.5'/%3E%3Crect x='14' y='3' width='7' height='7' rx='1.5'/%3E%3Crect x='3' y='14' width='7' height='7' rx='1.5'/%3E%3Crect x='14' y='14' width='7' height='7' rx='1.5'/%3E%3C/svg%3E")}
 @container dock (max-width:640px){
-  div.control-dock nav #browse,div.control-dock nav #single,div.control-dock nav #mosaic{font-size:0;display:inline-grid;place-items:center;height:38px;padding:0}
+  div.control-dock nav #browse,div.control-dock nav #single,div.control-dock nav #mosaic{font-size:0;display:inline-grid;place-items:center;height:var(--ch,38px);padding:0}
   div.control-dock nav #browse::before,div.control-dock nav #single::before,div.control-dock nav #mosaic::before{display:block}
   div.control-dock nav #modeMore span{display:none}
-  div.control-dock nav #modeMore{height:38px;padding:0}
+  div.control-dock nav #modeMore{height:var(--ch,38px);padding:0}
 }
+
+/* small windows: the library goes under the stage (a 230px-wide stage broke the toolbars and panes) */
+@media(max-width:860px) and (orientation:landscape){
+  html main{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr) clamp(72px,18%,200px)!important}
+  html aside{border-left:0;border-top:1px solid var(--line-soft)}
+  html.x main,html main .xmode{min-width:0}
+}
+.xmode img,.xmode video{max-width:100%}
+/* short + narrow landscape windows: no room for a useful sidebar, the stage gets everything (library is one click away) */
+@media(max-width:860px) and (max-height:700px) and (orientation:landscape){
+  html main{grid-template-rows:minmax(0,1fr)!important}
+  html body:not(.browsing) aside{display:none}
+}
+
+/* ===== one control size everywhere: icon buttons 40x40, text controls 40 high (same in every width tier and skin) ===== */
+html div.control-dock{--ch:40px}
+html div.control-dock .window-controls #settings,html div.control-dock .window-controls #skins,html div.control-dock .window-controls #fullscreen,html div.control-dock .window-controls #reset,
+html div.control-dock nav #dice,html div.control-dock nav #mosaicDice,html div.control-dock nav #mosaicLayoutBtn,html div.control-dock nav #previous,html div.control-dock nav #next{width:var(--ch);height:var(--ch);min-width:var(--ch);padding:0;margin:0;display:inline-grid;place-items:center;flex:none}
+html div.control-dock .window-controls #language,html div.control-dock nav #count{height:var(--ch)}
+html div.control-dock .window-controls #language{min-width:3.6rem}
+html div.control-dock .zoom-controls{height:var(--ch);box-sizing:border-box;align-items:center}
+html div.control-dock .zoom-controls button{height:calc(var(--ch) - 6px);min-width:34px}
+html div.control-dock nav #browse,html div.control-dock nav #single,html div.control-dock nav #mosaic,html div.control-dock nav #modeMore{height:var(--ch)}
+html div.control-dock .folder-controls #choose,html div.control-dock .folder-controls #clear{height:var(--ch)}
+html div.control-dock .window-controls svg,html div.control-dock nav #dice svg,html div.control-dock nav #mosaicDice svg,html div.control-dock nav #mosaicLayoutBtn svg,html div.control-dock nav #previous svg,html div.control-dock nav #next svg{width:20px;height:20px}

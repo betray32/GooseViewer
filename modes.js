@@ -304,6 +304,7 @@ function thumbGrid(root,list,hover,kind){
     if(!sentinel.hidden&&observer){observer.unobserve(sentinel);observer.observe(sentinel);}
   };
   root.append(zoomWrap,grid,sentinel);
+  {const rail=attachRail(root);xCleanup.push(()=>rail.destroy());}
   observer=new IntersectionObserver(items=>{if(items.some(item=>item.isIntersecting))more();},{root,rootMargin:'600px'});
   observer.observe(sentinel);
   xCleanup.push(()=>observer.disconnect());
