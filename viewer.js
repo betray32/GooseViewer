@@ -756,7 +756,7 @@ function render(){
   if(typeof paintModes==='function')paintModes();
   $('browse').setAttribute('aria-pressed',browsing);
   $('total').textContent=entries.length;
-  $('single').setAttribute('aria-pressed',!mosaic&&!browsing);
+  $('single').setAttribute('aria-pressed',!mosaic&&!browsing&&!extraMode);
   $('mosaic').setAttribute('aria-pressed',mosaic&&!browsing);
   const inMosaic=mosaic&&!browsing;
   $('back').hidden=!returnView||browsing||mosaic;

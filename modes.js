@@ -319,6 +319,7 @@ function thumbGrid(root,list,hover,kind){
     root.style.setProperty('--cell',size.toFixed(1)+'px');
     root.scrollTop=before*root.scrollHeight;
     slider.value=size;layoutSoon();
+    localStorage['xCell_'+kind]=Math.round(size);
   };
   const glide=()=>{
     raf=0;
@@ -378,6 +379,7 @@ function thumbGrid(root,list,hover,kind){
   function closeLightbox(){
     if(!lb)return;
     document.removeEventListener('keydown',lb.key,true);
+    if(lb.release){lb.release();lb.release=null;}
     for(const v of lb.el.querySelectorAll('video')){v.pause();v.removeAttribute('src');v.load();}
     lb.el.remove();lb=null;schedule();
   }
@@ -388,33 +390,54 @@ function thumbGrid(root,list,hover,kind){
   }
   function openLightbox(entry){
     if(ambient)return;
+    if(lb&&lb.entry===entry)return;   // the second click of a double click lands here: nothing to redo
     if(!lb){
       const el=document.createElement('div');el.className='x-lightbox';
+      // the viewer ignores the mouse for a moment, so the second click of a double click can't pause or zoom the video
+      el.style.pointerEvents='none';setTimeout(()=>{if(lb&&lb.el===el)el.style.pointerEvents='';},450);
       const r=root.getBoundingClientRect();
       Object.assign(el.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});
       el.addEventListener('click',event=>{if(event.target===el||event.target.classList.contains('x-lb-stage'))closeLightbox();});
       const key=event=>{
-        if(event.key==='Escape'){event.preventDefault();event.stopPropagation();closeLightbox();}
-        else if(event.key==='ArrowRight'||event.key==='ArrowLeft'){event.preventDefault();event.stopPropagation();lbStep(event.key==='ArrowRight'?1:-1);}
+        if(event.key==='Escape'){
+          event.preventDefault();event.stopPropagation();
+          // videos: Esc first closes an open speed/zoom/info popup, then the viewer
+          if(lb&&lb.release&&playerKeys)playerKeys.escape();else closeLightbox();
+        }else if(lb&&!lb.release&&(event.key==='ArrowRight'||event.key==='ArrowLeft')){
+          event.preventDefault();event.stopPropagation();lbStep(event.key==='ArrowRight'?1:-1);
+        }
       };
       document.addEventListener('keydown',key,true);
       document.body.append(el);
-      lb={el,key,entry};schedule();
+      lb={el,key,entry,release:null};schedule();
     }
     lb.entry=entry;
     const el=lb.el;
     for(const v of el.querySelectorAll('video')){v.pause();v.removeAttribute('src');v.load();}
+    if(lb.release){lb.release();lb.release=null;}
     el.replaceChildren();
     const stage=document.createElement('div');stage.className='x-lb-stage';
-    const media=xPlayer(entry,{controls:true,loop:true});
-    stage.append(media);
+    let media;
+    if(entry.gif||entry.photo){media=xPlayer(entry,{controls:false,loop:true});stage.append(media);}
+    else{
+      // the very same player engine as Individual: seek bar, speed, zoom and pan, frame step, rotate, info, volume memory and shortcuts
+      media=makeMedia(entry);media._entry=entry;
+      const tile=document.createElement('div');tile.className='tile individual-player';
+      stage.append(tile);
+      const outer=releasePlayer;
+      individualPlayer(media,entry,tile);
+      lb.release=releasePlayer;releasePlayer=outer;
+      playerKeys.next=()=>lbStep(1);playerKeys.prev=()=>lbStep(-1);
+      const baseEscape=playerKeys.escape;
+      playerKeys.escape=()=>baseEscape()||(closeLightbox(),true);
+    }
     const nav=(txt,dir,label)=>{const b=document.createElement('button');b.type='button';b.className='x-lb-nav '+(dir<0?'x-lb-prev':'x-lb-next');b.textContent=txt;b.title=label;b.setAttribute('aria-label',label);b.onclick=event=>{event.stopPropagation();lbStep(dir);};return b;};
     const close=document.createElement('button');close.type='button';close.className='x-lb-close';close.innerHTML=window.icon('close',18);
     close.title=xt('Cerrar (Esc)','Close (Esc)','Fechar (Esc)');close.setAttribute('aria-label',close.title);close.onclick=closeLightbox;
     const open=document.createElement('button');open.type='button';open.className='x-lb-open';
     open.textContent=xt('Abrir en Individual','Open in Individual','Abrir em Individual');
     open.onclick=()=>{const e=lb.entry;closeLightbox();openSingle(e);};
-    el.append(stage,xCaption(entry),nav('‹',-1,xt('Anterior','Previous','Anterior')),nav('›',1,xt('Siguiente','Next','Próximo')),open,close);
+    el.append(stage,xCaption(entry),nav('‹',-1,xt('Anterior (P)','Previous (P)','Anterior (P)')),nav('›',1,xt('Siguiente (N)','Next (N)','Próximo (N)')),open,close);
     if(media.tagName==='VIDEO')media.play().catch(()=>{});
     index=entries.indexOf(entry);
   }
