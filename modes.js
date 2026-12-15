@@ -412,6 +412,7 @@ function thumbGrid(root,list,hover,kind){
     paintPhotos();
     photoBtn.onclick=()=>{
       localStorage.xMasonryPhotos=masonryPhotos()?'0':'1';
+      masonryAnnounce=true;xBloom=true;   // the wall refreshes with the bloom and says what changed
       xRestore={scroll:root.scrollTop,shown:root._shown?.()||0};
       render();
     };
@@ -497,6 +498,16 @@ function thumbGrid(root,list,hover,kind){
       window.addEventListener('resize',place);
       el._unfollow=()=>{follow.disconnect();window.removeEventListener('resize',place);};
       el.addEventListener('click',event=>{if(event.target===el||event.target.classList.contains('x-lb-stage'))closeLightbox();});
+      // photos and GIFs in the viewer: same right-click menu (videos have the player's own)
+      el.addEventListener('contextmenu',event=>{
+        if(!lb||lb.release||event.target.closest('button'))return;
+        const e=lb.entry;
+        showCtx(event,e.name,[
+          {icon:'play',label:xt('Abrir en Individual','Open in Individual','Abrir em Individual'),run:()=>{closeLightbox();openSingle(e);}},
+          {icon:'close',label:xt('Cerrar visor','Close viewer','Fechar visor'),run:closeLightbox},
+          ...commonItems(e),
+          {icon:'trash',label:xt('Eliminar','Delete','Excluir'),run:()=>askTrash(e,el.querySelector('img'))}]);
+      });
       const key=event=>{
         // Ctrl + arrows: previous / next video (plain arrows keep seeking inside the video, N / P also switch)
         if(event.ctrlKey&&!event.altKey&&(event.key==='ArrowRight'||event.key==='ArrowLeft')){
@@ -796,7 +807,16 @@ function thumbGrid(root,list,hover,kind){
       if(autoplay&&thumb.tagName==='VIDEO'){thumb._auto=true;vo.observe(thumb);}
       cell.onclick=()=>{index=entries.indexOf(entry);grid.querySelector('.current')?.classList.remove('current');cell.classList.add('current');if(kind==='masonry')openLightbox(entry);};
       if(kind!=='masonry')cell.ondblclick=()=>openSingle(entry);
-      cell.oncontextmenu=event=>libraryMenu(event,entry,()=>openSingle(entry));
+      cell.oncontextmenu=event=>{
+        if(kind!=='masonry')return libraryMenu(event,entry,()=>openSingle(entry));
+        const still=entry.gif||entry.photo;
+        showCtx(event,entry.name,[
+          {icon:'expand',label:xt('Abrir en primer plano','Open in the viewer','Abrir em primeiro plano'),run:()=>openLightbox(entry)},
+          {icon:'play',label:xt('Abrir en Individual','Open in Individual','Abrir em Individual'),run:()=>openSingle(entry)},
+          ...(still?[]:[{icon:'plus',label:t('ctxAdd'),run:()=>addToMosaic(entry)}]),
+          ...commonItems(entry),
+          {icon:'trash',label:xt('Eliminar','Delete','Excluir'),run:()=>askTrash(entry,thumb)}]);
+      };
       grid.append(cell);
     }
     layoutSoon();
@@ -831,7 +851,7 @@ function thumbGrid(root,list,hover,kind){
 let xBloom=false;
 // Masonry shows only videos unless its "Fotos" toggle is on; photos of the selected folder are then found on demand
 const masonryPhotos=()=>localStorage.xMasonryPhotos==='1';
-let masonryLoading=false;
+let masonryLoading=false,masonryAnnounce=false;
 function masonryMode(){
   const root=xRoot('masonry');
   const withPhotos=masonryPhotos();
@@ -842,11 +862,21 @@ function masonryMode(){
       if(token!==scanToken||scanning||!$('path').dataset.full)return;
       extraPhotos=true;
       if(found.length)entries=entries.concat(found);
-      if(extraMode==='masonry'&&!browsing&&!mosaic){const was=$('stage').querySelector('.xmode');xRestore={scroll:was?was.scrollTop:0,shown:was?._shown?.()||0};render();}
+      if(extraMode==='masonry'&&!browsing&&!mosaic){const was=$('stage').querySelector('.xmode');xRestore={scroll:was?was.scrollTop:0,shown:was?._shown?.()||0};xBloom=true;render();}
     });
   }
   if(xBloom){root.classList.add('x-bloom');xBloom=false;setTimeout(()=>root.classList.remove('x-bloom'),1600);}
-  thumbGrid(root,ordered().filter(entry=>withPhotos||(!entry.gif&&!entry.photo)),true,'masonry');
+  const list=ordered().filter(entry=>withPhotos||(!entry.gif&&!entry.photo));
+  thumbGrid(root,list,true,'masonry');
+  // say what changed once the wall is ready (not while the photos are still being found)
+  const searching=withPhotos&&!$('images').checked&&!extraPhotos&&$('path').dataset.full;
+  if(masonryAnnounce&&!searching){
+    masonryAnnounce=false;
+    const n=list.filter(entry=>entry.photo||entry.gif).length;
+    setTimeout(()=>toast(withPhotos
+      ?(n?xt('Ahora se ven imágenes: '+n+' sumadas al muro','Images are now showing: '+n+' added to the wall','Agora aparecem imagens: '+n+' somadas ao mural'):xt('Esta carpeta no tiene imágenes','This folder has no images','Esta pasta não tem imagens'))
+      :xt('Solo videos','Videos only','Só vídeos')),350);
+  }
   return root;
 }
 let wallLoading=false;

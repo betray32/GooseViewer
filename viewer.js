@@ -356,13 +356,20 @@ function individualPlayer(video,entry,tile){
     video.loop=repeatVideo&&!fallback;refresh();
   };
   reveal.onclick=menu.onclick=()=>{menu.hidden=true;window.library.reveal(entry.id);};
+  // right click on the video: the app's own context menu, right under the pointer
   viewport.oncontextmenu=event=>{
-    event.preventDefault();
-    const box=viewport.getBoundingClientRect();
-    menu.hidden=false;
-    menu.style.left=Math.max(0,Math.min(event.clientX-box.left,box.width-menu.offsetWidth))+'px';
-    menu.style.top=Math.max(0,Math.min(event.clientY-box.top,box.height-menu.offsetHeight))+'px';
-    menu.focus();
+    if(event.target.closest('.player-pop,.info-panel'))return;
+    const label=(es,en,pt)=>xt(es,en,pt);
+    showCtx(event,entry.name,[
+      {icon:video.paused?'play':'pause',label:video.paused?label('Reproducir','Play','Reproduzir'):label('Pausar','Pause','Pausar'),run:()=>play.onclick()},
+      {icon:document.fullscreenElement===tile?'shrink':'expand',label:document.fullscreenElement===tile?label('Salir de pantalla completa','Exit full screen','Sair da tela cheia'):t('fullscreen'),run:()=>fsBtn.click()},
+      {icon:'zoomIn',label:label('Zoom','Zoom','Zoom'),run:()=>zoomBtn.click()},
+      ...(view.z>1.001?[{icon:'reset',label:t('zoomReset'),run:()=>zoomTo(1)}]:[]),
+      {icon:'rotate',label:t('rotate'),run:()=>rotate.click()},
+      {icon:'repeat',label:t('repeatVideo')+(repeatVideo?' ✓':''),run:()=>repeat.click()},
+      {icon:'info',label:t('info'),run:()=>infoBtn.click()},
+      ...commonItems(entry),
+      {icon:'trash',label:t('trashOne'),run:()=>trash.click()}]);
   };
   menu.onblur=()=>{menu.hidden=true;};
   const SPEEDS=[.25,.5,.75,1,1.25,1.5,2,3,4];
@@ -1184,18 +1191,21 @@ function showCtx(event,title,items){
     button.onclick=()=>{closeCtx();item.run();};
     menu.append(button);
   }
-  document.body.append(menu);
+  // inside a full-screen element only that element is drawn, so the menu has to live there
+  (document.fullscreenElement||document.body).append(menu);
+  menu.style.visibility='hidden';
+  const vw=document.documentElement.clientWidth||innerWidth,vh=document.documentElement.clientHeight||innerHeight;
   const w=menu.offsetWidth,h=menu.offsetHeight;
   let x=event.clientX,y=event.clientY;
-  if(x+w>innerWidth-6)x=Math.max(6,x-w);
-  if(y+h>innerHeight-6)y=Math.max(6,y-h);
-  menu.style.left=x+'px';menu.style.top=y+'px';
+  if(x+w>vw-6)x=Math.max(6,x-w);           // flips to the left of the pointer when it would not fit
+  y=Math.max(6,Math.min(y,vh-h-6));        // stays at the pointer; only slides up as far as it needs to fit
+  menu.style.left=x+'px';menu.style.top=y+'px';menu.style.visibility='';
   ctxMenu=menu;
   menu.querySelector('button')?.focus({preventScroll:true});
 }
 document.addEventListener('pointerdown',event=>{if(ctxMenu&&!ctxMenu.contains(event.target))closeCtx();},true);
 document.addEventListener('contextmenu',event=>{if(ctxMenu&&!ctxMenu.contains(event.target))closeCtx();},true);
-addEventListener('blur',closeCtx);addEventListener('resize',closeCtx);
+addEventListener('blur',closeCtx);addEventListener('resize',closeCtx);document.addEventListener('fullscreenchange',closeCtx);
 document.addEventListener('scroll',closeCtx,true);
 document.addEventListener('keydown',event=>{
   if(!ctxMenu)return;
