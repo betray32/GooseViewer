@@ -652,10 +652,25 @@ function thumbGrid(root,list,hover,kind){
     layoutFrame=0;
     if(kind!=='masonry'||!grid.clientWidth)return;
     const cols=getComputedStyle(grid).gridTemplateColumns.split(' ').length||1,gap=8,w=(grid.clientWidth-gap*(cols-1))/cols;
+    // explicit packing, so a hole can never appear: every card goes in the shortest column (or the best pair of columns for a wide one),
+    // and when the two columns of a wide card end at different heights, the card above the lower one stretches (cropped) to close the gap
+    const H=new Array(cols).fill(0),last=new Array(cols).fill(null);
     for(const cell of cells){
-      const span=cell._wide&&cols>=4?2:1,h=(w*span+gap*(span-1))*(cell._ratio||.5625);
-      cell.style.gridColumn=span>1?'span 2':'';
-      cell.style.gridRowEnd='span '+Math.max(4,Math.round((h+gap)/8));
+      if(cell.hidden)continue;
+      let span=cell._wide&&cols>=4?2:1,col=0,start=0;
+      const rowsFor=n=>Math.max(4,Math.round(((w*n+gap*(n-1))*(cell._ratio||.5625)+gap)/8));
+      if(span===2){
+        let best=-1,diff=1e9;
+        for(let c=0;c<cols-1;c++){const d=Math.abs(H[c]-H[c+1]);if(d<diff||(d===diff&&Math.max(H[c],H[c+1])<Math.max(H[best],H[best+1]))){diff=d;best=c;}}
+        if(diff>10)span=1;else{col=best;start=Math.max(H[col],H[col+1]);for(const c of [col,col+1]){const gapRows=start-H[c];if(gapRows>0&&last[c]){last[c]._rows+=gapRows;last[c].style.gridRowEnd='span '+last[c]._rows;}H[c]=start;}}
+      }
+      if(span===1){col=0;for(let c=1;c<cols;c++)if(H[c]<H[col])col=c;start=H[col];}
+      const rows=rowsFor(span);
+      cell._rows=rows;
+      cell.style.gridColumn=(col+1)+(span>1?' / span 2':'');
+      cell.style.gridRowStart=start+1;
+      cell.style.gridRowEnd='span '+rows;
+      for(let c=col;c<col+span;c++){H[c]=start+rows;last[c]=cell;}
     }
   };
   const layoutSoon=()=>{if(!layoutFrame)layoutFrame=requestAnimationFrame(layout);};
