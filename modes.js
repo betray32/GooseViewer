@@ -542,6 +542,18 @@ function thumbGrid(root,list,hover,kind){
     const back=xRestore;xRestore=null;
     while(shown<Math.min(list.length,back.shown))more();
     requestAnimationFrame(()=>{root.scrollTop=back.scroll;});
+  }else if(kind==='masonry'&&!root.classList.contains('x-bloom')){
+    // coming back to the wall: bring the selected video into view (it keeps its highlight)
+    const chosen=entries[index],at=list.indexOf(chosen);
+    if(at>6){
+      while(shown<=at+8&&shown<list.length)more();
+      const cell=cells.find(c=>c._entry===chosen);
+      if(cell){
+        let set=-1;
+        const center=()=>{if(set>=0&&Math.abs(root.scrollTop-set)>4)return;cell.scrollIntoView({block:'center'});set=root.scrollTop;};
+        requestAnimationFrame(()=>{center();setTimeout(center,350);setTimeout(center,900);});
+      }
+    }
   }
 }
 let xBloom=false;
