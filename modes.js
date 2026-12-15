@@ -381,11 +381,19 @@ function thumbGrid(root,list,hover,kind){
   function applyOrient(){for(const cell of cells)cell.hidden=!fits(cell);layoutSoon();schedule();}
   // in-place viewer: click a card to enlarge it, arrows move through the wall, Esc comes back
   // the video you were watching stays highlighted (and selected for the other modes) in the wall
+  // a card far down the list is rendered in batches, one per frame, so the app never stalls on a long list
+  function ensureCell(entry,done){
+    const at=list.indexOf(entry);
+    if(at<0||shown>at){return;}
+    const step=()=>{if(!root.isConnected||shown>at||shown>=list.length){if(shown>at)done();return;}more();requestAnimationFrame(step);};
+    requestAnimationFrame(step);
+  }
   function markCell(entry,reveal){
     if(!entry)return;
     index=entries.indexOf(entry);activeId=entry.id;
     grid.querySelector('.x-item.current')?.classList.remove('current');
     const cell=cells.find(c=>c._entry===entry);
+    if(!cell&&reveal){ensureCell(entry,()=>{if(activeId===entry.id)markCell(entry,reveal);});}
     if(cell){
       cell.classList.add('current');
       if(reveal&&root.isConnected){const r=cell.getBoundingClientRect(),b=root.getBoundingClientRect();if(r.top<b.top||r.bottom>b.bottom)cell.scrollIntoView({block:'center',behavior:'smooth'});}
@@ -404,21 +412,19 @@ function thumbGrid(root,list,hover,kind){
     markCell(watched,true);
   }
   // another video from the whole wall (not only what is rendered); the list order is never touched
-  function randomEntry(not){
+  // (it never renders cards: with an orientation filter on, only the cards already known can be told apart)
+  function randomEntry(not,renderedOnly){
     if(list.length<2)return null;
-    for(let t=0;t<10;t++){
-      const e=list[Math.floor(Math.random()*list.length)];
-      if(e===not)continue;
-      const at=list.indexOf(e);
-      while(shown<=at&&shown<list.length)more();
-      const cell=cells.find(c=>c._entry===e);
-      if(cell&&!cell.hidden)return e;
-    }
-    return null;
+    const filtered=(localStorage.xOrient||'all')!=='all';
+    let pool=list;
+    if(renderedOnly||filtered)pool=cells.filter(c=>!c.hidden).map(c=>c._entry);
+    pool=pool.filter(e=>e!==not);
+    return pool.length?pool[Math.floor(Math.random()*pool.length)]:null;
   }
   function lbRandom(){const e=lb&&randomEntry(lb.entry);if(e)openLightbox(e);}
   function lbStep(dir){
-    const seq=cells.filter(c=>!c.hidden).map(c=>c._entry);
+    const hid=new Set(cells.filter(c=>c.hidden).map(c=>c._entry));
+    const seq=list.filter(e=>!hid.has(e));
     if(!lb||!seq.length)return;
     openLightbox(seq[(seq.indexOf(lb.entry)+dir+seq.length)%seq.length]);
   }
@@ -540,7 +546,7 @@ function thumbGrid(root,list,hover,kind){
     const act=(ico,text,hint,fn)=>{const b=document.createElement('button');b.type='button';b.className='x-ambient-act';b.innerHTML=window.icon(ico,17)+'<span>'+text+'</span><kbd>'+hint+'</kbd>';b.onclick=fn;return b;};
     // jump: glide to another video of the whole wall, spotlight it, keep it selected; the list is not reshuffled
     const jump=()=>{
-      const e=randomEntry(a.center);if(!e)return;
+      const e=randomEntry(a.center,true);if(!e)return;
       const cell=cells.find(c=>c._entry===e);if(!cell)return;
       markCell(e,false);
       a.hold=performance.now()+1500;
