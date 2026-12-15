@@ -705,7 +705,13 @@ function thumbGrid(root,list,hover,kind){
   const layout=()=>{
     layoutFrame=0;
     if(kind!=='masonry'||!grid.clientWidth)return;
-    const cols=getComputedStyle(grid).gridTemplateColumns.split(' ').length||1,gap=8,w=(grid.clientWidth-gap*(cols-1))/cols;
+    // the column count comes from the width alone (never read back from the rendered grid, whose resolved tracks keep the extra
+    // columns of an older, wider layout: after shrinking the window they never went away and the wall turned into a mess)
+    const gap=8,W=grid.clientWidth,min=parseFloat(getComputedStyle(root).getPropertyValue('--cell'))||150;
+    const cols=Math.max(1,Math.floor((W+gap)/(min+gap)));
+    const template='repeat('+cols+',minmax(0,1fr))';
+    if(grid.style.gridTemplateColumns!==template)grid.style.gridTemplateColumns=template;
+    const w=(W-gap*(cols-1))/cols;
     // explicit packing, so a hole can never appear: every card goes in the shortest column (or the best pair of columns for a wide one),
     // and when the two columns of a wide card end at different heights, the card above the lower one stretches (cropped) to close the gap
     const H=new Array(cols).fill(0),last=new Array(cols).fill(null);
@@ -721,16 +727,25 @@ function thumbGrid(root,list,hover,kind){
       if(span===1){col=0;for(let c=1;c<cols;c++)if(H[c]<H[col])col=c;start=H[col];}
       const rows=rowsFor(span);
       cell._rows=rows;
-      cell.style.gridColumn=(col+1)+(span>1?' / span 2':'');
-      cell.style.gridRowStart=start+1;
-      cell.style.gridRowEnd='span '+rows;
+      const place=(col+1)+(span>1?' / span 2':'')+'|'+(start+1)+'|'+rows;
+      if(cell._place!==place){
+        cell._place=place;
+        cell.style.gridColumn=(col+1)+(span>1?' / span 2':'');
+        cell.style.gridRowStart=start+1;
+        cell.style.gridRowEnd='span '+rows;
+      }
       for(let c=col;c<col+span;c++){H[c]=start+rows;last[c]=cell;}
     }
   };
   const layoutSoon=()=>{if(!layoutFrame)layoutFrame=requestAnimationFrame(layout);};
   if(kind==='masonry'){
-    const resize=new ResizeObserver(layoutSoon);resize.observe(grid);
-    xCleanup.push(()=>{resize.disconnect();cancelAnimationFrame(layoutFrame);});
+    // while the window is being dragged larger or smaller, lay out once it settles a moment instead of on every frame
+    let settle=0,lastW=grid.clientWidth;
+    const resize=new ResizeObserver(()=>{
+      if(grid.clientWidth===lastW)return;
+      lastW=grid.clientWidth;clearTimeout(settle);settle=setTimeout(layoutSoon,70);
+    });resize.observe(grid);
+    xCleanup.push(()=>{resize.disconnect();clearTimeout(settle);cancelAnimationFrame(layoutFrame);});
   }
   const sentinel=document.createElement('div');sentinel.className='x-sentinel';
   let shown=0,observer=null;
