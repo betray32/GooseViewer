@@ -346,13 +346,17 @@ function thumbGrid(root,list,hover,kind){
     play.onchange=()=>{maxPlay=Number(play.value);localStorage.xMaxPlay=maxPlay;schedule();};
     const playGroup=document.createElement('div');playGroup.className='x-group';playGroup.append(play);bar.append(playGroup);
     // orientation: one segmented control, three shapes
-    const orient=document.createElement('div');orient.className='x-seg';orient.setAttribute('role','group');
+    const orient=document.createElement('div');orient.className='x-seg x-orient';orient.setAttribute('role','group');
     const orientLabel=xt('Orientación','Orientation','Orientação');orient.setAttribute('aria-label',orientLabel);
-    const shapes={all:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',tall:'<rect x="7" y="2" width="10" height="20" rx="2"/>',wide:'<rect x="2" y="7" width="20" height="10" rx="2"/>'};
+    // three clear silhouettes: a mixed wall, a portrait frame, a landscape frame (filled, so they read at a glance)
+    const shapes={
+      all:'<rect x="3" y="3" width="8" height="18" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/>',
+      tall:'<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/>',
+      wide:'<rect x="2.5" y="6.5" width="19" height="11" rx="2.5"/>'};
     const paintOrient=()=>{for(const b of orient.children)b.setAttribute('aria-pressed',b.dataset.v===(localStorage.xOrient||'all'));};
     for(const [v,es,en,pt] of [['all','Todos','All','Todos'],['tall','Verticales','Vertical','Verticais'],['wide','Horizontales','Horizontal','Horizontais']]){
       const b=document.createElement('button');b.type='button';b.dataset.v=v;b.title=xt(es,en,pt);b.setAttribute('aria-label',b.title);
-      b.innerHTML='<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">'+shapes[v]+'</svg>';
+      b.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" fill-opacity=".22" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">'+shapes[v]+'</svg><span>'+xt(es,en,pt)+'</span>';
       b.onclick=()=>{localStorage.xOrient=v;paintOrient();applyOrient();};
       orient.append(b);
     }
@@ -486,7 +490,7 @@ function thumbGrid(root,list,hover,kind){
   function exitAmbient(){
     if(!ambient)return;
     const a=ambient;ambient=null;
-    cancelAnimationFrame(a.raf);clearTimeout(a.idle);clearTimeout(a.wrap);clearInterval(a.nowTimer);
+    cancelAnimationFrame(a.raf);clearTimeout(a.idle);clearTimeout(a.wrap);clearInterval(a.nowTimer);grid.style.transform='';
     document.removeEventListener('keydown',a.key,true);document.removeEventListener('fullscreenchange',a.fs);
     root.removeEventListener('pointermove',a.move);
     a.bar.remove();root.classList.remove('ambient','active','paused','ambient-fade');
@@ -565,9 +569,13 @@ function thumbGrid(root,list,hover,kind){
       a.raf=requestAnimationFrame(tick);
       const dt=Math.min(64,a.last?ts-a.last:16);a.last=ts;
       if(a.paused||a.moving||a.wrapping||lb||performance.now()<(a.hold||0))return;
-      a.acc+=dt*.03*a.speed;
-      const px=Math.floor(a.acc);
-      if(px>=1){a.acc-=px;root.scrollTop+=px;}
+      // sub-pixel drift: scrollTop only moves in whole pixels, the leftover fraction is a GPU translate of the grid,
+      // so even 0.5x (15 px/s) glides at the display's frame rate instead of stepping
+      if(Math.abs(root.scrollTop-a.base)>1.5||a.pos===undefined)a.pos=root.scrollTop;   // someone else moved the wall: follow it
+      a.pos+=dt*.03*a.speed;
+      const whole=Math.floor(a.pos);
+      root.scrollTop=whole;a.base=root.scrollTop;
+      grid.style.transform='translate3d(0,'+(-(a.pos-whole)).toFixed(3)+'px,0)';
       if(shown>=list.length&&root.scrollHeight>root.clientHeight*1.2&&root.scrollTop+root.clientHeight>=root.scrollHeight-6){
         a.wrapping=true;root.classList.add('ambient-fade');
         a.wrap=setTimeout(()=>{root.scrollTop=0;root.classList.remove('ambient-fade');a.wrap=setTimeout(()=>{a.wrapping=false;},450);},650);

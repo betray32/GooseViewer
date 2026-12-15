@@ -1049,3 +1049,13 @@ html div.control-dock .window-controls>#langBtn{width:auto;min-width:4.6rem;heig
 @keyframes xSpot{0%{box-shadow:0 0 0 0 var(--accent),0 0 0 0 #fff0;transform:scale(1)}18%{box-shadow:0 0 0 4px var(--accent),0 0 38px 8px color-mix(in srgb,var(--accent) 60%,transparent);transform:scale(1.025)}100%{box-shadow:0 0 0 0 transparent;transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){.x-item.x-spot{animation:none;outline:3px solid var(--accent)}.x-lb-dice{transition:none}}
 .xmode.ambient:has(.x-lightbox){cursor:default}
+
+/* orientation filter: bigger silhouettes, the active one names itself */
+.x-orient{padding:3px;gap:3px;border-radius:12px}
+.x-orient button{width:36px;height:32px;border-radius:9px;gap:0;overflow:hidden;transition:background .18s,color .18s,width .22s}
+.x-orient button svg{flex:none;display:block}
+.x-orient button span{max-width:0;opacity:0;overflow:hidden;white-space:nowrap;font-size:.8rem;font-weight:700;transition:max-width .22s,opacity .18s,margin .22s}
+.x-orient button[aria-pressed=true]{width:auto;padding:0 .7rem 0 .55rem}
+.x-orient button[aria-pressed=true] span{max-width:7rem;opacity:1;margin-left:.4rem}
+.x-orient button[aria-pressed=false]:hover{background:#ffffff1c}
+@media (prefers-reduced-motion:reduce){.x-orient button,.x-orient button span{transition:none}}
