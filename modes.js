@@ -97,19 +97,24 @@ function setMode(id,persist=true){
 }
 /* ---------- about card in the settings ---------- */
 const REPO='https://github.com/betray32/GooseViewer';
-Object.assign(ICONS,{github:'<path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/>',bug:'<path d="M8 2l1.9 1.9M16 2l-1.9 1.9M9 7.1V6a3 3 0 0 1 6 0v1.1"/><path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6zM12 20v-9M6 13H2M22 13h-4M6 17l-3 1M18 17l3 1M6 9L3 8M18 9l3-1"/>',tag:'<path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.3"/>'});
+Object.assign(ICONS,{github:'<path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/>',bug:'<path d="M8 2l1.9 1.9M16 2l-1.9 1.9M9 7.1V6a3 3 0 0 1 6 0v1.1"/><path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6zM12 20v-9M6 13H2M22 13h-4M6 17l-3 1M18 17l3 1M6 9L3 8M18 9l3-1"/>',ext:'<path d="M14 3h7v7M21 3l-9 9M18 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h5"/>',copy2:'<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>',book:'<path d="M4 4h12a3 3 0 0 1 3 3v13H7a3 3 0 0 1-3-3z"/><path d="M4 17a3 3 0 0 1 3-3h12"/>',tag:'<path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.3"/>'});
 function buildAbout(version){
   let card=$('aboutCard');
   if(!card){card=document.createElement('section');card.id='aboutCard';card.className='set-card set-wide';document.querySelector('#settingsDialog .settings-body').append(card);}
-  const link=(ico,text,url)=>'<button type="button" class="about-link" data-url="'+url+'">'+window.icon(ico,16)+'<span>'+text+'</span></button>';
+  const link=(ico,text,url,primary)=>'<button type="button" class="about-link'+(primary?' primary':'')+'" data-url="'+url+'">'+window.icon(ico,18)+'<span>'+text+'</span><i class="ext">'+window.icon('ext',13)+'</i></button>';
   card.innerHTML='<header><h3>'+xt('Acerca de','About','Sobre')+'</h3></header>'
     +'<div class="about"><img class="about-logo" src="build/icon.png" alt="">'
     +'<div class="about-text"><strong>GooseViewer</strong>'
-    +'<span class="about-ver">'+window.icon('tag',13)+' '+xt('Versión','Version','Versão')+' '+(version||'…')+'</span>'
+    +'<button type="button" class="about-ver" title="'+xt('Copiar la versión','Copy the version','Copiar a versão')+'">'+window.icon('copy2',13)+'<span>'+xt('Versión','Version','Versão')+' '+(version||'…')+'</span></button>'
     +'<p>'+xt('Visor de videos, GIFs e imágenes locales: biblioteca, mosaico, masonry y más modos. Tus archivos nunca salen de tu equipo.','Viewer for local videos, GIFs and images: library, mosaic, masonry and more modes. Your files never leave your computer.','Visualizador de vídeos, GIFs e imagens locais: biblioteca, mosaico, masonry e mais modos. Seus arquivos nunca saem do seu computador.')+'</p>'
     +'<small>'+xt('Hecho por','Made by','Feito por')+' betray32</small></div></div>'
-    +'<div class="about-links">'+link('github','GitHub',REPO)+link('tag',xt('Versiones','Releases','Versões'),REPO+'/releases')+link('bug',xt('Reportar un problema','Report a problem','Relatar um problema'),REPO+'/issues')+'</div>';
+    +'<div class="about-links">'+link('github','GitHub',REPO,true)+link('book',xt('Versiones','Releases','Versões'),REPO+'/releases')+link('bug',xt('Reportar un problema','Report a problem','Relatar um problema'),REPO+'/issues')+'</div>';
   for(const b of card.querySelectorAll('.about-link'))b.onclick=()=>window.library.openExternal(b.dataset.url);
+  const chip=card.querySelector('.about-ver');
+  chip.onclick=()=>{
+    const done=()=>{const label=chip.querySelector('span'),old=label.textContent;chip.classList.add('copied');label.textContent=xt('Copiada ✓','Copied ✓','Copiada ✓');setTimeout(()=>{chip.classList.remove('copied');label.textContent=old;},1400);};
+    (navigator.clipboard?navigator.clipboard.writeText('GooseViewer '+(version||'')):Promise.reject()).then(done,()=>{});
+  };
 }
 {
   let version='';
@@ -811,15 +816,26 @@ applySideView();paintSideButton();
   const nav=document.createElement('nav');nav.className='set-nav';nav.setAttribute('role','tablist');
   body.before(shell);shell.append(nav,body);
   body.classList.add('set-pane');
+  const mark=document.createElement('span');mark.className='set-mark';mark.setAttribute('aria-hidden','true');nav.prepend(mark);
+  const foot=document.createElement('div');foot.className='set-foot';
+  foot.innerHTML='<img src="build/icon.png" alt=""><span><b>GooseViewer</b><small id="setFootVer"></small></span>';
+  try{window.library.appInfo().then(info=>{foot.querySelector('#setFootVer').textContent='v'+info.version;});}catch{}
   const tabs=cards.map((card,i)=>{
     const b=document.createElement('button');b.type='button';b.setAttribute('role','tab');
     b.innerHTML='<i aria-hidden="true">'+window.icon(ICONS[i]||'info',18)+'</i><span></span>';
     b.onclick=()=>show(i);nav.append(b);return b;
   });
   function labels(){tabs.forEach((b,i)=>{b.querySelector('span').textContent=cards[i].querySelector('h3')?.textContent||'';});}
+  let current=0;
+  function place(i){
+    current=i;const b=tabs[i];
+    if(b&&b.offsetHeight){mark.style.height=b.offsetHeight+'px';mark.style.transform='translateY('+b.offsetTop+'px)';mark.classList.add('ready');}
+  }
+  try{new ResizeObserver(()=>place(current)).observe(nav);}catch{}
   function show(i){
     cards.forEach((c,k)=>c.classList.toggle('active',k===i));
     tabs.forEach((b,k)=>b.setAttribute('aria-selected',String(k===i)));
+    place(i);
     body.scrollTop=0;try{localStorage.settingsTab=String(i);}catch{}
     try{rails.get(body)?.measure?.();}catch{}
   }
@@ -828,6 +844,7 @@ applySideView();paintSideButton();
     if(!k)return;e.preventDefault();const cur=tabs.findIndex(b=>b.getAttribute('aria-selected')==='true');
     const n=(cur+k+tabs.length)%tabs.length;show(n);tabs[n].focus();
   });
+  nav.append(foot);
   labels();
   new MutationObserver(labels).observe(body,{subtree:true,childList:true,characterData:true});
   let first=true;

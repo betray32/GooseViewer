@@ -920,3 +920,74 @@ div.control-dock .folder-controls #scanWrap{order:3}
 .about-link{display:inline-flex;align-items:center;gap:.45rem;padding:.5rem .9rem;border-radius:10px;border:1px solid var(--accent-line);background:var(--panel-2);color:var(--text);font:inherit;cursor:pointer;transition:background .15s,transform .15s}
 .about-link:hover{background:linear-gradient(135deg,var(--accent),var(--accent-2,var(--accent)));color:#fff;transform:translateY(-1px)}
 @media (max-width:560px){.about{flex-direction:column;text-align:center}.about-text{justify-items:center}}
+
+/* about card, round 2: bigger logo, clear primary action, copyable version */
+.about{gap:1.6rem;padding:.4rem .2rem .2rem}
+.about-logo{width:116px;height:116px;border-radius:28px;box-shadow:0 12px 36px color-mix(in srgb,var(--accent) 50%,transparent)}
+.about-text{gap:.45rem}
+.about-text strong{font-size:2rem;line-height:1.1;letter-spacing:.005em}
+.about-text p{font-size:.98rem}
+.about-text small{color:#cfc6dd;font-size:.85rem}
+button.about-ver{font:inherit;font-size:.8rem;font-weight:600;color:var(--text);cursor:pointer;transition:filter .15s}
+button.about-ver:hover{filter:brightness(1.25)}
+button.about-ver.copied{border-color:var(--accent)}
+.about-links{margin-top:1.3rem}
+.about-link .ext{display:inline-flex;margin-left:.15rem;opacity:.55}
+.about-link.primary{border-color:transparent;background:linear-gradient(135deg,var(--accent),var(--accent-2,var(--accent)));color:#fff;font-weight:600;box-shadow:0 6px 18px color-mix(in srgb,var(--accent) 35%,transparent)}
+.about-link.primary:hover{filter:brightness(1.12)}
+.about-link:focus-visible,button.about-ver:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* ===== Settings, redesigned: a control room with a sliding selector ===== */
+#settingsDialog[open]{width:min(94vw,62rem);height:min(88vh,40rem);padding:1.25rem 1.4rem 1.4rem;border-radius:24px;border:1px solid var(--accent-line);
+  background:radial-gradient(70% 60% at 0% 0%,color-mix(in srgb,var(--accent) 17%,transparent),transparent 62%),radial-gradient(60% 55% at 100% 100%,color-mix(in srgb,var(--accent-2) 13%,transparent),transparent 65%),var(--panel);
+  box-shadow:0 30px 90px #000a,0 0 0 1px color-mix(in srgb,var(--accent) 12%,transparent),0 0 60px color-mix(in srgb,var(--accent) 14%,transparent)}
+.settings-head{padding-bottom:.95rem;border-bottom:1px solid transparent;border-image:linear-gradient(90deg,var(--accent-line),transparent 80%) 1}
+.settings-head h2{font-size:1.55rem;font-weight:800;letter-spacing:-.015em}
+#settingsClose{width:2.4rem;height:2.4rem;border-radius:50%;transition:transform .2s,background .2s}
+#settingsClose:hover{transform:rotate(90deg)}
+.set-shell{grid-template-columns:14.5rem minmax(0,1fr);gap:1.6rem;margin-top:1.1rem}
+.set-nav{position:relative;gap:.3rem;padding:.2rem .3rem .2rem 0}
+.set-mark{position:absolute;left:0;right:.3rem;top:0;border-radius:14px;pointer-events:none;opacity:0;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 30%,transparent),color-mix(in srgb,var(--accent-2) 12%,transparent));
+  border:1px solid color-mix(in srgb,var(--accent) 60%,transparent);box-shadow:0 6px 22px color-mix(in srgb,var(--accent) 22%,transparent),inset 3px 0 0 var(--accent-soft)}
+.set-mark.ready{opacity:1;transition:transform .38s cubic-bezier(.3,1.25,.4,1),height .25s,opacity .2s}
+.set-nav button{position:relative;z-index:1;padding:.72rem .85rem;border-radius:14px}
+.set-nav button[aria-selected="true"]{background:transparent;border-color:transparent;box-shadow:none}
+.set-nav button i{width:2rem;height:2rem;border-radius:10px}
+.set-foot{margin-top:auto;display:flex;align-items:center;gap:.65rem;padding:.8rem .6rem .2rem;border-top:1px solid var(--line-soft);position:relative;z-index:1}
+.set-foot img{width:34px;height:34px;border-radius:10px}
+.set-foot span{display:grid;line-height:1.2}
+.set-foot b{font-size:.88rem}
+.set-foot small{color:var(--text-muted);font-size:.76rem}
+/* content sits straight on the panel: no card inside a card */
+#settingsDialog .set-pane{padding:0 .7rem 0 .2rem}
+#settingsDialog .set-pane>.set-card{padding:0;border:0;background:none;border-radius:0}
+#settingsDialog .set-pane>.set-card>header{margin-bottom:1.1rem}
+#settingsDialog .set-pane>.set-card>header h3{font-size:1.65rem;font-weight:800;letter-spacing:-.012em;gap:0;margin-bottom:.3rem}
+#settingsDialog .set-pane>.set-card>header h3::before{content:none}
+#settingsDialog .set-pane>.set-card>header .hint{font-size:.95rem;max-width:60ch}
+#settingsDialog .set-pane>.set-card.active{animation:setIn .3s cubic-bezier(.2,.8,.2,1)}
+/* layout choices */
+#layoutGrid button{border-radius:16px;transition:transform .18s,border-color .18s,box-shadow .18s}
+#layoutGrid button:hover{transform:translateY(-3px);border-color:var(--accent-line)}
+#layoutGrid button[aria-checked=true]{box-shadow:0 0 0 2px var(--accent),0 12px 30px color-mix(in srgb,var(--accent) 30%,transparent)}
+#layoutGrid .tick{display:inline-grid;place-items:center;width:1.4rem;height:1.4rem;border-radius:50%;background:linear-gradient(135deg,var(--accent),var(--accent-2));color:var(--on-accent);font-size:.8rem}
+/* switches and chips */
+.info-setting input[type=checkbox]{appearance:none;-webkit-appearance:none;flex:none;width:1.05rem;height:1.05rem;margin:0;border-radius:6px;border:1.5px solid var(--accent-line);background:transparent;display:inline-grid;place-items:center;cursor:pointer;transition:background .15s,border-color .15s}
+.info-setting input[type=checkbox]:checked{background:linear-gradient(135deg,var(--accent),var(--accent-2));border-color:transparent}
+.info-setting input[type=checkbox]:checked::after{content:"";width:.28rem;height:.5rem;border:solid var(--on-accent);border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg)}
+.set-toggle{padding:1rem 1.1rem;border-radius:16px}
+.set-toggle input[type=checkbox]{width:2.5rem;height:1.45rem;border-radius:99px;position:relative;display:inline-block;background:color-mix(in srgb,var(--text) 14%,transparent);border:0}
+.set-toggle input[type=checkbox]::before{content:"";position:absolute;top:.18rem;left:.2rem;width:1.09rem;height:1.09rem;border-radius:50%;background:#fff;transition:transform .22s cubic-bezier(.3,1.4,.4,1)}
+.set-toggle input[type=checkbox]:checked{background:linear-gradient(135deg,var(--accent),var(--accent-2))}
+.set-toggle input[type=checkbox]:checked::before{transform:translateX(1.02rem)}
+.set-toggle input[type=checkbox]:checked::after{content:none}
+.info-setting input[type=checkbox]:focus-visible{outline:2px solid var(--accent-soft);outline-offset:2px}
+/* shortcuts: label on the left, key caps on the right */
+#hotkeyMap{grid-template-columns:repeat(auto-fill,minmax(20rem,1fr));gap:0 2.2rem}
+.hotkey-row{justify-content:space-between;gap:1rem;padding:.55rem .1rem;border-bottom:1px solid var(--line-soft);font-size:.94rem}
+.hotkey-row>span:last-child{order:1;flex:1;min-width:0}
+.hotkey-keys{order:2;flex:none;justify-content:flex-end}
+kbd{background:linear-gradient(var(--panel-3),var(--panel-2));border-radius:7px;border-bottom-width:3px;box-shadow:0 2px 6px #0006}
+@media(prefers-reduced-motion:reduce){.set-mark.ready,#settingsDialog .set-pane>.set-card.active,#layoutGrid button,.set-toggle input::before{transition:none;animation:none}}
+@media(orientation:portrait),(max-width:760px){.set-mark,.set-foot{display:none}.set-nav button[aria-selected="true"]{background:linear-gradient(90deg,color-mix(in srgb,var(--accent) 25%,transparent),transparent);border-color:var(--accent-line)}#settingsDialog .set-pane>.set-card>header h3{font-size:1.35rem}}
