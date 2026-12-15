@@ -21,13 +21,13 @@ Object.assign(ICONS,{layers:'<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-
  chevron:'<path d="m6 9 6 6 6-6"/>'
 });
 const MODES=[
-  {id:'feed',icon:'feed',name:()=>xt('Feed vertical','Vertical feed','Feed vertical'),hint:()=>xt('Un video a la vez, rueda para pasar','One video at a time, scroll to move on','Um vídeo por vez, role para passar')},
-  {id:'carousel',icon:'carousel',name:()=>xt('Carrusel','Carousel','Carrossel'),hint:()=>xt('Video grande y cinta de miniaturas','Big video with a thumbnail strip','Vídeo grande com tira de miniaturas')},
   {id:'masonry',icon:'masonry',name:()=>'Masonry',hint:()=>xt('Cuadrícula con proporción real','Grid with true aspect ratio','Grade com proporção real')},
-  {id:'compare',icon:'compare',name:()=>xt('Comparar','Compare','Comparar'),hint:()=>xt('Dos videos lado a lado','Two videos side by side','Dois vídeos lado a lado')},
+  {id:'carousel',icon:'carousel',name:()=>xt('Carrusel','Carousel','Carrossel'),hint:()=>xt('Video grande y cinta de miniaturas; la rueda cambia de video','Big video with a thumbnail strip; the wheel changes video','Vídeo grande com tira de miniaturas; a roda troca de vídeo')},
+  {id:'feed',icon:'feed',name:()=>xt('Feed vertical','Vertical feed','Feed vertical'),hint:()=>xt('Un video a la vez, rueda para pasar','One video at a time, scroll to move on','Um vídeo por vez, role para passar')},
   {id:'slideshow',icon:'slideshow',name:()=>xt('Presentación','Slideshow','Apresentação'),hint:()=>xt('Pasa solo cada N segundos','Advances by itself every N seconds','Avança sozinho a cada N segundos')},
-  {id:'triage',icon:'triage',name:()=>xt('Revisión rápida','Quick review','Revisão rápida'),hint:()=>xt('Conservar / eliminar con una tecla','Keep / delete with one key','Manter / excluir com uma tecla')},
-  {id:'wall',icon:'wall',name:()=>xt('Pared GIF/fotos','GIF/photo wall','Parede GIF/fotos'),hint:()=>xt('Miniaturas pequeñas de GIFs e imágenes','Tiny thumbnails of GIFs and images','Miniaturas de GIFs e imagens')}
+  {id:'wall',icon:'wall',name:()=>xt('Pared GIF/fotos','GIF/photo wall','Parede GIF/fotos'),hint:()=>xt('Miniaturas pequeñas de GIFs e imágenes','Tiny thumbnails of GIFs and images','Miniaturas de GIFs e imagens')},
+  {id:'compare',icon:'compare',name:()=>xt('Comparar','Compare','Comparar'),hint:()=>xt('Dos videos lado a lado','Two videos side by side','Dois vídeos lado a lado')},
+  {id:'triage',icon:'triage',name:()=>xt('Revisión rápida','Quick review','Revisão rápida'),hint:()=>xt('Conservar / eliminar con una tecla','Keep / delete with one key','Manter / excluir com uma tecla')}
 ];
 const modeById=id=>MODES.find(mode=>mode.id===id);
 const currentMode=()=>browsing?'library':mosaic?'mosaic':(extraMode||'single');
@@ -295,6 +295,14 @@ function carouselMode(){
     strip.append(cell);
   }
   root.append(stageBox,strip);
+  // mouse wheel moves through the videos: down = next, up = previous
+  let lock=0;
+  root.addEventListener('wheel',event=>{
+    if(event.ctrlKey)return;
+    event.preventDefault();
+    const now=performance.now();if(now-lock<380||Math.abs(event.deltaY)<8)return;
+    lock=now;advance(event.deltaY>0?1:-1);
+  },{passive:false});
   xAutoNext(media,entry);
   requestAnimationFrame(()=>strip.querySelector('.current')?.scrollIntoView({inline:'center',block:'nearest'}));
   return root;
@@ -851,6 +859,73 @@ applySideView();paintSideButton();
   new MutationObserver(()=>{if(dialog.open){labels();if(first){first=false;}const s=Number(localStorage.settingsTab);show(Number.isInteger(s)&&s>=0&&s<cards.length?s:0);}}).observe(dialog,{attributes:true,attributeFilter:['open']});
   show(0);
   try{attachRail(body,{mount:dialog});}catch{}
+})();
+
+/* ---------- language picker (replaces the native select; the select stays as the source of truth) ---------- */
+(function langPicker(){
+  const sel=$('language');if(!sel)return;
+  Object.assign(ICONS,{globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>'});
+  const LANGS=[['es','ES','Español'],['en','EN','English'],['pt','PT','Português']];
+  const btn=document.createElement('button');btn.id='langBtn';btn.type='button';btn.setAttribute('aria-haspopup','menu');btn.setAttribute('aria-expanded','false');
+  const menu=document.createElement('div');menu.id='langMenu';menu.setAttribute('role','menu');menu.hidden=true;
+  sel.after(btn);document.body.append(menu);sel.style.display='none';
+  const cur=()=>LANGS.find(l=>l[0]===sel.value)||LANGS[0];
+  function paint(){
+    const label=xt('Idioma','Language','Idioma');
+    btn.title=label;btn.setAttribute('aria-label',label+': '+cur()[2]);
+    btn.innerHTML=window.icon('globe',18)+'<span>'+cur()[1]+'</span>'+window.icon('chevron',13);
+    menu.replaceChildren(...LANGS.map(([code,short,name])=>{
+      const item=document.createElement('button');item.type='button';item.setAttribute('role','menuitemradio');item.setAttribute('aria-checked',code===sel.value);
+      item.innerHTML='<span class="lang-code">'+short+'</span><span class="lang-name">'+name+'</span>'+(code===sel.value?'<span class="tick">✓</span>':'');
+      item.onclick=()=>{close();if(sel.value!==code){sel.value=code;sel.dispatchEvent(new Event('change'));}btn.focus();};
+      return item;
+    }));
+  }
+  function close(focus){menu.hidden=true;btn.setAttribute('aria-expanded','false');if(focus)btn.focus();}
+  btn.onclick=()=>{
+    const open=menu.hidden;
+    if(open)paint();
+    menu.hidden=!open;btn.setAttribute('aria-expanded',open);
+    if(open){
+      const ui=zoom/120,r=btn.getBoundingClientRect(),vw=innerWidth/ui,vh=innerHeight/ui;
+      menu.style.top=Math.min(r.bottom/ui+8,Math.max(8,vh-menu.offsetHeight-8))+'px';
+      menu.style.left=Math.max(8,Math.min(r.right/ui-menu.offsetWidth,vw-menu.offsetWidth-8))+'px';
+      (menu.querySelector('[aria-checked=true]')||menu.firstChild).focus();
+    }
+  };
+  document.addEventListener('pointerdown',event=>{if(!menu.hidden&&!menu.contains(event.target)&&!btn.contains(event.target))close();});
+  document.addEventListener('keydown',event=>{
+    if(menu.hidden)return;
+    if(event.key==='Escape'){event.preventDefault();event.stopPropagation();close(true);return;}
+    if(event.key!=='ArrowDown'&&event.key!=='ArrowUp')return;
+    event.preventDefault();
+    const items=[...menu.querySelectorAll('button')],at=items.indexOf(document.activeElement);
+    items[(at+(event.key==='ArrowDown'?1:-1)+items.length)%items.length].focus();
+  },true);
+  sel.addEventListener('change',paint);
+  paint();
+  // labels that used to stay in Spanish whatever the language
+  const STATIC=[
+    ['count',{aria:['Tarjetas','Cards','Cartões']}],
+    ['dice',{aria:['Al azar','Random','Aleatório'],title:['Al azar','Random','Aleatório']}],
+    ['previous',{aria:['Anterior','Previous','Anterior']}],['next',{aria:['Siguiente','Next','Próximo']}],
+    ['sort',{aria:['Orden','Sort','Ordem']}],['size',{aria:['Tamaño','Size','Tamanho']}],
+    ['sizeMin',{aria:['Tamaño mínimo','Minimum size','Tamanho mínimo'],ph:['mín 30m','min 30m','mín 30m'],title:['Ej: 30m, 500mb, 1.5g','e.g. 30m, 500mb, 1.5g','Ex.: 30m, 500mb, 1.5g']}],
+    ['sizeMax',{aria:['Tamaño máximo','Maximum size','Tamanho máximo'],ph:['máx 1gb','max 1gb','máx 1gb'],title:['Ej: 30m, 500mb, 1.5g','e.g. 30m, 500mb, 1.5g','Ex.: 30m, 500mb, 1.5g']}],
+    ['date',{aria:['Fecha','Date','Data']}],['type',{aria:['Tipo','Type','Tipo']}],
+    ['deleteSelected',{aria:['Eliminar','Delete','Excluir'],title:['Eliminar','Delete','Excluir']}],
+    ['top',{aria:['Volver arriba','Back to top','Voltar ao topo'],title:['Volver arriba','Back to top','Voltar ao topo']}]
+  ];
+  function paintStatic(){
+    const col=Math.max(0,['es','en','pt'].indexOf(sel.value));
+    for(const [id,map] of STATIC){
+      const el=$(id);if(!el)continue;
+      if(map.aria)el.setAttribute('aria-label',map.aria[col]);
+      if(map.title)el.title=map.title[col];
+      if(map.ph)el.placeholder=map.ph[col];
+    }
+  }
+  sel.addEventListener('change',paintStatic);paintStatic();
 })();
 
 /* brand: "GV" when the header is too narrow for the full name */
