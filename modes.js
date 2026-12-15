@@ -147,10 +147,23 @@ const vidQueue={pending:[],active:0};
 function queueVideo(el,url,ready){
   vidQueue.pending.push([el,url,ready]);pumpVideos();
 }
+// always serve the thumbnail closest to the middle of the view first, so a fast scroll never leaves the visible cards waiting behind old ones
+function nearestPending(){
+  let best=-1,bestDistance=Infinity;
+  for(let i=0;i<vidQueue.pending.length;i++){
+    const el=vidQueue.pending[i][0];
+    if(!el.isConnected)continue;
+    const root=el.closest('.xmode'),box=root?root.getBoundingClientRect():{top:0,height:innerHeight},r=el.getBoundingClientRect();
+    const distance=Math.abs(r.top+r.height/2-(box.top+box.height/2));
+    if(distance<bestDistance){bestDistance=distance;best=i;}
+  }
+  return best;
+}
 function pumpVideos(){
   while(vidQueue.active<8&&vidQueue.pending.length){
-    const [el,url,ready]=vidQueue.pending.shift();
-    if(!el.isConnected)continue;
+    const at=nearestPending();
+    if(at<0){vidQueue.pending.length=0;break;}
+    const [el,url,ready]=vidQueue.pending.splice(at,1)[0];
     vidQueue.active++;
     let done=false;
     // the slot frees as soon as the metadata is in (cheap); the poster frame can arrive later
