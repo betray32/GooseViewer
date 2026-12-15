@@ -395,17 +395,30 @@ function thumbGrid(root,list,hover,kind){
     document.removeEventListener('keydown',lb.key,true);
     if(lb.release){lb.release();lb.release=null;}
     for(const v of lb.el.querySelectorAll('video')){v.pause();v.removeAttribute('src');v.load();}
-    root.inert=false;if(lb.railEl)lb.railEl.style.visibility='';
+    lb.lock.inert=false;if(lb.railEl)lb.railEl.style.visibility='';
     lb.el.remove();lb=null;schedule();
     markCell(watched,true);
   }
+  // another video from the whole wall (not only what is rendered); the list order is never touched
+  function randomEntry(not){
+    if(list.length<2)return null;
+    for(let t=0;t<10;t++){
+      const e=list[Math.floor(Math.random()*list.length)];
+      if(e===not)continue;
+      const at=list.indexOf(e);
+      while(shown<=at&&shown<list.length)more();
+      const cell=cells.find(c=>c._entry===e);
+      if(cell&&!cell.hidden)return e;
+    }
+    return null;
+  }
+  function lbRandom(){const e=lb&&randomEntry(lb.entry);if(e)openLightbox(e);}
   function lbStep(dir){
     const seq=cells.filter(c=>!c.hidden).map(c=>c._entry);
     if(!lb||!seq.length)return;
     openLightbox(seq[(seq.indexOf(lb.entry)+dir+seq.length)%seq.length]);
   }
   function openLightbox(entry){
-    if(ambient)return;
     if(lb&&lb.entry===entry)return;   // the second click of a double click lands here: nothing to redo
     if(!lb){
       const el=document.createElement('div');el.className='x-lightbox';
@@ -419,6 +432,7 @@ function thumbGrid(root,list,hover,kind){
         if(event.ctrlKey&&!event.altKey&&(event.key==='ArrowRight'||event.key==='ArrowLeft')){
           event.preventDefault();event.stopPropagation();lbStep(event.key==='ArrowRight'?1:-1);return;
         }
+        if((event.key==='r'||event.key==='R')&&!event.ctrlKey&&!event.metaKey&&!event.altKey){event.preventDefault();event.stopPropagation();lbRandom();return;}
         if(event.key==='Escape'){
           event.preventDefault();event.stopPropagation();
           // videos: Esc first closes an open speed/zoom/info popup, then the viewer
@@ -428,13 +442,13 @@ function thumbGrid(root,list,hover,kind){
         }
       };
       document.addEventListener('keydown',key,true);
-      document.body.append(el);
+      (ambient?root:document.body).append(el);
       // the viewer owns the focus: the wall behind can't be scrolled, tabbed into or dragged by its scrollbar
-      root.inert=true;
+      const lock=ambient?grid:root;lock.inert=true;
       const railEl=rails.get(root)?.rail;if(railEl)railEl.style.visibility='hidden';
       el.addEventListener('wheel',event=>{if(!event.target.closest('.player-pop'))event.preventDefault();},{passive:false});
       el.tabIndex=-1;el.focus({preventScroll:true});
-      lb={el,key,entry,release:null,railEl};schedule();
+      lb={el,key,entry,release:null,railEl,lock};schedule();
     }
     lb.entry=entry;
     const el=lb.el;
@@ -462,7 +476,9 @@ function thumbGrid(root,list,hover,kind){
     const open=document.createElement('button');open.type='button';open.className='x-lb-open';
     open.textContent=xt('Abrir en Individual','Open in Individual','Abrir em Individual');
     open.onclick=()=>{const e=lb.entry;closeLightbox();openSingle(e);};
-    el.append(stage,xCaption(entry,xt('N / P o Ctrl + ← → cambian de video','N / P or Ctrl + ← → switch video','N / P ou Ctrl + ← → trocam de vídeo')),nav('‹',-1,xt('Anterior (P)','Previous (P)','Anterior (P)')),nav('›',1,xt('Siguiente (N)','Next (N)','Próximo (N)')),open,close);
+    const dice=document.createElement('button');dice.type='button';dice.className='x-lb-dice';dice.innerHTML=window.icon('dice',18);
+    dice.title=xt('Otro video al azar (R)','Another random video (R)','Outro vídeo aleatório (R)');dice.setAttribute('aria-label',dice.title);dice.onclick=event=>{event.stopPropagation();lbRandom();};
+    el.append(dice,stage,xCaption(entry,xt('N / P o Ctrl + ← → cambian de video','N / P or Ctrl + ← → switch video','N / P ou Ctrl + ← → trocam de vídeo')),nav('‹',-1,xt('Anterior (P)','Previous (P)','Anterior (P)')),nav('›',1,xt('Siguiente (N)','Next (N)','Próximo (N)')),open,close);
     if(media.tagName==='VIDEO')media.play().catch(()=>{});
     markCell(entry,false);
   }
@@ -470,7 +486,7 @@ function thumbGrid(root,list,hover,kind){
   function exitAmbient(){
     if(!ambient)return;
     const a=ambient;ambient=null;
-    cancelAnimationFrame(a.raf);clearTimeout(a.idle);clearTimeout(a.wrap);
+    cancelAnimationFrame(a.raf);clearTimeout(a.idle);clearTimeout(a.wrap);clearInterval(a.nowTimer);
     document.removeEventListener('keydown',a.key,true);document.removeEventListener('fullscreenchange',a.fs);
     root.removeEventListener('pointermove',a.move);
     a.bar.remove();root.classList.remove('ambient','active','paused','ambient-fade');
@@ -484,24 +500,55 @@ function thumbGrid(root,list,hover,kind){
     root.classList.add('ambient');
     const bar2=document.createElement('div');bar2.className='x-ambient-bar';
     const pauseBtn=document.createElement('button');pauseBtn.type='button';
-    const paint=()=>{pauseBtn.innerHTML=window.icon(a.paused?'play':'pause',18);pauseBtn.title=a.paused?xt('Reanudar (Espacio)','Resume (Space)','Retomar (Espaço)'):xt('Pausar (Espacio)','Pause (Space)','Pausar (Espaço)');root.classList.toggle('paused',a.paused);};
+    const paint=()=>{pauseBtn.innerHTML=window.icon(a.paused?'play':'pause',18);pauseBtn.title=a.paused?xt('Reanudar el desplazamiento (Espacio)','Resume scrolling (Space)','Retomar a rolagem (Espaço)'):xt('Pausar el desplazamiento (Espacio)','Pause scrolling (Space)','Pausar a rolagem (Espaço)');pauseBtn.setAttribute('aria-label',pauseBtn.title);root.classList.toggle('paused',a.paused);};
     const toggle=()=>{a.paused=!a.paused;paint();};
     pauseBtn.onclick=toggle;paint();
-    // speed: four capsules instead of a native dropdown
-    const speed=document.createElement('div');speed.className='x-seg';speed.setAttribute('role','group');speed.title=xt('Velocidad','Speed','Velocidade');speed.setAttribute('aria-label',speed.title);
-    const paintSpeed=()=>{for(const b of speed.children)b.setAttribute('aria-pressed',Number(b.dataset.v)===a.speed);};
+    // what is in the middle of the screen right now
+    const now=document.createElement('span');now.className='x-ambient-now';now.setAttribute('aria-live','off');
+    const centerCell=()=>{
+      const m=root.getBoundingClientRect(),cy=m.top+m.height/2;let best=null,bd=1e9;
+      for(const c of cells){if(c.hidden)continue;const r=c.getBoundingClientRect();if(r.bottom<m.top||r.top>m.bottom)continue;const d=Math.abs(r.top+r.height/2-cy)+Math.abs(r.left+r.width/2-m.left-m.width/2)*.35;if(d<bd){bd=d;best=c;}}
+      return best;
+    };
+    a.now=()=>{const c=centerCell();a.center=c?c._entry:null;now.textContent=c?c._entry.name:'';};
+    // speed of the automatic scroll (not of the videos): the arrows icon says so
+    const speed=document.createElement('div');speed.className='x-seg x-ambient-speed';speed.setAttribute('role','group');
+    speed.title=xt('Velocidad del desplazamiento (↑ ↓)','Scroll speed (↑ ↓)','Velocidade da rolagem (↑ ↓)');speed.setAttribute('aria-label',speed.title);
+    const sico=document.createElement('i');sico.innerHTML=window.icon('updown',15);speed.append(sico);
+    const paintSpeed=()=>{for(const b of speed.querySelectorAll('button'))b.setAttribute('aria-pressed',Number(b.dataset.v)===a.speed);};
     for(const v of [.5,1,2,4]){const b=document.createElement('button');b.type='button';b.dataset.v=v;b.textContent=v+'×';b.onclick=()=>{a.speed=v;localStorage.xAmbientSpeed=v;paintSpeed();};speed.append(b);}
     paintSpeed();
-    const exit=document.createElement('button');exit.type='button';exit.innerHTML=window.icon('close',18);exit.title=xt('Salir (Esc)','Exit (Esc)','Sair (Esc)');exit.onclick=exitAmbient;
-    bar2.append(pauseBtn,speed,exit);root.append(bar2);a.bar=bar2;
+    const ib=(ico,label,fn)=>{const b=document.createElement('button');b.type='button';b.innerHTML=window.icon(ico,18);b.title=label;b.setAttribute('aria-label',label);b.onclick=fn;return b;};
+    // jump: glide to another video of the whole wall, spotlight it, keep it selected; the list is not reshuffled
+    const jump=()=>{
+      const e=randomEntry(a.center);if(!e)return;
+      const cell=cells.find(c=>c._entry===e);if(!cell)return;
+      markCell(e,false);
+      a.hold=performance.now()+1500;
+      cell.scrollIntoView({block:'center',behavior:'smooth'});
+      for(const t of [650,1300])setTimeout(()=>{if(ambient===a&&!lb&&!a.moving)cell.scrollIntoView({block:'center'});},t);
+      cell.classList.remove('x-spot');void cell.offsetWidth;cell.classList.add('x-spot');
+      setTimeout(()=>cell.classList.remove('x-spot'),1700);
+    };
+    const view=()=>{if(a.center)openLightbox(a.center);};
+    a.jump=jump;a.view=view;
+    const diceBtn=ib('dice',xt('Saltar a otro video al azar (R)','Jump to another random video (R)','Ir para outro vídeo aleatório (R)'),jump);
+    const viewBtn=ib('expand',xt('Ver el video del centro (Enter)','Open the video in the middle (Enter)','Abrir o vídeo do centro (Enter)'),view);
+    const exit=ib('close',xt('Salir (Esc)','Exit (Esc)','Sair (Esc)'),exitAmbient);
+    const sep=()=>{const i=document.createElement('i');i.className='x-ambient-sep';return i;};
+    bar2.append(pauseBtn,speed,sep(),now,sep(),diceBtn,viewBtn,exit);root.append(bar2);a.bar=bar2;
+    a.nowTimer=setInterval(a.now,350);a.now();
     a.move=event=>{
       if(Math.abs(event.movementX)+Math.abs(event.movementY)<2)return;
-      a.moving=true;root.classList.add('active');clearTimeout(a.idle);
+      a.moving=true;root.classList.add('active');clearTimeout(a.idle);a.now();
       a.idle=setTimeout(()=>{a.moving=false;root.classList.remove('active');},2500);
     };
     root.addEventListener('pointermove',a.move);
     a.key=event=>{
-      if(event.key==='Escape'){event.preventDefault();event.stopPropagation();exitAmbient();}
+      if(lb)return;   // the viewer on top owns the keys
+      if(event.key==='r'||event.key==='R'){event.preventDefault();event.stopPropagation();a.jump();}
+      else if(event.key==='Enter'){event.preventDefault();event.stopPropagation();a.view();}
+      else if(event.key==='Escape'){event.preventDefault();event.stopPropagation();exitAmbient();}
       else if(event.code==='Space'){event.preventDefault();event.stopPropagation();toggle();}
       else if(event.key==='ArrowUp'||event.key==='ArrowDown'){
         event.preventDefault();event.stopPropagation();
@@ -517,7 +564,7 @@ function thumbGrid(root,list,hover,kind){
     const tick=ts=>{
       a.raf=requestAnimationFrame(tick);
       const dt=Math.min(64,a.last?ts-a.last:16);a.last=ts;
-      if(a.paused||a.moving||a.wrapping)return;
+      if(a.paused||a.moving||a.wrapping||lb||performance.now()<(a.hold||0))return;
       a.acc+=dt*.03*a.speed;
       const px=Math.floor(a.acc);
       if(px>=1){a.acc-=px;root.scrollTop+=px;}

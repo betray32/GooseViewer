@@ -877,8 +877,8 @@ div.control-dock .folder-controls #scanWrap{order:3}
 /* ambient mode */
 .xmode.ambient{background:#000;cursor:none}
 .xmode.ambient.active{cursor:default}
-.xmode.ambient>:not(.x-grid):not(.x-sentinel):not(.x-ambient-bar),.xmode.ambient .x-act{display:none!important}
-.xmode.ambient .x-item{pointer-events:none}
+.xmode.ambient>:not(.x-grid):not(.x-sentinel):not(.x-ambient-bar):not(.x-lightbox),.xmode.ambient .x-act{display:none!important}
+.xmode.ambient .x-item{pointer-events:auto}
 .xmode.ambient{transition:opacity .6s}
 .xmode.ambient.ambient-fade{opacity:0}
 .x-ambient-bar{position:fixed;left:50%;bottom:22px;transform:translate(-50%,16px);z-index:20;display:flex;align-items:center;gap:.4rem;padding:.35rem;border-radius:999px;background:#000c;border:1px solid #ffffff2a;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
@@ -1028,3 +1028,24 @@ html div.control-dock .window-controls>#langBtn{width:auto;min-width:4.6rem;heig
 .x-ambient-bar .x-seg button{width:auto;min-width:2.7rem;height:30px;padding:0 .6rem;border-radius:999px;background:transparent;color:#ffffffb0;font:inherit;font-size:.85rem;font-weight:700}
 .x-ambient-bar .x-seg button:hover{background:#ffffff22;color:#fff}
 .x-ambient-bar .x-seg button[aria-pressed=true]{background:linear-gradient(135deg,var(--accent),var(--accent-2,var(--accent)));color:#fff}
+
+/* viewer dice, next to the close button */
+.x-lb-dice{position:absolute;z-index:5;top:.8rem;right:calc(4rem + 38px + 8px);width:38px;height:38px;padding:0;border-radius:50%;border:1px solid #ffffff30;background:#000a;color:#fff;display:grid;place-items:center;cursor:pointer;transition:background .15s,transform .35s}
+.x-lb-dice:hover:not(:disabled){background:var(--accent);transform:rotate(180deg)}
+.x-lb-dice svg{display:block}
+.x-lightbox .x-caption{right:10.5rem}
+/* full screen: the viewer fills the screen and the bar becomes a small control strip */
+.xmode.ambient .x-lightbox{border-radius:0}
+.xmode.ambient .x-lb-stage{padding:3.4rem 4.2rem 1.4rem}
+.x-ambient-bar{gap:.35rem;padding:.4rem;max-width:min(94vw,860px)}
+.x-ambient-now{max-width:30ch;min-width:0;padding:0 .35rem;color:#fff;font-size:.82rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.x-ambient-now:empty{display:none}
+.x-ambient-sep{width:1px;height:22px;background:#ffffff2a;flex:none}
+.x-ambient-speed{display:inline-flex;align-items:center}
+.x-ambient-speed>i{display:grid;place-items:center;width:26px;color:#ffffffa0}
+.x-ambient-speed>i svg{display:block}
+.x-ambient-speed button{min-width:2.4rem!important;padding:0 .5rem!important}
+.x-item.x-spot{animation:xSpot 1.6s ease-out}
+@keyframes xSpot{0%{box-shadow:0 0 0 0 var(--accent),0 0 0 0 #fff0;transform:scale(1)}18%{box-shadow:0 0 0 4px var(--accent),0 0 38px 8px color-mix(in srgb,var(--accent) 60%,transparent);transform:scale(1.025)}100%{box-shadow:0 0 0 0 transparent;transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.x-item.x-spot{animation:none;outline:3px solid var(--accent)}.x-lb-dice{transition:none}}
+.xmode.ambient:has(.x-lightbox){cursor:default}
