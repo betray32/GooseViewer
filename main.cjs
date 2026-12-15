@@ -20,7 +20,9 @@ function resetLibrary(library) {
   clearLibraryMedia(library);
 }
 const collator = new Intl.Collator(undefined,{numeric:true});
-const formats = /^(mp4|m4v|webm|mov|mkv|avi|mpeg|mpg|wmv|flv|ts|m2ts|ogv|3gp|vob|asf|rmvb|gif)$/i;
+const formats = /^(mp4|m4v|webm|mov|mkv|avi|mpeg|mpg|wmv|flv|m2ts|ogv|3gp|vob|asf|rmvb|gif)$/i;
+// code/system folders never hold the user's media; skipping them keeps huge trees (node_modules, .git) fast and clean
+const skipDirs = /^(node_modules|\.git|\.svn|\.hg|\$RECYCLE\.BIN|System Volume Information|__pycache__|\.venv|venv)$/i;
 const images = /^(jpg|jpeg|png|webp|avif|bmp|ico)$/i;
 app.commandLine.appendSwitch('disable-http-cache');
 
@@ -36,7 +38,7 @@ async function scan(folder, nested, includeImages, output, progress, isCurrent) 
         readdir(current,{withFileTypes:true}).catch(() => []).then(items => {
           for (const entry of items) {
             const path = join(current,entry.name);
-            if (entry.isDirectory()) { if (nested) pending.push(path); continue; }
+            if (entry.isDirectory()) { if (nested && !skipDirs.test(entry.name)) pending.push(path); continue; }
             if (!entry.isFile()) continue;
             const extension = extname(path).slice(1);
             const photo = images.test(extension);

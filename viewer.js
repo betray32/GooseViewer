@@ -1358,12 +1358,16 @@ function renderList(){
   }
 }
 window.library.onScanProgress(count=>{if(scanning)$('status').textContent=t('scanning')+' '+count;});
-let scanning=false;
+let scanning=false,scanToken=0;
+function scanControls(on){$('choose').disabled=false;$('clear').disabled=false;$('nested').disabled=!on;$('images').disabled=!on;$('reset').disabled=!on;}
 async function scan(){
+  const token=++scanToken;
   scanning=true;$('status').textContent=t('scanning');
-  $('choose').disabled=true;$('nested').disabled=true;$('images').disabled=true;$('clear').disabled=true;$('reset').disabled=true;
+  scanControls(false);
   try{
-    entries=await window.library.scan($('nested').checked,$('images').checked);
+    const found=await window.library.scan($('nested').checked,$('images').checked);
+    if(token!==scanToken)return;
+    entries=found;
     selectedIds.clear();selectionMode=false;index=0;returnView=null;
     if($('shuffleLoad').checked){$('sort').value='shuffle';saveFilterPreference('sort');}
     if($('sort').value==='shuffle')gridOrder=new Map(shuffle(entries.map(entry=>entry.id)).map((id,i)=>[id,i]));
@@ -1372,7 +1376,7 @@ async function scan(){
     $('status').textContent=entries.length+' '+t('files');render();renderList();if(typeof applySavedMode==='function')applySavedMode();
   }
   catch(error){$('status').textContent=error.message;}
-  finally{scanning=false;$('choose').disabled=false;$('nested').disabled=false;$('images').disabled=false;$('clear').disabled=false;$('reset').disabled=false;}
+  finally{if(token===scanToken){scanning=false;scanControls(true);}}
 }
 function setPath(target){
   const box=$('path');
@@ -1640,6 +1644,7 @@ $('shuffleLoad').onchange=()=>saveFilterPreference('shuffleLoad');
 $('nested').onchange=$('images').onchange=event=>{saveFilterPreference(event.currentTarget.id);if($('path').dataset.full)scan();};
 async function clearSelection(reset){
   $('choose').disabled=true;
+  scanToken++;scanning=false;
   try{
     if(reset) await window.library.reset();
     else await window.library.clear();
@@ -1664,7 +1669,7 @@ async function clearSelection(reset){
     }
     render();renderList();
   }catch(error){$('status').textContent=error.message;}
-  finally{$('choose').disabled=false;}
+  finally{$('choose').disabled=false;$('nested').disabled=false;$('images').disabled=false;$('reset').disabled=false;}
 }
 $('clear').onclick=()=>clearSelection(false);
 $('reset').onclick=()=>{
