@@ -376,12 +376,26 @@ function thumbGrid(root,list,hover,kind){
   const fits=cell=>{const mode=localStorage.xOrient||'all',r=cell._ratio;return mode==='all'||!r||(mode==='tall'?r>1:r<=1);};
   function applyOrient(){for(const cell of cells)cell.hidden=!fits(cell);layoutSoon();schedule();}
   // in-place viewer: click a card to enlarge it, arrows move through the wall, Esc comes back
+  // the video you were watching stays highlighted (and selected for the other modes) in the wall
+  function markCell(entry,reveal){
+    if(!entry)return;
+    index=entries.indexOf(entry);activeId=entry.id;
+    grid.querySelector('.x-item.current')?.classList.remove('current');
+    const cell=cells.find(c=>c._entry===entry);
+    if(cell){
+      cell.classList.add('current');
+      if(reveal&&root.isConnected){const r=cell.getBoundingClientRect(),b=root.getBoundingClientRect();if(r.top<b.top||r.bottom>b.bottom)cell.scrollIntoView({block:'center',behavior:'smooth'});}
+    }
+    try{markCurrent();}catch{}
+  }
   function closeLightbox(){
     if(!lb)return;
+    const watched=lb.entry;
     document.removeEventListener('keydown',lb.key,true);
     if(lb.release){lb.release();lb.release=null;}
     for(const v of lb.el.querySelectorAll('video')){v.pause();v.removeAttribute('src');v.load();}
     lb.el.remove();lb=null;schedule();
+    markCell(watched,true);
   }
   function lbStep(dir){
     const seq=cells.filter(c=>!c.hidden).map(c=>c._entry);
@@ -399,6 +413,10 @@ function thumbGrid(root,list,hover,kind){
       Object.assign(el.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});
       el.addEventListener('click',event=>{if(event.target===el||event.target.classList.contains('x-lb-stage'))closeLightbox();});
       const key=event=>{
+        // Ctrl + arrows: previous / next video (plain arrows keep seeking inside the video, N / P also switch)
+        if(event.ctrlKey&&!event.altKey&&(event.key==='ArrowRight'||event.key==='ArrowLeft')){
+          event.preventDefault();event.stopPropagation();lbStep(event.key==='ArrowRight'?1:-1);return;
+        }
         if(event.key==='Escape'){
           event.preventDefault();event.stopPropagation();
           // videos: Esc first closes an open speed/zoom/info popup, then the viewer
@@ -437,9 +455,9 @@ function thumbGrid(root,list,hover,kind){
     const open=document.createElement('button');open.type='button';open.className='x-lb-open';
     open.textContent=xt('Abrir en Individual','Open in Individual','Abrir em Individual');
     open.onclick=()=>{const e=lb.entry;closeLightbox();openSingle(e);};
-    el.append(stage,xCaption(entry),nav('‹',-1,xt('Anterior (P)','Previous (P)','Anterior (P)')),nav('›',1,xt('Siguiente (N)','Next (N)','Próximo (N)')),open,close);
+    el.append(stage,xCaption(entry,xt('N / P o Ctrl + ← → cambian de video','N / P or Ctrl + ← → switch video','N / P ou Ctrl + ← → trocam de vídeo')),nav('‹',-1,xt('Anterior (P)','Previous (P)','Anterior (P)')),nav('›',1,xt('Siguiente (N)','Next (N)','Próximo (N)')),open,close);
     if(media.tagName==='VIDEO')media.play().catch(()=>{});
-    index=entries.indexOf(entry);
+    markCell(entry,false);
   }
   // ambient mode: the wall alone, full screen, drifting down by itself; it stops while the mouse moves
   function exitAmbient(){
