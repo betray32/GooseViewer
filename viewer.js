@@ -1397,9 +1397,9 @@ function renderList(){
 window.library.onScanProgress(count=>{if(scanning)$('status').textContent=t('scanning')+' '+count;});
 let scanning=false,scanToken=0;
 function scanControls(on){$('choose').disabled=false;$('clear').disabled=false;$('nested').disabled=!on;$('images').disabled=!on;$('reset').disabled=!on;}
-let streamBuf=[],streamTimer=0,streamed=false,keepListScroll=false;
+let streamBuf=[],streamTimer=0,streamed=false,keepListScroll=false,holdForShuffle=false;
 function startLoaded(list){
-  entries=list;
+  entries=list;activeId='';
   selectedIds.clear();selectionMode=false;index=0;returnView=null;
   if($('shuffleLoad').checked){$('sort').value='shuffle';saveFilterPreference('sort');}
   reshuffle();
@@ -1425,13 +1425,14 @@ function flushStream(){
   }
 }
 window.library.onScanBatch((token,batch)=>{
-  if(!scanning||token!==scanToken)return;
+  if(!scanning||token!==scanToken||holdForShuffle)return;
   for(const item of batch)streamBuf.push(item);
   if(!streamTimer)streamTimer=setTimeout(flushStream,streamed?600:120);
 });
 async function scan(){
   const token=++scanToken;
   clearTimeout(streamTimer);streamTimer=0;streamBuf=[];streamed=false;
+  holdForShuffle=$('shuffleLoad').checked||$('sort').value==='shuffle';   // shuffled loads show nothing until everything is shuffled, then start at the top
   scanning=true;$('status').textContent=t('scanning');
   scanControls(false);
   try{
@@ -1439,10 +1440,10 @@ async function scan(){
     if(token!==scanToken)return;
     clearTimeout(streamTimer);streamTimer=0;streamBuf=[];
     if(streamed){
-      entries=found;reshuffle();
+      entries=found;reshuffle();   // non-shuffled order: keep what the user already sees
       if(!slots.length)slots=filteredEntries().slice(0,Number($('count').value)).map(({entry})=>entry);
       $('status').textContent=entries.length+' '+t('files');
-      keepListScroll=true;renderList();
+      keepListScroll=false;renderList();$('list').scrollTop=0;
       if(refillSlots()&&mosaic&&!browsing)render();
     }else{
       startLoaded(found);
