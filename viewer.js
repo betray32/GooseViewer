@@ -1999,7 +1999,7 @@ function attachRail(el,{mount=document.body,label=null,bounce=false}={}){
   new MutationObserver(()=>{watch();scheduleMeasure();}).observe(el,{childList:true});
   watch();
   addEventListener('resize',scheduleMeasure);
-  const api={rail,measure:scheduleMeasure,stop,destroy(){stop();rail.remove();resize.disconnect();removeEventListener('resize',scheduleMeasure);el.classList.remove('rail-host');rails.delete(el);}};
+  const api={rail,measure:scheduleMeasure,stop,setBounce(on){bounce=on;if(!on){b=0;bv=0;el.style.removeProperty('--bounce');}},destroy(){stop();rail.remove();resize.disconnect();removeEventListener('resize',scheduleMeasure);el.classList.remove('rail-host');rails.delete(el);}};
   rails.set(el,api);scheduleMeasure();
   return api;
 }

@@ -490,7 +490,9 @@ function thumbGrid(root,list,hover,kind){
   function exitAmbient(){
     if(!ambient)return;
     const a=ambient;ambient=null;
-    cancelAnimationFrame(a.raf);clearTimeout(a.idle);clearTimeout(a.wrap);clearInterval(a.nowTimer);grid.style.transform='';
+    cancelAnimationFrame(a.raf);clearTimeout(a.idle);clearTimeout(a.wrap);clearInterval(a.nowTimer);grid.style.removeProperty('--drift');
+    root.removeEventListener('wheel',a.wheel,true);
+    if(a.rail){a.rail.rail.removeEventListener('pointerdown',a.railDown);a.rail.rail.removeEventListener('pointermove',a.railMove);a.rail.setBounce(false);document.body.append(a.rail.rail);setTimeout(()=>a.rail.measure(),120);}
     document.removeEventListener('keydown',a.key,true);document.removeEventListener('fullscreenchange',a.fs);
     root.removeEventListener('pointermove',a.move);
     a.bar.remove();root.classList.remove('ambient','active','paused','ambient-fade');
@@ -500,29 +502,42 @@ function thumbGrid(root,list,hover,kind){
   async function enterAmbient(){
     if(ambient)return;
     closeLightbox();
-    const a=ambient={paused:false,moving:false,wrapping:false,speed:Number(localStorage.xAmbientSpeed)||1,acc:0,last:0,raf:0,idle:0,wrap:0};
+    const a=ambient={paused:false,moving:false,wrapping:false,speed:1,auto:true,acc:0,last:0,raf:0,idle:0,wrap:0};
     root.classList.add('ambient');
     const bar2=document.createElement('div');bar2.className='x-ambient-bar';
-    const pauseBtn=document.createElement('button');pauseBtn.type='button';
-    const paint=()=>{pauseBtn.innerHTML=window.icon(a.paused?'play':'pause',18);pauseBtn.title=a.paused?xt('Reanudar el desplazamiento (Espacio)','Resume scrolling (Space)','Retomar a rolagem (Espaço)'):xt('Pausar el desplazamiento (Espacio)','Pause scrolling (Space)','Pausar a rolagem (Espaço)');pauseBtn.setAttribute('aria-label',pauseBtn.title);root.classList.toggle('paused',a.paused);};
-    const toggle=()=>{a.paused=!a.paused;paint();};
-    pauseBtn.onclick=toggle;paint();
-    // what is in the middle of the screen right now
-    const now=document.createElement('span');now.className='x-ambient-now';now.setAttribute('aria-live','off');
+    // row 1: what is in the middle of the screen
+    const head=document.createElement('div');head.className='x-ambient-head';
+    const now=document.createElement('strong');now.className='x-ambient-now';
+    const count=document.createElement('span');count.className='x-ambient-count';
+    head.append(now,count);
+    const spotOf=(x,y)=>document.elementFromPoint(x,y)?.closest?.('.x-item');
     const centerCell=()=>{
-      const m=root.getBoundingClientRect(),cy=m.top+m.height/2;let best=null,bd=1e9;
-      for(const c of cells){if(c.hidden)continue;const r=c.getBoundingClientRect();if(r.bottom<m.top||r.top>m.bottom)continue;const d=Math.abs(r.top+r.height/2-cy)+Math.abs(r.left+r.width/2-m.left-m.width/2)*.35;if(d<bd){bd=d;best=c;}}
-      return best;
+      // cheap: ask the browser what is under the middle of the screen, nudging a few px if that lands in a gap
+      const cx=innerWidth/2,cy=innerHeight/2;
+      for(const [dx,dy] of [[0,0],[14,0],[-14,0],[0,14],[0,-14],[40,40],[-40,-40]]){const c=spotOf(cx+dx,cy+dy);if(c&&!c.hidden)return c;}
+      return null;
     };
-    a.now=()=>{const c=centerCell();a.center=c?c._entry:null;now.textContent=c?c._entry.name:'';};
-    // speed of the automatic scroll (not of the videos): the arrows icon says so
+    a.now=()=>{
+      const c=centerCell();a.center=c?c._entry:a.center;
+      const name=a.center?a.center.name:'';
+      if(now.textContent!==name)now.textContent=name;
+      const at=a.center?list.indexOf(a.center)+1:0;count.textContent=at?at+' / '+list.length:'';
+    };
+    // row 2, left: automatic scroll (switch) and its speed
+    const autoSw=document.createElement('button');autoSw.type='button';autoSw.className='x-switch';autoSw.setAttribute('role','switch');
+    const swLabel=xt('Desplazamiento automático','Auto-scroll','Rolagem automática');
+    autoSw.innerHTML='<i class="x-switch-track"><i></i></i><span>'+swLabel+'</span>';
+    autoSw.title=xt('Activa o desactiva el desplazamiento solo (Espacio)','Turn automatic scrolling on or off (Space)','Liga ou desliga a rolagem automática (Espaço)');
     const speed=document.createElement('div');speed.className='x-seg x-ambient-speed';speed.setAttribute('role','group');
-    speed.title=xt('Velocidad del desplazamiento (↑ ↓)','Scroll speed (↑ ↓)','Velocidade da rolagem (↑ ↓)');speed.setAttribute('aria-label',speed.title);
-    const sico=document.createElement('i');sico.innerHTML=window.icon('updown',15);speed.append(sico);
+    speed.setAttribute('aria-label',xt('Velocidad del desplazamiento','Scroll speed','Velocidade da rolagem'));speed.title=speed.getAttribute('aria-label')+' (↑ ↓)';
     const paintSpeed=()=>{for(const b of speed.querySelectorAll('button'))b.setAttribute('aria-pressed',Number(b.dataset.v)===a.speed);};
-    for(const v of [.5,1,2,4]){const b=document.createElement('button');b.type='button';b.dataset.v=v;b.textContent=v+'×';b.onclick=()=>{a.speed=v;localStorage.xAmbientSpeed=v;paintSpeed();};speed.append(b);}
-    paintSpeed();
-    const ib=(ico,label,fn)=>{const b=document.createElement('button');b.type='button';b.innerHTML=window.icon(ico,18);b.title=label;b.setAttribute('aria-label',label);b.onclick=fn;return b;};
+    const paint=()=>{autoSw.setAttribute('aria-checked',a.auto);speed.classList.toggle('off',!a.auto);for(const b of speed.querySelectorAll('button'))b.disabled=!a.auto;};
+    for(const v of [.5,1,2,4]){const b=document.createElement('button');b.type='button';b.dataset.v=v;b.textContent=v+'×';b.onclick=()=>{a.speed=v;paintSpeed();};speed.append(b);}
+    const toggle=()=>{a.auto=!a.auto;paint();wake();};
+    autoSw.onclick=toggle;paintSpeed();paint();
+    const left=document.createElement('div');left.className='x-ambient-left';left.append(autoSw,speed);
+    // row 2, right: labelled actions with their key
+    const act=(ico,text,hint,fn)=>{const b=document.createElement('button');b.type='button';b.className='x-ambient-act';b.innerHTML=window.icon(ico,17)+'<span>'+text+'</span><kbd>'+hint+'</kbd>';b.onclick=fn;return b;};
     // jump: glide to another video of the whole wall, spotlight it, keep it selected; the list is not reshuffled
     const jump=()=>{
       const e=randomEntry(a.center);if(!e)return;
@@ -534,18 +549,32 @@ function thumbGrid(root,list,hover,kind){
       cell.classList.remove('x-spot');void cell.offsetWidth;cell.classList.add('x-spot');
       setTimeout(()=>cell.classList.remove('x-spot'),1700);
     };
-    const view=()=>{if(a.center)openLightbox(a.center);};
+    const view=()=>{a.now();if(a.center)openLightbox(a.center);};
     a.jump=jump;a.view=view;
-    const diceBtn=ib('dice',xt('Saltar a otro video al azar (R)','Jump to another random video (R)','Ir para outro vídeo aleatório (R)'),jump);
-    const viewBtn=ib('expand',xt('Ver el video del centro (Enter)','Open the video in the middle (Enter)','Abrir o vídeo do centro (Enter)'),view);
-    const exit=ib('close',xt('Salir (Esc)','Exit (Esc)','Sair (Esc)'),exitAmbient);
-    const sep=()=>{const i=document.createElement('i');i.className='x-ambient-sep';return i;};
-    bar2.append(pauseBtn,speed,sep(),now,sep(),diceBtn,viewBtn,exit);root.append(bar2);a.bar=bar2;
-    a.nowTimer=setInterval(a.now,350);a.now();
+    const right=document.createElement('div');right.className='x-ambient-right';
+    right.append(
+      act('dice',xt('Al azar','Random','Aleatório'),'R',jump),
+      act('expand',xt('Abrir','Open','Abrir'),'Enter',view),
+      act('close',xt('Salir','Exit','Sair'),'Esc',exitAmbient));
+    const row=document.createElement('div');row.className='x-ambient-row';row.append(left,right);
+    bar2.append(head,row);root.append(bar2);a.bar=bar2;
+    // the bar shows while you move the mouse or touch a key, then gets out of the way
+    const wake=()=>{root.classList.add('active');clearTimeout(a.idle);a.idle=setTimeout(()=>{a.moving=false;root.classList.remove('active');},2500);};
+    a.wake=wake;
+    a.nowTimer=setInterval(a.now,400);a.now();
+    // our own rail (with the bounce) lives inside the full screen; hands off while you use it or the wheel
+    const rr=rails.get(root);
+    if(rr){a.rail=rr;root.append(rr.rail);rr.setBounce(true);}
+    const hold=()=>{a.hold=performance.now()+2500;};
+    a.wheel=event=>{if(!event.ctrlKey)hold();};
+    root.addEventListener('wheel',a.wheel,{passive:true,capture:true});
+    a.railDown=()=>{hold();};
+    a.rail?.rail.addEventListener('pointerdown',a.railDown);
+    a.railMove=event=>{if(event.buttons)hold();};
+    a.rail?.rail.addEventListener('pointermove',a.railMove);
     a.move=event=>{
       if(Math.abs(event.movementX)+Math.abs(event.movementY)<2)return;
-      a.moving=true;root.classList.add('active');clearTimeout(a.idle);a.now();
-      a.idle=setTimeout(()=>{a.moving=false;root.classList.remove('active');},2500);
+      a.moving=true;a.wake();a.now();
     };
     root.addEventListener('pointermove',a.move);
     a.key=event=>{
@@ -554,10 +583,11 @@ function thumbGrid(root,list,hover,kind){
       else if(event.key==='Enter'){event.preventDefault();event.stopPropagation();a.view();}
       else if(event.key==='Escape'){event.preventDefault();event.stopPropagation();exitAmbient();}
       else if(event.code==='Space'){event.preventDefault();event.stopPropagation();toggle();}
+      else if(event.key==='ArrowUp'||event.key==='ArrowDown'){a.wake();}
       else if(event.key==='ArrowUp'||event.key==='ArrowDown'){
         event.preventDefault();event.stopPropagation();
         const all=[.5,1,2,4],at=Math.max(0,Math.min(all.length-1,all.indexOf(a.speed)+(event.key==='ArrowUp'?1:-1)));
-        a.speed=all[at];localStorage.xAmbientSpeed=a.speed;paintSpeed();
+        a.speed=all[at];paintSpeed();
       }
     };
     document.addEventListener('keydown',a.key,true);
@@ -565,17 +595,19 @@ function thumbGrid(root,list,hover,kind){
     try{await root.requestFullscreen();}catch{}
     if(ambient!==a)return;
     document.addEventListener('fullscreenchange',a.fs);
+    if(shown<list.length)more();   // one extra batch ahead of the drift, so nothing pops in
+    a.rail?.measure();setTimeout(()=>a.rail?.measure(),250);
     const tick=ts=>{
       a.raf=requestAnimationFrame(tick);
       const dt=Math.min(64,a.last?ts-a.last:16);a.last=ts;
-      if(a.paused||a.moving||a.wrapping||lb||performance.now()<(a.hold||0))return;
+      if(!a.auto||a.moving||a.wrapping||lb||performance.now()<(a.hold||0))return;
       // sub-pixel drift: scrollTop only moves in whole pixels, the leftover fraction is a GPU translate of the grid,
       // so even 0.5x (15 px/s) glides at the display's frame rate instead of stepping
       if(Math.abs(root.scrollTop-a.base)>1.5||a.pos===undefined)a.pos=root.scrollTop;   // someone else moved the wall: follow it
       a.pos+=dt*.03*a.speed;
       const whole=Math.floor(a.pos);
       root.scrollTop=whole;a.base=root.scrollTop;
-      grid.style.transform='translate3d(0,'+(-(a.pos-whole)).toFixed(3)+'px,0)';
+      grid.style.setProperty('--drift',(-(a.pos-whole)).toFixed(3)+'px');
       if(shown>=list.length&&root.scrollHeight>root.clientHeight*1.2&&root.scrollTop+root.clientHeight>=root.scrollHeight-6){
         a.wrapping=true;root.classList.add('ambient-fade');
         a.wrap=setTimeout(()=>{root.scrollTop=0;root.classList.remove('ambient-fade');a.wrap=setTimeout(()=>{a.wrapping=false;},450);},650);

@@ -877,12 +877,12 @@ div.control-dock .folder-controls #scanWrap{order:3}
 /* ambient mode */
 .xmode.ambient{background:#000;cursor:none}
 .xmode.ambient.active{cursor:default}
-.xmode.ambient>:not(.x-grid):not(.x-sentinel):not(.x-ambient-bar):not(.x-lightbox),.xmode.ambient .x-act{display:none!important}
+.xmode.ambient>:not(.x-grid):not(.x-sentinel):not(.x-ambient-bar):not(.x-lightbox):not(.rail),.xmode.ambient .x-act{display:none!important}
 .xmode.ambient .x-item{pointer-events:auto}
 .xmode.ambient{transition:opacity .6s}
 .xmode.ambient.ambient-fade{opacity:0}
 .x-ambient-bar{position:fixed;left:50%;bottom:22px;transform:translate(-50%,16px);z-index:20;display:flex;align-items:center;gap:.4rem;padding:.35rem;border-radius:999px;background:#000c;border:1px solid #ffffff2a;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
-.xmode.ambient.active .x-ambient-bar,.xmode.ambient.paused .x-ambient-bar{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.xmode.ambient.active .x-ambient-bar{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 .x-ambient-bar button,.x-ambient-bar select{height:36px;min-width:36px;border:0;border-radius:999px;background:#ffffff1c;color:#fff;font:inherit;padding:0 .7rem;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
 .x-ambient-bar button:hover{background:var(--accent)}
 @media (prefers-reduced-motion:reduce){.xmode-masonry.x-bloom .x-item,.x-lightbox{animation:none}.x-act,.x-grid.x-shuffling{transition:none}}
@@ -1059,3 +1059,55 @@ html div.control-dock .window-controls>#langBtn{width:auto;min-width:4.6rem;heig
 .x-orient button[aria-pressed=true] span{max-width:7rem;opacity:1;margin-left:.4rem}
 .x-orient button[aria-pressed=false]:hover{background:#ffffff1c}
 @media (prefers-reduced-motion:reduce){.x-orient button,.x-orient button span{transition:none}}
+
+/* full screen wall: GPU layer for the drift + our rail's bounce share one transform */
+.xmode.ambient .x-grid{transform:translate3d(0,calc(var(--bounce,0px) + var(--drift,0px)),0);will-change:transform;backface-visibility:hidden}
+.xmode.ambient .rail{z-index:30}
+/* full screen control panel: two clear rows */
+.xmode .x-ambient-bar{display:grid;gap:.55rem;justify-items:stretch;width:min(92vw,720px);padding:.7rem .8rem .75rem;border-radius:22px;background:#0b0912e8;border:1px solid #ffffff26;box-shadow:0 18px 50px #000c;backdrop-filter:blur(14px);max-width:none}
+.x-ambient-head{display:flex;align-items:baseline;gap:.8rem;min-width:0;padding:0 .2rem}
+.x-ambient-now{flex:1;min-width:0;max-width:none;padding:0;font-size:.95rem;font-weight:700;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff}
+.x-ambient-count{flex:none;font-size:.8rem;color:#ffffff99;font-variant-numeric:tabular-nums}
+.x-ambient-row{display:flex;align-items:center;justify-content:space-between;gap:.8rem;flex-wrap:wrap}
+.x-ambient-left,.x-ambient-right{display:flex;align-items:center;gap:.5rem}
+.x-switch{height:36px;display:inline-flex;align-items:center;gap:.55rem;padding:0 .8rem 0 .45rem;border:0;border-radius:999px;background:#ffffff14;color:#fff;font:inherit;font-size:.85rem;font-weight:600;cursor:pointer}
+.x-switch:hover{background:#ffffff22}
+.x-switch-track{position:relative;flex:none;width:34px;height:20px;border-radius:999px;background:#ffffff33;transition:background .2s}
+.x-switch-track>i{position:absolute;left:3px;top:3px;width:14px;height:14px;border-radius:50%;background:#fff;transition:transform .2s}
+.x-switch[aria-checked=true] .x-switch-track{background:linear-gradient(135deg,var(--accent),var(--accent-2,var(--accent)))}
+.x-switch[aria-checked=true] .x-switch-track>i{transform:translateX(14px)}
+.x-ambient-speed{background:#ffffff12;transition:opacity .2s}
+.x-ambient-speed.off{opacity:.38}
+.x-ambient-speed button:disabled{cursor:default}
+.x-ambient-act{height:36px;display:inline-flex;align-items:center;gap:.45rem;padding:0 .5rem 0 .8rem;border:0;border-radius:999px;background:#ffffff1c;color:#fff;font:inherit;font-size:.85rem;font-weight:600;cursor:pointer}
+.x-ambient-act:hover{background:var(--accent)}
+.x-ambient-act kbd{min-width:1.6rem;padding:.12rem .4rem;border-radius:6px;background:#00000066;border:1px solid #ffffff2a;font:inherit;font-size:.7rem;font-weight:700;color:#ffffffc8;text-align:center}
+.x-ambient-act svg{display:block;flex:none}
+@media (max-width:760px){.x-ambient-act span{display:none}.x-ambient-act{padding:0 .5rem}}
+@media (prefers-reduced-motion:reduce){.x-switch-track,.x-switch-track>i,.x-ambient-speed{transition:none}}
+
+/* the full screen panel speaks the same language as the masonry toolbar: skin panel, accent line, soft squares */
+.xmode-masonry .x-zoomwrap{background:none}
+.xmode .x-ambient-bar{background:color-mix(in srgb,var(--panel,#14101f) 90%,transparent);border:1px solid var(--accent-line);border-radius:16px;box-shadow:0 10px 34px #000a,0 0 22px color-mix(in srgb,var(--glow,var(--accent)) 22%,transparent)}
+.x-ambient-now{color:var(--text,#fff)}
+.x-ambient-count{color:var(--text-muted,#ffffff99)}
+.x-ambient-bar .x-ambient-speed{border-radius:10px;padding:2px;gap:2px;background:#ffffff12}
+.x-ambient-bar .x-ambient-speed button{height:30px;min-width:2.5rem;padding:0 .5rem;border-radius:8px;background:transparent;color:#ffffffa6;font-size:.82rem;font-weight:700}
+.x-ambient-bar .x-ambient-speed button:hover:not(:disabled){background:#ffffff1c;color:#fff}
+.x-ambient-bar .x-ambient-speed button[aria-pressed=true]{background:linear-gradient(135deg,var(--accent),var(--accent-2,var(--accent)));color:#fff}
+.x-ambient-speed>i{display:none}
+.x-switch{height:34px;border-radius:10px;background:#ffffff12;padding:0 .75rem 0 .5rem}
+.x-ambient-act{height:34px;border-radius:10px;background:#ffffff14;padding:0 .45rem 0 .7rem;color:var(--text,#fff)}
+.x-ambient-act:hover{background:var(--accent);color:#fff}
+.x-ambient-act kbd{background:#0006}
+.x-ambient-left{padding-right:.2rem}
+.x-ambient-right{padding-left:.7rem;border-left:1px solid #ffffff1c}
+@media (max-width:760px){.x-ambient-right{padding-left:.4rem}}
+.xmode .x-ambient-bar{width:min(94vw,900px)}
+.x-ambient-row{flex-wrap:nowrap}
+@media (max-width:900px){.x-ambient-row{flex-wrap:wrap}.x-ambient-right{padding-left:0;border-left:0}}
+.x-switch,.x-ambient-act,.x-ambient-speed button{white-space:nowrap;flex:none}
+.xmode .x-ambient-bar{width:min(96vw,980px)}
+@media (max-width:980px){.x-ambient-row{flex-wrap:wrap}}
+.xmode .x-ambient-bar{width:max-content;min-width:min(92vw,760px);max-width:96vw;box-sizing:border-box}
+.x-ambient-row{gap:1.2rem}
