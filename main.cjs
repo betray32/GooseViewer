@@ -263,6 +263,11 @@ else app.whenReady().then(() => {
     media.delete(id);library.mediaIds.delete(id);
     return true;
   });
+  ipcMain.handle('app-info', () => ({ version: app.getVersion() }));
+  ipcMain.handle('open-external', (event,url) => {
+    // only the project's own GitHub pages
+    if (typeof url === 'string' && url.startsWith('https://github.com/betray32/GooseViewer')) shell.openExternal(url);
+  });
   ipcMain.handle('reveal', (event,id)=>{
     const entry=ownedEntry(event,id);
     if(entry)shell.showItemInFolder(entry.path);

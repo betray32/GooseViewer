@@ -95,6 +95,28 @@ function setMode(id,persist=true){
   $('single').onclick=()=>{extraMode='';localStorage.viewMode='single';single();};
   $('mosaic').onclick=()=>{extraMode='';localStorage.viewMode='mosaic';mosaicClick();};
 }
+/* ---------- about card in the settings ---------- */
+const REPO='https://github.com/betray32/GooseViewer';
+Object.assign(ICONS,{github:'<path d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/>',bug:'<path d="M8 2l1.9 1.9M16 2l-1.9 1.9M9 7.1V6a3 3 0 0 1 6 0v1.1"/><path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6zM12 20v-9M6 13H2M22 13h-4M6 17l-3 1M18 17l3 1M6 9L3 8M18 9l3-1"/>',tag:'<path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.3"/>'});
+function buildAbout(version){
+  let card=$('aboutCard');
+  if(!card){card=document.createElement('section');card.id='aboutCard';card.className='set-card set-wide';document.querySelector('#settingsDialog .settings-body').append(card);}
+  const link=(ico,text,url)=>'<button type="button" class="about-link" data-url="'+url+'">'+window.icon(ico,16)+'<span>'+text+'</span></button>';
+  card.innerHTML='<header><h3>'+xt('Acerca de','About','Sobre')+'</h3></header>'
+    +'<div class="about"><img class="about-logo" src="build/icon.png" alt="">'
+    +'<div class="about-text"><strong>GooseViewer</strong>'
+    +'<span class="about-ver">'+window.icon('tag',13)+' '+xt('Versión','Version','Versão')+' '+(version||'…')+'</span>'
+    +'<p>'+xt('Visor de videos, GIFs e imágenes locales: biblioteca, mosaico, masonry y más modos. Tus archivos nunca salen de tu equipo.','Viewer for local videos, GIFs and images: library, mosaic, masonry and more modes. Your files never leave your computer.','Visualizador de vídeos, GIFs e imagens locais: biblioteca, mosaico, masonry e mais modos. Seus arquivos nunca saem do seu computador.')+'</p>'
+    +'<small>'+xt('Hecho por','Made by','Feito por')+' betray32</small></div></div>'
+    +'<div class="about-links">'+link('github','GitHub',REPO)+link('tag',xt('Versiones','Releases','Versões'),REPO+'/releases')+link('bug',xt('Reportar un problema','Report a problem','Relatar um problema'),REPO+'/issues')+'</div>';
+  for(const b of card.querySelectorAll('.about-link'))b.onclick=()=>window.library.openExternal(b.dataset.url);
+}
+{
+  let version='';
+  buildAbout(version);
+  window.library.appInfo().then(info=>{version=info.version;buildAbout(version);}).catch(()=>{});
+  $('language').addEventListener('change',()=>buildAbout(version));
+}
 let modeApplied=false;
 function applySavedMode(){
   if(modeApplied)return;modeApplied=true;
@@ -784,7 +806,7 @@ applySideView();paintSideButton();
   const dialog=document.getElementById('settingsDialog'),body=dialog?.querySelector('.settings-body');
   if(!dialog||!body)return;
   const cards=[...body.querySelectorAll(':scope>.set-card')];
-  const ICONS=['layoutApp','info','window','keyboard'];
+  const ICONS=['layoutApp','info','window','keyboard','github'];
   const shell=document.createElement('div');shell.className='set-shell';
   const nav=document.createElement('nav');nav.className='set-nav';nav.setAttribute('role','tablist');
   body.before(shell);shell.append(nav,body);

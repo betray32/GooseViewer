@@ -904,3 +904,19 @@ div.control-dock .folder-controls #scanWrap{order:3}
 .x-zoombar .x-barbtn:hover{background:#ffffff2a;color:#fff}
 .x-zoombar .x-barbtn.on{background:linear-gradient(135deg,var(--accent),var(--accent-2,var(--accent)));color:#fff}
 @media (max-width:900px){.xmode-masonry .x-zoomwrap .x-zoombar{flex-wrap:wrap;justify-content:center}.x-zoombar input[type=range]{width:5rem}}
+
+/* reset confirmation: centered */
+#resetDialog{text-align:center}
+#resetDialog .dialog-actions{justify-content:center}
+/* about card */
+.about{display:flex;align-items:center;gap:1.1rem}
+.about-logo{width:84px;height:84px;border-radius:20px;flex:none;box-shadow:0 8px 28px color-mix(in srgb,var(--accent) 45%,transparent)}
+.about-text{display:grid;gap:.3rem;min-width:0}
+.about-text strong{font-size:1.35rem;letter-spacing:.01em}
+.about-text p{margin:.1rem 0;line-height:1.45;color:var(--muted,#b9aecb);max-width:46ch}
+.about-text small{color:var(--muted,#b9aecb)}
+.about-ver{display:inline-flex;align-items:center;gap:.35rem;width:max-content;padding:.15rem .6rem;border-radius:999px;font-size:.8rem;font-weight:600;background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 30%,transparent),color-mix(in srgb,var(--accent-2,var(--accent)) 22%,transparent));border:1px solid var(--accent-line)}
+.about-links{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1rem}
+.about-link{display:inline-flex;align-items:center;gap:.45rem;padding:.5rem .9rem;border-radius:10px;border:1px solid var(--accent-line);background:var(--panel-2);color:var(--text);font:inherit;cursor:pointer;transition:background .15s,transform .15s}
+.about-link:hover{background:linear-gradient(135deg,var(--accent),var(--accent-2,var(--accent)));color:#fff;transform:translateY(-1px)}
+@media (max-width:560px){.about{flex-direction:column;text-align:center}.about-text{justify-items:center}}

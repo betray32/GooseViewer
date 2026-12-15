@@ -1,6 +1,8 @@
 const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('library',{
   choose:()=>ipcRenderer.invoke('choose'),
+  appInfo:()=>ipcRenderer.invoke('app-info'),
+  openExternal:url=>ipcRenderer.invoke('open-external',url),
   scanPhotos:nested=>ipcRenderer.invoke('scan-photos',nested),
   scan:(nested,images,token)=>ipcRenderer.invoke('scan',nested,images,token),
   clear:()=>ipcRenderer.invoke('clear-folder'),
