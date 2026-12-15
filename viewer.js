@@ -19,6 +19,7 @@ const ICONS={
  shrink:'<path d="M8 3v3a2 2 0 0 1-2 2H3"/><path d="M21 8h-3a2 2 0 0 1-2-2V3"/><path d="M3 16h3a2 2 0 0 1 2 2v3"/><path d="M16 21v-3a2 2 0 0 1 2-2h3"/>',
  zoomOut:'<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/><path d="M8 11h6"/>',
  zoomIn:'<circle cx="10.5" cy="10.5" r="6.6" fill="currentColor" fill-opacity=".16"/><path d="m20.2 20.2-4.9-4.9" stroke-width="2.6"/><path d="M10.5 7.6v5.8M7.6 10.5h5.8" stroke-width="2"/>',
+ check:'<path d="m5 12.5 4.5 4.5L19 7"/>',
  photo:'<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="1.6"/><path d="m21 15-5-5L5 21"/>',
  gear:'<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
  close:'<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
@@ -971,7 +972,8 @@ function filteredEntries(){
   const minBytes=custom?parseSize($('sizeMin').value):null,maxBytes=custom?parseSize($('sizeMax').value):null;
   const type=$('type').value;
   const order=$('sort').value;
-  const hidePhotos=extraPhotos&&!$('images').checked&&!(extraMode==='wall'&&!browsing&&!mosaic);
+  // photos found on demand only show in the modes that ask for them: the wall, and Masonry while its "Fotos" toggle is on
+  const hidePhotos=extraPhotos&&!$('images').checked&&!(!browsing&&!mosaic&&(extraMode==='wall'||(extraMode==='masonry'&&localStorage.xMasonryPhotos==='1')));
   const key=[query,days,days?Math.floor(Date.now()/60000):0,size,minBytes,maxBytes,type,order,gridOrder.size,hidePhotos].join('|');
   if(key===memoKey&&gridOrder===memoGrid)return memoResult;
   const band=size===''||custom?-1:Number(size);

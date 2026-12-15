@@ -400,9 +400,25 @@ function thumbGrid(root,list,hover,kind){
       if(hoveredThumb&&hoverSound){hoveredThumb.muted=hoverVol===0;hoveredThumb.volume=hoverVol;}
     };
     volGroup.append(volIcon,vol,volText);
+    // photos from the folder (off by default: Masonry is for videos); one click, tick on, the photos of the selected folder join the wall
+    const photoBtn=document.createElement('button');photoBtn.type='button';photoBtn.className='x-photos';
+    const paintPhotos=()=>{
+      const on=masonryPhotos(),loading=on&&masonryLoading,n=on?list.filter(e=>e.photo||e.gif).length:0;
+      photoBtn.setAttribute('aria-pressed',on);photoBtn.classList.toggle('busy',loading);
+      photoBtn.innerHTML='<i class="x-tick">'+window.icon('check',11)+'</i>'+window.icon('photo',16)+'<span>'+xt('Fotos','Photos','Fotos')+'</span>'+(on&&!loading?'<b>'+n+'</b>':'');
+      photoBtn.title=on?(loading?xt('Buscando fotos en la carpeta…','Looking for photos in the folder…','Procurando fotos na pasta…'):n?xt('Fotos de la carpeta incluidas. Clic para quitarlas','Folder photos included. Click to remove them','Fotos da pasta incluídas. Clique para removê-las'):xt('Esta carpeta no tiene fotos. Clic para desactivar','This folder has no photos. Click to turn off','Esta pasta não tem fotos. Clique para desativar')):xt('Incluir las fotos de la carpeta seleccionada','Include the photos of the selected folder','Incluir as fotos da pasta selecionada');
+      photoBtn.setAttribute('aria-label',photoBtn.title);
+    };
+    paintPhotos();
+    photoBtn.onclick=()=>{
+      localStorage.xMasonryPhotos=masonryPhotos()?'0':'1';
+      xRestore={scroll:root.scrollTop,shown:root._shown?.()||0};
+      render();
+    };
+    const photoGroup=document.createElement('div');photoGroup.className='x-group';photoGroup.append(photoBtn);
     const amb=barBtn('expand',xt('Modo ambiente: pantalla completa con scroll automático','Ambient mode: full screen with automatic scroll','Modo ambiente: tela cheia com rolagem automática'),()=>enterAmbient());
     const actions=document.createElement('div');actions.className='x-group';actions.append(dice,sound,amb);
-    bar.append(orient,actions,volGroup);
+    bar.append(orient,photoGroup,actions,volGroup);
   }
   // orientation filter: only the matching shapes stay in the wall
   const fits=cell=>{const mode=localStorage.xOrient||'all',r=cell._ratio;return mode==='all'||!r||(mode==='tall'?r>1:r<=1);};
@@ -813,10 +829,24 @@ function thumbGrid(root,list,hover,kind){
   }
 }
 let xBloom=false;
+// Masonry shows only videos unless its "Fotos" toggle is on; photos of the selected folder are then found on demand
+const masonryPhotos=()=>localStorage.xMasonryPhotos==='1';
+let masonryLoading=false;
 function masonryMode(){
   const root=xRoot('masonry');
+  const withPhotos=masonryPhotos();
+  if(withPhotos&&!$('images').checked&&!extraPhotos&&$('path').dataset.full&&!masonryLoading){
+    masonryLoading=true;const token=scanToken;
+    window.library.scanPhotos($('nested').checked).then(found=>found,()=>[]).then(found=>{
+      masonryLoading=false;
+      if(token!==scanToken||scanning||!$('path').dataset.full)return;
+      extraPhotos=true;
+      if(found.length)entries=entries.concat(found);
+      if(extraMode==='masonry'&&!browsing&&!mosaic){const was=$('stage').querySelector('.xmode');xRestore={scroll:was?was.scrollTop:0,shown:was?._shown?.()||0};render();}
+    });
+  }
   if(xBloom){root.classList.add('x-bloom');xBloom=false;setTimeout(()=>root.classList.remove('x-bloom'),1600);}
-  thumbGrid(root,ordered(),true,'masonry');
+  thumbGrid(root,ordered().filter(entry=>withPhotos||(!entry.gif&&!entry.photo)),true,'masonry');
   return root;
 }
 let wallLoading=false;
