@@ -1015,3 +1015,7 @@ html div.control-dock .window-controls>#langBtn{width:auto;min-width:4.6rem;heig
 .x-lightbox .dice-btn{display:none}
 .x-lightbox .x-caption{top:.9rem;bottom:auto;left:11rem;right:7rem;padding:0;background:none;text-align:center;justify-items:center}
 .x-lightbox .x-caption strong{font-size:.95rem}
+/* masonry viewer: the close X sits dead center in its circle */
+.x-lb-close{padding:0;line-height:0;display:grid;place-items:center}
+.x-lb-close svg{display:block;margin:0;flex:none}
+.x-lb-nav{padding:0;display:grid;place-items:center;line-height:1;padding-bottom:.15rem}
