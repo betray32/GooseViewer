@@ -1370,6 +1370,7 @@ let releaseList = () => {};
 let selectionMode=false;
 const selectedIds=new Set();
 let activeId='',centerOnce=false;
+let revealRow=()=>{};   // scrolls the side list to a video without rebuilding it (set by renderList)
 function markCurrent(){
   for(const row of document.querySelectorAll('#list .entry'))row.classList.toggle('current',row.dataset.id===activeId);
 }
@@ -1566,6 +1567,13 @@ function renderList(){
   function schedule(){
     if(!frame) frame=requestAnimationFrame(update);
   }
+  revealRow=id=>{
+    if(!metrics)return;
+    const at=matching.findIndex(match=>match.entry.id===id);if(at<0)return;
+    const p=metrics.pos&&metrics.pos[at],top=p?p.y:Math.floor(at/metrics.columns)*metrics.pitch,h=p?p.h:metrics.pitch;
+    if(top<list.scrollTop||top+h>list.scrollTop+list.clientHeight)list.scrollTop=Math.max(0,top-(list.clientHeight-h)/2);
+    update();
+  };
   function scroll(){lastScroll=performance.now();schedule();}
   const resize=new ResizeObserver(schedule);
   resize.observe(list);

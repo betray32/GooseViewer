@@ -558,7 +558,7 @@ function thumbGrid(root,list,hover,kind){
     lb.entry=entry;
     {const at=entries.indexOf(entry);if(at>=0){index=at;activeId=entry.id;markCurrent();
       // the side list shows the new video too: if its row is not on screen, the list re-centers on it
-      if(!browsing&&!$('list').querySelector('.entry[data-id="'+entry.id+'"]')){centerOnce=true;keepListScroll=false;renderList();}}}   // the Library list follows the video being watched
+      if(!browsing)revealRow(entry.id);}}   // the Library list follows the video being watched
     const el=lb.el;
     if(prev!==entry)saveProgress(prev,el.querySelector('video'));
     for(const v of el.querySelectorAll('video')){v.pause();v.removeAttribute('src');v.load();}
