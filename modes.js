@@ -493,14 +493,33 @@ function thumbGrid(root,list,hover,kind){
     pool=pool.filter(e=>e!==not);
     return pool.length?pool[Math.floor(Math.random()*pool.length)]:null;
   }
+  // the video you are watching and the new one trade places: that card changes in the wall and in the side list, everything else stays put
+  function wallSwap(a,b){
+    const ia=list.indexOf(a),ib=list.indexOf(b);if(ia<0||ib<0)return;
+    list[ia]=b;list[ib]=a;
+    const ca=cells.find(c=>c._entry===a),cb=cells.find(c=>c._entry===b);
+    if(ca&&cb){const i=cells.indexOf(ca),j=cells.indexOf(cb);cells[i]=cb;cells[j]=ca;}
+    else if(ca){
+      const fresh=buildCell(b,ia),i=cells.indexOf(ca),th=ca.querySelector('video');
+      if(th){lazyVideos.unobserve(th);vo.unobserve(th);th.pause();th.removeAttribute('src');th.load();}
+      cells[i]=fresh;ca.replaceWith(fresh);
+    }
+    layoutSoon();
+  }
+  function lbSwapTo(e){
+    const watching=lb&&lb.entry,swapped=watching&&e&&swapSlots(watching.id,e.id);
+    if(swapped)wallSwap(watching,e);
+    openLightbox(e);
+    if(swapped){keepListScroll=true;renderList();}
+  }
   async function lbRandom(){
     if(!lb)return;
     const orient=diceOrient(),watching=lb.entry;
-    if(orient==='all'||watching.gif||watching.photo){const e=randomEntry(watching);if(e)openLightbox(e);return;}
+    if(orient==='all'||watching.gif||watching.photo){const e=randomEntry(watching);if(e)lbSwapTo(e);return;}
     const pool=list.filter(e=>e!==watching&&!e.gif&&!e.photo);
     const e=await pickByOrient(pool,orient);
     if(!lb||lb.entry!==watching)return;
-    if(e)openLightbox(e);else toast(orient==='tall'?xt('No encontré otro vertical','No other vertical video found','Não achei outro vertical'):xt('No encontré otro horizontal','No other horizontal video found','Não achei outro horizontal'));
+    if(e)lbSwapTo(e);else toast(orient==='tall'?xt('No encontré otro vertical','No other vertical video found','Não achei outro vertical'):xt('No encontré otro horizontal','No other horizontal video found','Não achei outro horizontal'));
   }
   function lbStep(dir){
     const hid=new Set(cells.filter(c=>c.hidden).map(c=>c._entry));
@@ -877,19 +896,17 @@ function thumbGrid(root,list,hover,kind){
   }
   const sentinel=document.createElement('div');sentinel.className='x-sentinel';
   let shown=0,observer=null;
-  const more=()=>{
-    const end=Math.min(list.length,shown+(kind==='masonry'?80:hover?60:30));
-    for(;shown<end;shown++){
-      const entry=list[shown],cell=document.createElement('button');
+  // one card of the wall (also used to put a new video exactly where another one was)
+  const buildCell=(entry,at)=>{
+      const cell=document.createElement('button');
       cell.type='button';cell.className='x-item'+(entry===entries[index]?' current':'');cell.title=entry.name;
       const thumb=xThumb(entry,hover,schedule);cell.append(thumb);
       if(thumb.tagName==='VIDEO')lazyVideos.observe(thumb);
       if(kind==='masonry'){
-        cell._wide=shown===0||[...entry.id].reduce((n,c)=>n+c.charCodeAt(0),0)%6===0;cell._entry=entry;
-        if(root.classList.contains('x-bloom'))cell.style.setProperty('--i',Math.min(shown,30));
+        cell._wide=at===0||[...entry.id].reduce((n,c)=>n+c.charCodeAt(0),0)%6===0;cell._entry=entry;
+        if(root.classList.contains('x-bloom'))cell.style.setProperty('--i',Math.min(at,30));
         const measure=()=>{const w=thumb.videoWidth||thumb.naturalWidth,h=thumb.videoHeight||thumb.naturalHeight;if(w&&h){cell._ratio=h/w;cell.hidden=!fits(cell);layoutSoon();}};
         thumb.addEventListener(thumb.tagName==='VIDEO'?'loadedmetadata':'load',measure,{once:true});
-        cells.push(cell);
         // hover actions: open, reveal in folder, delete; optional sound on the card under the cursor
         const act=document.createElement('span');act.className='x-act';
         const label=document.createElement('b');label.textContent=entry.name;
@@ -918,8 +935,11 @@ function thumbGrid(root,list,hover,kind){
           ...commonItems(entry),
           {icon:'trash',label:xt('Eliminar','Delete','Excluir'),run:()=>askTrash(entry,thumb)}]);
       };
-      grid.append(cell);
-    }
+    return cell;
+  };
+  const more=()=>{
+    const end=Math.min(list.length,shown+(kind==='masonry'?80:hover?60:30));
+    for(;shown<end;shown++){const cell=buildCell(list[shown],shown);if(kind==='masonry')cells.push(cell);grid.append(cell);}
     layoutSoon();
     sentinel.hidden=shown>=list.length;
     // the sentinel only reports changes: re-arm it so a half-empty screen keeps filling

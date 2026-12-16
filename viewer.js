@@ -1069,6 +1069,14 @@ function filteredEntries(){
 }
 
 let gridOrder=new Map();
+// two videos trade places in the shuffled order (the library list keeps every other card where it was); false when the order is not a shuffle
+function swapSlots(aId,bId){
+  if($('sort').value!=='shuffle')return false;
+  const ra=gridOrder.get(aId),rb=gridOrder.get(bId);
+  if(ra===undefined||rb===undefined)return false;
+  gridOrder=new Map(gridOrder);gridOrder.set(aId,rb);gridOrder.set(bId,ra);
+  return true;
+}
 function shuffle(items){
   for(let i=items.length-1;i>0;i--){
     const j=Math.floor(Math.random()*(i+1));
@@ -1126,7 +1134,9 @@ async function playerDice(){
     const pool=filteredEntries().filter(({entry})=>!entry.gif&&!entry.photo&&entry!==entries[index]);
     const pick=orient==='all'?(pool.length?pool[Math.floor(Math.random()*pool.length)]:null):await pickByOrient(pool,orient);
     if(!pick){toast(orient==='tall'?loaderText('No encontré otro vertical','No other vertical video found','Não achei outro vertical'):loaderText('No encontré otro horizontal','No other horizontal video found','Não achei outro horizontal'));return;}
-    index=pick.i;activeId=pick.entry.id;mosaic=false;browsing=false;render();try{markCurrent();}catch{}   // only this video changes: the library order stays
+    const was=entries[index]&&entries[index].id,swapped=was&&swapSlots(was,pick.entry.id);   // the new video takes the place of the old one in the list
+    index=pick.i;activeId=pick.entry.id;mosaic=false;browsing=false;render();
+    if(swapped){keepListScroll=true;renderList();}else try{markCurrent();}catch{}
   }finally{diceBusy=false;document.querySelector('.dice-btn')?.classList.remove('busy');}
 }
 $('dice').onclick=()=>{
