@@ -788,7 +788,7 @@ const sideRatios=new Map();let sideRatioVer=0;   // height/width of every thumbn
 let sideView=localStorage.getItem('sideView')||(localStorage.getItem('sideGrid')==='true'?'grid':'list');
 if(!SIDE_VIEWS.includes(sideView))sideView='list';
 // thumbnail size of the side panel's Grid and Cards views (smallest card width in px, remembered)
-const SIDE_CELL={grid:{min:56,max:220,def:96},cards:{min:90,max:320,def:150},masonry:{min:60,max:300,def:100}};
+const SIDE_CELL={grid:{min:56,max:220,def:96},cards:{min:90,max:320,def:150},masonry:{min:44,max:300,def:78}};
 function sideCell(name){const c=SIDE_CELL[name],v=Number(localStorage.getItem('xSideCell_'+name));return v?Math.max(c.min,Math.min(c.max,v)):c.def;}
 function applySideView(){
   for(const name of SIDE_VIEWS)document.body.classList.toggle('side-'+name,!browsing&&sideView===name);
@@ -1476,7 +1476,7 @@ function renderList(){
     $('top').hidden=list.scrollTop<160;
     const width=list.clientWidth;
     if(!width) return;
-    const gap=12;
+    const gap=!browsing&&sideView==='masonry'?8:12;
     const cfg=layoutCfg();
     const strip=cfg.bottom||portraitWindow.matches;
     const scale=resolutionScale();
@@ -1490,11 +1490,25 @@ function renderList(){
       const key=columns+'|'+cardWidth+'|'+sideRatioVer+'|'+matching.length+'|'+(matching[0]?matching[0].entry.id:'');
       if(key!==mKey){
         mKey=key;
-        const H=new Array(columns).fill(0);mPos=new Array(matching.length);
+        // the wall's mix, in small: tall and wide shapes, some cards spanning two columns, never a hole
+        const H=new Array(columns).fill(0),last=new Array(columns).fill(-1);mPos=new Array(matching.length);
         for(let i=0;i<matching.length;i++){
-          const r=sideRatios.get(matching[i].entry.id)||1.4,h=Math.max(36,Math.round(cardWidth*r));
-          let c=0;for(let k=1;k<columns;k++)if(H[k]<H[c])c=k;
-          mPos[i]={x:c*(cardWidth+gap),y:H[c],h};H[c]+=h+gap;
+          const id=matching[i].entry.id;let hash=0;for(let k=0;k<id.length;k++)hash+=id.charCodeAt(k);
+          const known=sideRatios.get(id),r=known||(1+(hash%7)*.12);   // before its size is known: a believable guess that varies
+          let span=columns>=3&&(i===0||hash%6===0)?2:1,c=0,y=0;
+          if(span===2){
+            let best=-1,diff=1e9;
+            for(let k=0;k<columns-1;k++){const d=Math.abs(H[k]-H[k+1]);if(d<diff){diff=d;best=k;}}
+            if(diff>56)span=1;
+            else{
+              c=best;y=Math.max(H[c],H[c+1]);
+              const grown=new Set();for(const k of [c,c+1]){const gapPx=y-H[k];if(gapPx>0&&last[k]>=0&&!grown.has(last[k])){grown.add(last[k]);mPos[last[k]].h+=gapPx;}}
+            }
+          }
+          if(span===1){c=0;for(let k=1;k<columns;k++)if(H[k]<H[c])c=k;y=H[c];}
+          const w=span===2?cardWidth*2+gap:cardWidth,ratio=span===2?Math.min(r,.8):r,h=Math.max(36,Math.round(w*ratio));
+          mPos[i]={x:c*(cardWidth+gap),y,h,w};
+          for(let k=c;k<c+span;k++){H[k]=y+h+gap;last[k]=i;}
         }
         mTotal=Math.max(0,Math.max(...H)-gap);
       }
@@ -1526,7 +1540,7 @@ function renderList(){
       }
       if(row.fresh||relayout){
         row.fresh=false;
-        if(msn){const p=mPos[i];Object.assign(row.style,{left:p.x+'px',top:p.y+'px',width:cardWidth+'px',height:p.h+'px'});}
+        if(msn){const p=mPos[i];Object.assign(row.style,{left:p.x+'px',top:p.y+'px',width:p.w+'px',height:p.h+'px'});}
         else Object.assign(row.style,{left:(i%columns)*(cardWidth+gap)+'px',top:Math.floor(i/columns)*pitch+'px',width:cardWidth+'px',height:height+'px'});
       }
       if(sv==='compact')continue;

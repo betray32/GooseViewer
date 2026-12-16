@@ -1475,7 +1475,7 @@ function miniGeometry(){
 }
 function openMini(entry){
   if(!entry||entry.gif||entry.photo)return;
-  if(miniWin){miniLoad(entry);miniWin.el.classList.remove('flash');void miniWin.el.offsetWidth;miniWin.el.classList.add('flash');return;}
+  if(miniWin){miniLoad(entry);if(miniWin.os){try{miniWin.os.focus();}catch{}}else{miniWin.el.classList.remove('flash');void miniWin.el.offsetWidth;miniWin.el.classList.add('flash');}return;}
   const el=document.createElement('div');el.className='mini-win';el.setAttribute('role','dialog');
   const label=loaderText('Reproductor desacoplado','Detached player','Reprodutor desacoplado');el.setAttribute('aria-label',label);
   const bar=document.createElement('div');bar.className='mini-bar';
@@ -1528,4 +1528,5 @@ function openMini(entry){
   miniWin={el,body,title,pop,entry:null,release:null,fit,os:null};
   miniPaintPop();
   miniLoad(entry);
+  miniPop();   // "Desacoplar" = a real window of its own (it can go to another screen); the button inside brings it back into the app
 }
