@@ -981,13 +981,16 @@ function filteredEntries(){
   const order=$('sort').value;
   // photos found on demand only show in the modes that ask for them: the wall, and Masonry while its "Fotos" toggle is on
   const hidePhotos=extraPhotos&&!$('images').checked&&!(!browsing&&!mosaic&&(extraMode==='wall'||(extraMode==='masonry'&&localStorage.xMasonryPhotos==='1')));
-  const key=[query,days,days?Math.floor(Date.now()/60000):0,size,minBytes,maxBytes,type,order,gridOrder.size,hidePhotos].join('|');
+  // Individual opened from Masonry's photo mode steps through the photos only (the same set the wall was showing)
+  const photoOnly=!browsing&&!mosaic&&!extraMode&&!!returnView&&returnView.view==='masonry'&&localStorage.xMasonryPhotos==='1';
+  const key=[query,days,days?Math.floor(Date.now()/60000):0,size,minBytes,maxBytes,type,order,gridOrder.size,hidePhotos,photoOnly].join('|');
   if(key===memoKey&&gridOrder===memoGrid)return memoResult;
   const band=size===''||custom?-1:Number(size);
   const ranged=custom&&(minBytes!==null||maxBytes!==null);
   const cutoff=days?Date.now()-days*86400000:0;
   let matches=pairs;
-  if(hidePhotos)matches=pairs.filter(({entry})=>!entry.photo);
+  if(photoOnly)matches=pairs.filter(({entry})=>entry.photo||entry.gif);
+  else if(hidePhotos)matches=pairs.filter(({entry})=>!entry.photo);
   if(query||days||band>=0||type||ranged){
     matches=matches.filter(({entry})=>(!query||entry.lower.includes(query))&&(!days||entry.modified>=cutoff)&&(band<0||entry.band===band)&&(!ranged||((minBytes===null||entry.bytes>=minBytes)&&(maxBytes===null||entry.bytes<=maxBytes)))&&(!type||entry.kind===type));
   }
