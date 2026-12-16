@@ -300,14 +300,24 @@ function carouselMode(){
   const stageBox=document.createElement('div');stageBox.className='x-main';stageBox.append(media,xCaption(entry));
   const strip=document.createElement('div');strip.className='x-strip';
   const list=ordered(),pos=Math.max(0,list.indexOf(entry));
-  for(let at=Math.max(0,pos-10);at<Math.min(list.length,pos+11);at++){
+  // every video is in the strip; the thumbnails are only made (through the load queue) while their cell is near the visible part
+  const near=new IntersectionObserver(items=>{
+    for(const e of items){
+      if(!e.isIntersecting)continue;
+      near.unobserve(e.target);
+      const cell=e.target,thumb=xThumb(cell._item,false,()=>{});
+      cell.append(thumb);if(thumb._load)thumb._load();
+    }
+  },{root:strip,rootMargin:'0px 600px'});
+  for(let at=0;at<list.length;at++){
     const item=list[at],cell=document.createElement('button');
-    cell.type='button';cell.className='x-cell'+(item===entry?' current':'');cell.title=item.name;
-    cell.append(xThumb(item));
+    cell.type='button';cell.className='x-cell'+(item===entry?' current':'');cell.title=item.name;cell._item=item;
     cell.onclick=()=>{index=entries.indexOf(item);render();};
     cell.ondblclick=()=>openSingle(item);
     strip.append(cell);
+    if(item===entry){const thumb=xThumb(item);cell.append(thumb);}else near.observe(cell);
   }
+  xCleanup.push(()=>near.disconnect());
   root.append(stageBox,strip);
   // mouse wheel moves through the videos: down = next, up = previous
   let lock=0;
