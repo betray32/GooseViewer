@@ -421,7 +421,7 @@ function thumbGrid(root,list,hover,kind){
     photoBtn.onclick=()=>{
       localStorage.xMasonryPhotos=masonryPhotos()?'0':'1';
       if(masonryPhotos()){   // turned on: always shuffle first, like the videos
-        if(extraPhotos||$('images').checked)shuffleLibrary(undefined,false);else masonryShuffleNext=true;
+        if(extraPhotos||$('images').checked){masonryShuffledToken=scanToken;shuffleLibrary(undefined,false);}else masonryShuffleNext=true;
       }else masonryShuffleNext=false;
       masonryAnnounce=true;xBloom=true;   // the wall refreshes with the bloom and says what changed
       xRestore={scroll:root.scrollTop,shown:root._shown?.()||0};
@@ -881,6 +881,7 @@ function thumbGrid(root,list,hover,kind){
 let xBloom=false;
 // Masonry shows only videos unless its "Fotos" toggle is on; photos of the selected folder are then found on demand
 const masonryPhotos=()=>localStorage.xMasonryPhotos==='1';
+let masonryShuffledToken=-1;   // the folder load (scanToken) whose photo wall has already been shuffled once
 let masonryLoading=false,masonryAnnounce=false,masonryShuffleNext=false;   // masonryShuffleNext: the photo mode was just turned on, so the wall is shuffled as soon as the photos are in
 function masonryMode(){
   const root=xRoot('masonry');
@@ -892,10 +893,12 @@ function masonryMode(){
       if(token!==scanToken||scanning||!$('path').dataset.full)return;
       extraPhotos=true;
       if(found.length)entries=entries.concat(found);
-      if(masonryShuffleNext){masonryShuffleNext=false;shuffleLibrary(undefined,false);}
+      if(masonryShuffleNext||masonryShuffledToken!==token){masonryShuffleNext=false;masonryShuffledToken=token;shuffleLibrary(undefined,false);}   // photos just arrived: shuffle them in, once per folder load
       if(extraMode==='masonry'&&!browsing&&!mosaic){const was=$('stage').querySelector('.xmode');xRestore={scroll:was?was.scrollTop:0,shown:was?._shown?.()||0};xBloom=true;render();renderList();}
     });
   }
+  // photos already in the library (found earlier, or "Include images" on): the first wall of a folder load is shuffled too
+  if(withPhotos&&($('images').checked||extraPhotos)&&masonryShuffledToken!==scanToken&&!scanning){masonryShuffledToken=scanToken;masonryShuffleNext=false;shuffleLibrary(undefined,false);}
   if(xBloom){root.classList.add('x-bloom');xBloom=false;setTimeout(()=>root.classList.remove('x-bloom'),1600);}
   // tick on = photos only; tick off = videos only
   const list=ordered().filter(entry=>withPhotos?(entry.gif||entry.photo):(!entry.gif&&!entry.photo));
