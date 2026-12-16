@@ -10,7 +10,7 @@
 
 <p align="center"><img src="assets/icon.png" alt="GooseViewer icon" width="96"></p>
 
-**GooseViewer** is a desktop app to explore local videos and images, play them, and build mosaics of up to eight videos. Your files are read from disk and never moved or modified.
+**GooseViewer** is a desktop app to explore local videos and images, play them, and view them as mosaics, a Masonry wall or a carousel. Your files are read from disk and never moved or modified.
 
 - **Languages:** English, Spanish and Portuguese.
 - **Platforms:** Windows (installer + ZIP), macOS on Apple Silicon (`.dmg` / ZIP) and Linux x64 (AppImage, `.deb`, `.rpm`).
@@ -37,17 +37,36 @@ Each launch opens a new window, and every window keeps its own folder, filters a
 4. Search by name; filter by type, modified date or size; sort by name, date or size.
 5. Scroll freely: only visible cards are mounted and previews load from disk as they appear.
 
-Hover a card to preview it (at most three thumbnails animate at once). Click a card to open it in single playback.
+A shuffle-on-load option (on by default) randomizes the library, and the dice reshuffles it from any mode. Hover a card to preview it (at most three thumbnails animate at once). Click a card to open it in single playback.
 
-## Playback and mosaics
+## Playback and view modes
 
-- **Single:** seek, volume, mute, 90 degree rotation and loop.
+- **Single:** seek, volume, mute, 90 degree rotation and loop. Photos support wheel zoom, drag to pan and double click to reset.
 - **Mosaic:** 3-8 tiles. Drag videos in from the library and drag tiles to reorder.
 - **Dice:** in Single, pick a random video; in Mosaic, shuffle the library. The order is kept when you switch views.
 - **Fullscreen:** top button or `F11`. In a vertical window the library sits below the mosaic.
 - **Right-click** (Single): reveal the file in your file manager.
 
 **Clear folder** closes the current selection and **Reset app** asks before clearing cache and preferences. Neither deletes your media.
+
+## Masonry and more modes
+
+The mode button next to **Mosaic** opens the extra views. The last one you used is remembered.
+
+- **Masonry:** a dense bento grid with mixed card sizes; every card on screen plays and off-screen ones stay paused. Orientation filter, card-size zoom (Ctrl+wheel or pinch), hover sound with its own volume, an optional **Photos** switch (photos-only mode), a dice that reshuffles the wall, and an ambient mode that drifts down by itself in full screen with an auto-scroll switch. Double-click a card to open the viewer in place; the wall returns to the same scroll, and the video you were watching stays highlighted.
+- **Carousel, Vertical feed, Slideshow, Compare and Quick review:** one big video with a thumbnail strip, one video at a time with the wheel, auto-advance every N seconds, two videos side by side, and keep / delete with one key. Quick review keeps its "kept" list in memory only.
+- **GIF / photo wall:** tiny thumbnails of GIFs and images, with the same zoom as Masonry.
+- **Viewer extras:** progress is shared across the viewer, Individual and Masonry cards; photos zoom with the wheel and pan by dragging (double-click resets). The mini player can be detached into its own window.
+- **Side list:** five designs (List, Compact, Details, Grid, Cards), remembered.
+- **Size filter:** presets or a custom range such as `30m`, `500mb` or `1.5g`.
+- **Window and photos:** minimum window size 660x600. Photo thumbnails are generated as small JPEGs so a wall of large photos stays responsive.
+
+## Settings and memory
+
+- Settings has a side navigation, an About section (version, GitHub links), a language picker (English, Spanish, Portuguese) and a Reset dialog.
+- Window position, size and monitor are remembered (switch in settings); absurd sizes are reset.
+- Library filters are remembered between launches. Deleted media goes to the system trash after a confirmation with a file summary.
+- Windows Explorer menu: **Open with GooseViewer** on a folder or folder background.
 
 ## Formats
 
