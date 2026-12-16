@@ -1028,8 +1028,11 @@ function shuffle(items){
   }
   return items;
 }
+const masonryPhotoWall=()=>!browsing&&!mosaic&&extraMode==='masonry'&&localStorage.xMasonryPhotos==='1';
 $('dice').onclick=()=>{
-  const pool=filteredEntries().filter(({entry})=>!entry.gif&&!entry.photo);
+  // in Masonry's photo mode the dice picks among the photos (there are no videos in that set)
+  const photoWall=masonryPhotoWall();
+  const pool=filteredEntries().filter(({entry})=>photoWall||(!entry.gif&&!entry.photo));
   if(!pool.length)return;
   if(browsing)returnView={view:'library',scroll:$('list').scrollTop};
   const others=pool.filter(({entry})=>entry!==entries[index]);
@@ -1277,7 +1280,8 @@ function renderList(){
   paintSelection();
   $('total').textContent=matching.length;
   $('top').hidden=true;
-  const videoCount=matching.filter(({entry})=>!entry.gif&&!entry.photo).length;
+  const photoWall=masonryPhotoWall();
+  const videoCount=matching.filter(({entry})=>photoWall||(!entry.gif&&!entry.photo)).length;   // in Masonry's photo mode the dice and shuffle work on the photos
   $('dice').disabled=videoCount===0;
   $('gridDice').disabled=videoCount<2;
   const spacer=document.createElement('div');
