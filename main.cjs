@@ -395,7 +395,10 @@ else app.whenReady().then(() => {
       clearLibraryMedia(library);
       libraries.delete(id);
     });
-    win.webContents.setWindowOpenHandler(()=>({action:'deny'}));
+    // the only window the page may open is the detached mini player (a real window: it can go to another screen and stays on top)
+    win.webContents.setWindowOpenHandler(({frameName})=>frameName==='gv-mini'
+      ?{action:'allow',overrideBrowserWindowOptions:{width:480,height:420,minWidth:320,minHeight:240,alwaysOnTop:true,autoHideMenuBar:true,backgroundColor:'#0b0912',title:'GooseViewer',icon:join(__dirname,'build','icon.png')}}
+      :{action:'deny'});
     win.webContents.on('will-navigate',event=>event.preventDefault());
     win.loadFile(join(__dirname,'index.html'));
   };

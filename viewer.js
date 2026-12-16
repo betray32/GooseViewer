@@ -281,20 +281,7 @@ function individualPlayer(video,entry,tile,opts={}){
   const repeat=control('button','repeatVideo');setIcon(repeat,'repeat',16);
   const diceBtn=control('button','ctxSwap');diceBtn.classList.add('dice-btn');setIcon(diceBtn,'dice',16);
   diceBtn.onclick=()=>opts.dice?opts.dice():playerDice();
-  // orientation of the next random video: any / horizontal / vertical (remembered)
-  const orientGroup=document.createElement('div');orientGroup.className='dice-orient';orientGroup.setAttribute('role','group');
-  orientGroup.setAttribute('aria-label',loaderText('Orientación del próximo video','Orientation of the next video','Orientação do próximo vídeo'));
-  const ORIENT=[['all',loaderText('Cualquiera','Any','Qualquer'),'<rect x="2" y="6" width="8" height="12" rx="1.6"/><rect x="12" y="6" width="10" height="12" rx="1.6" opacity=".55"/>'],
-    ['wide',loaderText('Horizontal','Horizontal','Horizontal'),'<rect x="3" y="7" width="18" height="10" rx="2"/>'],
-    ['tall',loaderText('Vertical','Vertical','Vertical'),'<rect x="7" y="3" width="10" height="18" rx="2"/>']];
-  const paintOrient=()=>{for(const b of orientGroup.children)b.setAttribute('aria-pressed',String(b.dataset.v===diceOrient()));};
-  for(const [v,label,glyph] of ORIENT){
-    const b=document.createElement('button');b.type='button';b.dataset.v=v;b.title=b.ariaLabel=label;
-    b.innerHTML='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">'+glyph+'</svg>';
-    b.onclick=()=>{localStorage.xDiceOrient=v;paintOrient();};
-    orientGroup.append(b);
-  }
-  paintOrient();
+  const orientGroup=buildDiceOrient();
   const reveal=control('button','reveal');setIcon(reveal,'folder',16);
   const trash=control('button','trashOne');setIcon(trash,'trash',16);trash.classList.add('danger');
   const infoBtn=control('button','info');infoBtn.classList.add('info-btn');setIcon(infoBtn,'info',16);
@@ -796,11 +783,12 @@ function progressBar(video,tile){
 }
 let keepFullscreen=false;
 let extraMode='',extraPhotos=false;   // extraPhotos: photos loaded only for the wall while "Include images" is off
-const SIDE_VIEWS=['list','compact','details','grid','cards'];
+const SIDE_VIEWS=['list','compact','details','grid','cards','masonry'];
+const sideRatios=new Map();let sideRatioVer=0;   // height/width of every thumbnail seen so far: the side Masonry sizes its cards from it
 let sideView=localStorage.getItem('sideView')||(localStorage.getItem('sideGrid')==='true'?'grid':'list');
 if(!SIDE_VIEWS.includes(sideView))sideView='list';
 // thumbnail size of the side panel's Grid and Cards views (smallest card width in px, remembered)
-const SIDE_CELL={grid:{min:56,max:220,def:96},cards:{min:90,max:320,def:150}};
+const SIDE_CELL={grid:{min:56,max:220,def:96},cards:{min:90,max:320,def:150},masonry:{min:60,max:300,def:100}};
 function sideCell(name){const c=SIDE_CELL[name],v=Number(localStorage.getItem('xSideCell_'+name));return v?Math.max(c.min,Math.min(c.max,v)):c.def;}
 function applySideView(){
   for(const name of SIDE_VIEWS)document.body.classList.toggle('side-'+name,!browsing&&sideView===name);
@@ -1085,6 +1073,23 @@ function shuffle(items){
 }
 const masonryPhotoWall=()=>!browsing&&!mosaic&&extraMode==='masonry'&&localStorage.xMasonryPhotos==='1';
 const diceOrient=()=>localStorage.xDiceOrient||'all';
+// orientation of the next random video: any / horizontal / vertical (remembered), shared by every dice that swaps a single video
+function buildDiceOrient(){
+  const orientGroup=document.createElement('div');orientGroup.className='dice-orient';orientGroup.setAttribute('role','group');
+  orientGroup.setAttribute('aria-label',loaderText('Orientación del próximo video','Orientation of the next video','Orientação do próximo vídeo'));
+  const ORIENT=[['all',loaderText('Cualquiera','Any','Qualquer'),'<rect x="2" y="6" width="8" height="12" rx="1.6"/><rect x="12" y="6" width="10" height="12" rx="1.6" opacity=".55"/>'],
+    ['wide',loaderText('Horizontal','Horizontal','Horizontal'),'<rect x="3" y="7" width="18" height="10" rx="2"/>'],
+    ['tall',loaderText('Vertical','Vertical','Vertical'),'<rect x="7" y="3" width="10" height="18" rx="2"/>']];
+  const paintOrient=()=>{for(const b of orientGroup.children)b.setAttribute('aria-pressed',String(b.dataset.v===diceOrient()));};
+  for(const [v,label,glyph] of ORIENT){
+    const b=document.createElement('button');b.type='button';b.dataset.v=v;b.title=b.ariaLabel=label;
+    b.innerHTML='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">'+glyph+'</svg>';
+    b.onclick=event=>{event.stopPropagation();localStorage.xDiceOrient=v;for(const g of document.querySelectorAll('.dice-orient'))for(const x of g.children)x.setAttribute('aria-pressed',String(x.dataset.v===v));};
+    orientGroup.append(b);
+  }
+  paintOrient();
+  return orientGroup;
+}
 const orientCache=new Map();
 function entryRatio(entry){
   if(orientCache.has(entry.id))return Promise.resolve(orientCache.get(entry.id));
@@ -1110,13 +1115,13 @@ async function pickByOrient(candidates,orient){
 let diceBusy=false;
 async function playerDice(){
   const orient=diceOrient();
-  if(orient==='all'||diceBusy)return orient==='all'?$('dice').onclick():undefined;
+  if(diceBusy)return;
   diceBusy=true;document.querySelector('.dice-btn')?.classList.add('busy');
   try{
     const pool=filteredEntries().filter(({entry})=>!entry.gif&&!entry.photo&&entry!==entries[index]);
-    const pick=await pickByOrient(pool,orient);
+    const pick=orient==='all'?(pool.length?pool[Math.floor(Math.random()*pool.length)]:null):await pickByOrient(pool,orient);
     if(!pick){toast(orient==='tall'?loaderText('No encontré otro vertical','No other vertical video found','Não achei outro vertical'):loaderText('No encontré otro horizontal','No other horizontal video found','Não achei outro horizontal'));return;}
-    index=pick.i;shuffleLibrary(undefined,pick.entry.id);mosaic=false;browsing=false;render();
+    index=pick.i;activeId=pick.entry.id;mosaic=false;browsing=false;render();try{markCurrent();}catch{}   // only this video changes: the library order stays
   }finally{diceBusy=false;document.querySelector('.dice-btn')?.classList.remove('busy');}
 }
 $('dice').onclick=()=>{
@@ -1181,7 +1186,10 @@ function shuffleLibrary(exclude,firstId){
   if(browsing)$('list').scrollTop=0;
 }
 let libraryToTop=false;
-$('gridDice').onclick=()=>{shuffleLibrary();if(mosaic)render();};
+$('gridDice').onclick=()=>{
+  if(mosaic||browsing){shuffleLibrary();if(mosaic)render();return;}
+  $('dice').onclick();   // same as the dice on top: everything is shuffled and a new video leads
+};
 $('mosaicDice').onclick=()=>{
   shuffleLibrary();
   render();
@@ -1267,7 +1275,7 @@ let sizeTimer=0;
 for(const id of ['sizeMin','sizeMax'])$(id).oninput=()=>{saveFilterPreference(id);clearTimeout(sizeTimer);sizeTimer=setTimeout(renderList,300);};
 $('sort').onchange=()=>{
   saveFilterPreference('sort');
-  if($('sort').value==='shuffle'&&!gridOrder.size){$('gridDice').click();return;}
+  if($('sort').value==='shuffle'&&!gridOrder.size){shuffleLibrary();return;}
   renderList();
 };
 
@@ -1385,7 +1393,8 @@ function renderList(){
   const mounted=new Map();
   let frame=0;
   let hovered=null;
-  let lastScroll=0,idleTimer=0,spacerHeight=-1,layoutKey='',metrics=null;
+  let lastScroll=0,idleTimer=0,spacerHeight=-1,layoutKey='',metrics=null,ratioTimer=0;
+  let mPos=[],mKey='',mTotal=0;   // side Masonry: where every card sits (packed into the shortest column)
 
   function unmount(row){
     if(hovered===row)hovered=null;
@@ -1424,12 +1433,19 @@ function renderList(){
     row.attach=()=>{
       if(media)return media;
       media=makeMedia(entry,true);
+      const learn=(w,h)=>{
+        if(!w||!h)return;const r=h/w,old=sideRatios.get(entry.id);
+        if(old&&Math.abs(old-r)<.02)return;
+        sideRatios.set(entry.id,r);
+        if(!browsing&&sideView==='masonry'){sideRatioVer++;clearTimeout(ratioTimer);ratioTimer=setTimeout(schedule,160);}
+      };
       if(media.tagName==='VIDEO'){
         media.preload='metadata';
         media.addEventListener('loadedmetadata',()=>{
+          learn(media.videoWidth,media.videoHeight);
           if(media.paused&&media.duration>0.15)media.currentTime=0.1;
         },{once:true});
-      }else media.decoding='async';
+      }else{media.decoding='async';media.addEventListener('load',()=>learn(media.naturalWidth,media.naturalHeight),{once:true});}
       row.prepend(media);spinWhileLoading(row,media);
       return media;
     };
@@ -1465,26 +1481,44 @@ function renderList(){
     const strip=cfg.bottom||portraitWindow.matches;
     const scale=resolutionScale();
     const sv=browsing?'':sideView;
-    const columns=sv==='grid'?Math.max(1,Math.floor((width+gap)/(sideCell('grid')+gap))):sv==='cards'?Math.max(1,Math.floor((width+gap)/(sideCell('cards')+gap))):browsing?Math.max(1,Math.min(Math.round((portraitWindow.matches?cfg.cols[1]:cfg.cols[0])*scale),Math.floor((width+gap)/cfg.minCard))):(strip?Math.max(1,Math.floor((width+gap)/230)):1);
+    const columns=sv==='masonry'?Math.max(1,Math.floor((width+gap)/(sideCell('masonry')+gap))):sv==='grid'?Math.max(1,Math.floor((width+gap)/(sideCell('grid')+gap))):sv==='cards'?Math.max(1,Math.floor((width+gap)/(sideCell('cards')+gap))):browsing?Math.max(1,Math.min(Math.round((portraitWindow.matches?cfg.cols[1]:cfg.cols[0])*scale),Math.floor((width+gap)/cfg.minCard))):(strip?Math.max(1,Math.floor((width+gap)/230)):1);
     const cardWidth=(width-gap*(columns-1))/columns;
-    const height=sv==='grid'?Math.round(cardWidth):sv==='cards'?Math.round(cardWidth*4/3):sv==='compact'?30:sv==='details'?66:browsing?Math.round(Math.min(cardWidth*cfg.ratio,cfg.maxHeight*scale)):52;
+    const height=sv==='masonry'?100:sv==='grid'?Math.round(cardWidth):sv==='cards'?Math.round(cardWidth*4/3):sv==='compact'?30:sv==='details'?66:browsing?Math.round(Math.min(cardWidth*cfg.ratio,cfg.maxHeight*scale)):52;
     const pitch=height+gap;
-    metrics={columns,pitch};
+    const msn=sv==='masonry';
+    if(msn){
+      const key=columns+'|'+cardWidth+'|'+sideRatioVer+'|'+matching.length+'|'+(matching[0]?matching[0].entry.id:'');
+      if(key!==mKey){
+        mKey=key;
+        const H=new Array(columns).fill(0);mPos=new Array(matching.length);
+        for(let i=0;i<matching.length;i++){
+          const r=sideRatios.get(matching[i].entry.id)||1.4,h=Math.max(36,Math.round(cardWidth*r));
+          let c=0;for(let k=1;k<columns;k++)if(H[k]<H[c])c=k;
+          mPos[i]={x:c*(cardWidth+gap),y:H[c],h};H[c]+=h+gap;
+        }
+        mTotal=Math.max(0,Math.max(...H)-gap);
+      }
+    }
+    metrics={columns,pitch,pos:msn?mPos:null};
     const rows=Math.ceil(matching.length/columns);
-    const total=Math.max(0,rows*pitch-gap);
+    const total=msn?mTotal:Math.max(0,rows*pitch-gap);
     if(total!==spacerHeight){spacerHeight=total;spacer.style.height=total+'px';}
-    const nextKey=columns+'|'+cardWidth+'|'+height;
+    const nextKey=columns+'|'+cardWidth+'|'+height+'|'+(msn?mKey:'');
     const relayout=nextKey!==layoutKey;layoutKey=nextKey;
     const previews=$('preview').checked,scrolling=performance.now()-lastScroll<100;
     let pending=false,budget=6;
     const firstRow=Math.floor(list.scrollTop/pitch);
     const endRow=Math.ceil((list.scrollTop+list.clientHeight)/pitch);
     const start=firstRow*columns,end=Math.min(matching.length,endRow*columns);
+    const visible=[];
+    if(msn){const top=list.scrollTop,bottom=top+list.clientHeight;for(let i=0;i<mPos.length;i++){const p=mPos[i];if(p.y+p.h>=top&&p.y<=bottom)visible.push(i);}}   // half-cut cards count
+    else for(let i=start;i<end;i++)visible.push(i);
+    const want=new Set(visible);
     for(const [i,row] of mounted){
-      if(i<start||i>=end){unmount(row);mounted.delete(i);}
+      if(!want.has(i)){unmount(row);mounted.delete(i);}
     }
     let playing=hovered&&browsing&&hovered.querySelector('video')?1:0;
-    for(let i=start;i<end;i++){
+    for(const i of visible){
       let row=mounted.get(i);
       if(!row){
         const match=matching[i];
@@ -1492,7 +1526,8 @@ function renderList(){
       }
       if(row.fresh||relayout){
         row.fresh=false;
-        Object.assign(row.style,{left:(i%columns)*(cardWidth+gap)+'px',top:Math.floor(i/columns)*pitch+'px',width:cardWidth+'px',height:height+'px'});
+        if(msn){const p=mPos[i];Object.assign(row.style,{left:p.x+'px',top:p.y+'px',width:cardWidth+'px',height:p.h+'px'});}
+        else Object.assign(row.style,{left:(i%columns)*(cardWidth+gap)+'px',top:Math.floor(i/columns)*pitch+'px',width:cardWidth+'px',height:height+'px'});
       }
       if(sv==='compact')continue;
       if(!row.querySelector('video,img')){
@@ -1537,7 +1572,7 @@ function renderList(){
         if(!metrics){if(tries<12)requestAnimationFrame(()=>reveal(tries+1));return;}
         const at=matching.findIndex(match=>match.entry.id===activeId);
         if(at>=0){
-          const top=Math.floor(at/metrics.columns)*metrics.pitch;
+          const top=metrics.pos?(metrics.pos[at]?metrics.pos[at].y:0):Math.floor(at/metrics.columns)*metrics.pitch;
           list.scrollTop=Math.max(0,top-(list.clientHeight-metrics.pitch)/2);
           update();
         }

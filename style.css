@@ -504,12 +504,12 @@ body.side-details:not(.browsing) #list .entry video,body.side-details:not(.brows
 body.side-details:not(.browsing) #list .entry span{grid-column:2;grid-row:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 body.side-details:not(.browsing) #list .entry em{display:block;grid-column:2;grid-row:2;font-size:.74em;color:var(--text-muted)}
 body.side-details:not(.browsing) #list .entry small{grid-column:3;grid-row:1/3;margin:0}
-:is(body.side-grid,body.side-cards):not(.browsing) #list .entry{overflow:hidden;padding:0;align-items:end;background:radial-gradient(ellipse at 55% 42%,var(--card-glow),transparent 64%),var(--card)}
-:is(body.side-grid,body.side-cards):not(.browsing) #list .entry video,:is(body.side-grid,body.side-cards):not(.browsing) #list .entry img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:var(--media-bg)}
+:is(body.side-grid,body.side-cards,body.side-masonry):not(.browsing) #list .entry{overflow:hidden;padding:0;align-items:end;background:radial-gradient(ellipse at 55% 42%,var(--card-glow),transparent 64%),var(--card)}
+:is(body.side-grid,body.side-cards,body.side-masonry):not(.browsing) #list .entry video,:is(body.side-grid,body.side-cards,body.side-masonry):not(.browsing) #list .entry img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:var(--media-bg)}
 body.side-cards:not(.browsing) #list .entry video,body.side-cards:not(.browsing) #list .entry img{object-fit:contain}
-body.side-grid:not(.browsing) #list .entry span{display:none}
+body.side-grid:not(.browsing) #list .entry span,body.side-masonry:not(.browsing) #list .entry span{display:none}
 body.side-cards:not(.browsing) #list .entry span{position:relative;z-index:1;width:100%;padding:5px;font-size:.7em;background:color-mix(in srgb,var(--card) 86%,transparent);border-radius:5px}
-:is(body.side-grid,body.side-cards):not(.browsing) #list .entry small{position:absolute;top:4px;right:4px;z-index:1;margin:0;padding:2px 5px;border-radius:5px;background:color-mix(in srgb,var(--card) 85%,transparent)}
+:is(body.side-grid,body.side-cards,body.side-masonry):not(.browsing) #list .entry small{position:absolute;top:4px;right:4px;z-index:1;margin:0;padding:2px 5px;border-radius:5px;background:color-mix(in srgb,var(--card) 85%,transparent)}
 /* mode picker + sidebar layout menu */
 #modeWrap{position:relative;display:inline-flex}
 #modeMenu,#sideViewMenu{z-index:60;display:grid;gap:2px;min-width:15rem;padding:6px;border:1px solid var(--line-card);border-radius:13px;background:var(--panel);box-shadow:0 14px 34px #0008,0 0 18px color-mix(in srgb,var(--glow) 20%,transparent)}
@@ -1236,7 +1236,6 @@ html.cursor-idle,html.cursor-idle *{cursor:none!important}
 .dice-orient button:focus-visible{outline:2px solid var(--accent-2,var(--accent));outline-offset:1px}
 .dice-btn.busy svg{animation:diceSpin .6s linear infinite}
 @keyframes diceSpin{to{transform:rotate(360deg)}}
-.x-lightbox .dice-orient{display:none}
 @media (prefers-reduced-motion:reduce){.dice-btn.busy svg{animation:none}.dice-orient button{transition:none}}
 
 /* masonry panel: hide it behind a tab, or tear it off and move it */
@@ -1255,3 +1254,14 @@ html.cursor-idle,html.cursor-idle *{cursor:none!important}
 .xmode-masonry .x-zoomwrap .x-zoombar.x-bar-floating{position:fixed;z-index:40;max-width:calc(100vw - 12px);cursor:grab;box-shadow:0 14px 40px #000b,0 0 22px color-mix(in srgb,var(--accent) 25%,transparent)}
 .xmode-masonry .x-zoomwrap .x-zoombar.x-bar-moving{cursor:grabbing;user-select:none}
 @media (prefers-reduced-motion:reduce){.x-bar-tab{transition:none}}
+
+/* detached mini player: pop-out button and the real-window look */
+.mini-pop{display:grid;place-items:center;width:26px;height:26px;padding:0;border-radius:50%;border:1px solid transparent;background:transparent;color:var(--text);cursor:pointer}
+.mini-pop:hover{background:color-mix(in srgb,var(--accent) 45%,transparent)}
+.mini-pop:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.mini-win.mini-os{position:fixed;inset:0;left:0!important;top:0!important;width:100vw!important;height:100vh!important;border-radius:0;border:0;box-shadow:none;animation:none}
+.mini-win.mini-os .mini-rs,.mini-win.mini-os .mini-close{display:none}
+.mini-win.mini-os .mini-bar{cursor:default}
+/* the orientation capsule next to the dice of the Masonry viewer */
+.x-lb-orient{position:absolute;z-index:5;top:.8rem;right:calc(4rem + 46px + 38px + 10px);height:38px;background:#000a;border-color:#ffffff30;backdrop-filter:blur(8px)}
+.x-lb-orient[hidden]{display:none}

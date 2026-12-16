@@ -14,6 +14,7 @@ Object.assign(ICONS,{layers:'<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-
  sCompact:'<path d="M3 6h18M3 12h18M3 18h18"/>',
  sDetails:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h10M7 12h10M7 15h6"/>',
  sGrid:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+ sMasonry:'<rect x="3" y="3" width="8" height="11" rx="2"/><rect x="13" y="3" width="8" height="6" rx="2"/><rect x="13" y="11" width="8" height="10" rx="2"/><rect x="3" y="16" width="8" height="5" rx="2"/>',
  sCards:'<rect x="3" y="3" width="8" height="18" rx="2"/><rect x="13" y="3" width="8" height="18" rx="2"/>',
  layoutApp:'<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
  window:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/>',
@@ -492,7 +493,15 @@ function thumbGrid(root,list,hover,kind){
     pool=pool.filter(e=>e!==not);
     return pool.length?pool[Math.floor(Math.random()*pool.length)]:null;
   }
-  function lbRandom(){const e=lb&&randomEntry(lb.entry);if(e)openLightbox(e);}
+  async function lbRandom(){
+    if(!lb)return;
+    const orient=diceOrient(),watching=lb.entry;
+    if(orient==='all'||watching.gif||watching.photo){const e=randomEntry(watching);if(e)openLightbox(e);return;}
+    const pool=list.filter(e=>e!==watching&&!e.gif&&!e.photo);
+    const e=await pickByOrient(pool,orient);
+    if(!lb||lb.entry!==watching)return;
+    if(e)openLightbox(e);else toast(orient==='tall'?xt('No encontré otro vertical','No other vertical video found','Não achei outro vertical'):xt('No encontré otro horizontal','No other horizontal video found','Não achei outro horizontal'));
+  }
   function lbStep(dir){
     const hid=new Set(cells.filter(c=>c.hidden).map(c=>c._entry));
     const seq=list.filter(e=>!hid.has(e));
@@ -579,6 +588,7 @@ function thumbGrid(root,list,hover,kind){
     open.onclick=()=>{const e=lb.entry;closeLightbox();openSingle(e);};
     const dice=document.createElement('button');dice.type='button';dice.className='x-lb-dice';dice.innerHTML=window.icon('dice',18);
     dice.title=xt('Otro video al azar (R)','Another random video (R)','Outro vídeo aleatório (R)');dice.setAttribute('aria-label',dice.title);dice.onclick=event=>{event.stopPropagation();lbRandom();};
+    const lbOrient=buildDiceOrient();lbOrient.classList.add('x-lb-orient');lbOrient.hidden=!!(entry.gif||entry.photo);
     let fitGroup=null;
     if(entry.gif||entry.photo){
       // two fits for photos: whole image visible (fit to height) or full width with vertical scroll (fit to width)
@@ -590,7 +600,7 @@ function thumbGrid(root,list,hover,kind){
       fitGroup.append(fitBtn('width',svgW,xt('Ajustar al ancho','Fit to width','Ajustar à largura')),fitBtn('height',svgH,xt('Ajustar al alto','Fit to height','Ajustar à altura')));
       paintFit();
     }
-    el.append(dice,stage,nav('‹',-1,xt('Anterior (P)','Previous (P)','Anterior (P)')),nav('›',1,xt('Siguiente (N)','Next (N)','Próximo (N)')),open,close);
+    el.append(dice,lbOrient,stage,nav('‹',-1,xt('Anterior (P)','Previous (P)','Anterior (P)')),nav('›',1,xt('Siguiente (N)','Next (N)','Próximo (N)')),open,close);
     if(fitGroup)el.append(fitGroup);
     if(media.tagName==='VIDEO')media.play().catch(()=>{});
     markCell(entry,false);
@@ -1155,6 +1165,7 @@ const SIDE_INFO={
   compact:{icon:'sCompact',name:()=>xt('Compacta','Compact','Compacta'),hint:()=>xt('Solo nombres, caben muchos más','Names only, fits many more','Só nomes, cabem muitos mais')},
   details:{icon:'sDetails',name:()=>xt('Detalles','Details','Detalhes'),hint:()=>xt('Miniatura, nombre, tamaño y fecha','Thumbnail, name, size and date','Miniatura, nome, tamanho e data')},
   grid:{icon:'sGrid',name:()=>xt('Cuadrícula','Grid','Grade'),hint:()=>xt('Cuadraditos solo con la imagen','Small squares, image only','Quadradinhos só com a imagem')},
+  masonry:{icon:'sMasonry',name:()=>xt('Masonry','Masonry','Masonry'),hint:()=>xt('Tarjetas de distinta altura, como el muro','Cards of different heights, like the wall','Cartões de alturas diferentes, como o mural')},
   cards:{icon:'sCards',name:()=>xt('Tarjetas','Cards','Cartões'),hint:()=>xt('Tarjetas verticales con nombre','Portrait cards with name','Cartões verticais com nome')}
 };
 const sideMenu=document.createElement('div');
@@ -1344,7 +1355,7 @@ applySideView();paintSideButton();
   const range=document.createElement('input');range.type='range';range.step='2';range.title=label;range.setAttribute('aria-label',label);
   bar.append(small,range,big);
   $('list').before(bar);
-  const mode=()=>(!browsing&&(sideView==='grid'||sideView==='cards'))?sideView:'';
+  const mode=()=>(!browsing&&(sideView==='grid'||sideView==='cards'||sideView==='masonry'))?sideView:'';
   const paint=()=>{
     const m=mode();bar.hidden=!m;if(!m)return;
     const c=SIDE_CELL[m];range.min=c.min;range.max=c.max;range.value=sideCell(m);
@@ -1404,8 +1415,49 @@ function miniLoad(entry){
   if(resume)media.addEventListener('loadedmetadata',()=>{if(media.duration>resume+.5)media.currentTime=resume;},{once:true});
   spinWhileLoading(tile,media);
 }
+const MINI_SVG=d=>'<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
+function miniPaintPop(){
+  const w=miniWin;if(!w)return;
+  const out=!!w.os,label=out?loaderText('Volver a la app','Back into the app','Voltar ao app'):loaderText('Sacar a una ventana (para otra pantalla)','Pop out to a window (for another screen)','Abrir em janela (para outra tela)');
+  w.pop.innerHTML=MINI_SVG(out?'<rect x="3" y="4" width="18" height="14" rx="2"/><path d="m9 10 3 3 3-3"/>':'<rect x="3" y="7" width="14" height="13" rx="2"/><path d="M13 3h8v8M21 3l-9 9"/>');
+  w.pop.title=label;w.pop.setAttribute('aria-label',label);
+}
+// the mini player as a real window: it can be dragged to another screen and stays on top of the others
+function miniPop(){
+  const w=miniWin;if(!w||w.os)return;
+  const win=window.open('about:blank','gv-mini','popup,width=480,height=420');
+  if(!win){toast(loaderText('No se pudo abrir la ventana','Could not open the window','Não foi possível abrir a janela'));return;}
+  const doc=win.document;
+  doc.title=w.entry?w.entry.name:'GooseViewer';
+  for(const attr of document.documentElement.attributes)doc.documentElement.setAttribute(attr.name,attr.value);
+  const link=doc.createElement('link');link.rel='stylesheet';link.href=new URL('style.css',document.baseURI).href;doc.head.append(link);
+  doc.body.className=document.body.className;doc.body.style.margin='0';doc.body.style.overflow='hidden';
+  const entry=w.entry;
+  // pause here: the player is rebuilt inside the new window and resumes from where it was
+  const video=w.body.querySelector('video');if(video&&entry)xSaveProgress(entry,video);
+  if(w.release){w.release();w.release=null;}
+  w.os=win;w.el.classList.add('mini-os');
+  doc.body.append(w.el);
+  w.watch=setInterval(()=>{if(win.closed)miniClose();},600);
+  miniPaintPop();
+  miniLoad(entry);
+}
+function miniDock(){
+  const w=miniWin;if(!w||!w.os)return;
+  const win=w.os,entry=w.entry;
+  const video=w.body.querySelector('video');if(video&&entry)xSaveProgress(entry,video);
+  if(w.release){w.release();w.release=null;}
+  clearInterval(w.watch);w.os=null;
+  w.el.classList.remove('mini-os');
+  document.body.append(w.el);
+  try{win.close();}catch{}
+  miniPaintPop();
+  miniLoad(entry);
+}
+addEventListener('pagehide',()=>{if(miniWin&&miniWin.os){try{miniWin.os.close();}catch{}}});
 function miniClose(){
   const w=miniWin;if(!w)return;
+  clearInterval(w.watch);if(w.os){const os=w.os;w.os=null;try{os.close();}catch{}}
   const video=w.body.querySelector('video');
   if(w.entry&&video&&typeof xSaveProgress==='function')xSaveProgress(w.entry,video);
   if(w.release){w.release();w.release=null;}
@@ -1432,7 +1484,9 @@ function openMini(entry){
   const close=document.createElement('button');close.type='button';close.className='mini-close';close.innerHTML=window.icon('close',14);
   close.title=close.ariaLabel=loaderText('Cerrar reproductor','Close player','Fechar reprodutor');
   close.onclick=miniClose;
-  bar.append(grip,title,close);
+  const pop=document.createElement('button');pop.type='button';pop.className='mini-pop';
+  pop.onclick=()=>{if(miniWin?.os)miniDock();else miniPop();};
+  bar.append(grip,title,pop,close);
   const body=document.createElement('div');body.className='mini-body';
   el.append(bar,body);
   const g=miniGeometry();
@@ -1471,6 +1525,7 @@ function openMini(entry){
   const fit=()=>{const n=miniGeometry();Object.assign(g,{x:Math.max(6,Math.min(g.x,innerWidth-g.w-6)),y:Math.max(6,Math.min(g.y,innerHeight-g.h-6))});g.w=Math.min(g.w,innerWidth-12);g.h=Math.min(g.h,innerHeight-12);apply();};
   addEventListener('resize',fit);
   document.body.append(el);
-  miniWin={el,body,title,entry:null,release:null,fit};
+  miniWin={el,body,title,pop,entry:null,release:null,fit,os:null};
+  miniPaintPop();
   miniLoad(entry);
 }
