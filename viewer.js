@@ -981,8 +981,8 @@ function filteredEntries(){
   const order=$('sort').value;
   // photos found on demand only show in the modes that ask for them: the wall, and Masonry while its "Fotos" toggle is on
   const hidePhotos=extraPhotos&&!$('images').checked&&!(!browsing&&!mosaic&&(extraMode==='wall'||(extraMode==='masonry'&&localStorage.xMasonryPhotos==='1')));
-  // Individual opened from Masonry's photo mode steps through the photos only (the same set the wall was showing)
-  const photoOnly=!browsing&&!mosaic&&!extraMode&&!!returnView&&returnView.view==='masonry'&&localStorage.xMasonryPhotos==='1';
+  // Masonry's photo mode (and Individual opened from it) lists and steps through the photos only, the same set the wall shows; the side Library list follows
+  const photoOnly=!browsing&&!mosaic&&localStorage.xMasonryPhotos==='1'&&(extraMode==='masonry'||(!extraMode&&!!returnView&&returnView.view==='masonry'));
   const key=[query,days,days?Math.floor(Date.now()/60000):0,size,minBytes,maxBytes,type,order,gridOrder.size,hidePhotos,photoOnly].join('|');
   if(key===memoKey&&gridOrder===memoGrid)return memoResult;
   const band=size===''||custom?-1:Number(size);

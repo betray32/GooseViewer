@@ -420,7 +420,7 @@ function thumbGrid(root,list,hover,kind){
       localStorage.xMasonryPhotos=masonryPhotos()?'0':'1';
       masonryAnnounce=true;xBloom=true;   // the wall refreshes with the bloom and says what changed
       xRestore={scroll:root.scrollTop,shown:root._shown?.()||0};
-      render();
+      render();renderList();   // the side Library list shows the same set: photos only while the tick is on, videos otherwise
     };
     const photoGroup=document.createElement('div');photoGroup.className='x-group';photoGroup.append(photoBtn);
     const amb=barBtn('expand',xt('Modo ambiente: pantalla completa con scroll automático','Ambient mode: full screen with automatic scroll','Modo ambiente: tela cheia com rolagem automática'),()=>enterAmbient());
@@ -469,7 +469,7 @@ function thumbGrid(root,list,hover,kind){
     document.removeEventListener('keydown',lb.key,true);
     if(lb.release){lb.release();lb.release=null;}
     for(const v of lb.el.querySelectorAll('video')){v.pause();v.removeAttribute('src');v.load();}
-    lb.lock.inert=false;if(lb.railEl)lb.railEl.style.visibility='';
+    lb.lock.inert=false;if(lb.railEl)lb.railEl.classList.remove('x-hush');
     lb.el._unfollow&&lb.el._unfollow();
     lb.el.remove();lb=null;schedule();
     markCell(watched,true);
@@ -532,7 +532,7 @@ function thumbGrid(root,list,hover,kind){
       (ambient?root:document.body).append(el);
       // the viewer owns the focus: the wall behind can't be scrolled, tabbed into or dragged by its scrollbar
       const lock=ambient?grid:root;lock.inert=true;
-      const railEl=rails.get(root)?.rail;if(railEl)railEl.style.visibility='hidden';
+      const railEl=rails.get(root)?.rail;if(railEl)railEl.classList.add('x-hush');   // a class, because the rail rewrites its inline style on every measure
       el.addEventListener('wheel',event=>{if(!event.target.closest('.player-pop'))event.preventDefault();},{passive:false});
       el.tabIndex=-1;el.focus({preventScroll:true});
       lb={el,key,entry,release:null,railEl,lock};schedule();
@@ -882,7 +882,7 @@ function masonryMode(){
       if(token!==scanToken||scanning||!$('path').dataset.full)return;
       extraPhotos=true;
       if(found.length)entries=entries.concat(found);
-      if(extraMode==='masonry'&&!browsing&&!mosaic){const was=$('stage').querySelector('.xmode');xRestore={scroll:was?was.scrollTop:0,shown:was?._shown?.()||0};xBloom=true;render();}
+      if(extraMode==='masonry'&&!browsing&&!mosaic){const was=$('stage').querySelector('.xmode');xRestore={scroll:was?was.scrollTop:0,shown:was?._shown?.()||0};xBloom=true;render();renderList();}
     });
   }
   if(xBloom){root.classList.add('x-bloom');xBloom=false;setTimeout(()=>root.classList.remove('x-bloom'),1600);}

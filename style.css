@@ -1142,3 +1142,10 @@ html div.control-dock .window-controls>#langBtn{width:auto;min-width:4.6rem;heig
 
 /* the mode / view menus open above the Masonry viewer (both used z-index 60 and the viewer, later in the page, covered them) */
 #modeMenu,#sideViewMenu{z-index:75}
+
+/* photo viewer: the picture is always fully inside the viewer (the stage used to grow with the image and push its bottom out of sight) */
+.x-lightbox{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+.x-lb-stage{min-height:0;min-width:0;box-sizing:border-box;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);overflow:hidden}
+.x-lb-stage:not(.fit-w) img{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;min-height:0}
+.x-lb-stage.fit-w{overflow-y:auto}
+.rail.x-hush{display:none!important}
