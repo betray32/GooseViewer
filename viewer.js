@@ -1428,13 +1428,19 @@ function renderList(){
   }else{
     update();
     if(keepTop&&!center){list.scrollTop=keepTop;update();}
-    if(center&&activeId&&metrics){
-      const at=matching.findIndex(match=>match.entry.id===activeId);
-      if(at>=0){
-        const top=Math.floor(at/metrics.columns)*metrics.pitch;
-        list.scrollTop=Math.max(0,top-(list.clientHeight-metrics.pitch)/2);
+    if(center&&activeId){
+      // bring the current video into view and highlight it; if the list has no size yet (panel just shown) try again on the next frames
+      const reveal=tries=>{
         update();
-      }
+        if(!metrics){if(tries<12)requestAnimationFrame(()=>reveal(tries+1));return;}
+        const at=matching.findIndex(match=>match.entry.id===activeId);
+        if(at>=0){
+          const top=Math.floor(at/metrics.columns)*metrics.pitch;
+          list.scrollTop=Math.max(0,top-(list.clientHeight-metrics.pitch)/2);
+          update();
+        }
+      };
+      reveal(0);
     }
   }
 }

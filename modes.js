@@ -539,6 +539,7 @@ function thumbGrid(root,list,hover,kind){
     }
     const prev=lb.entry;
     lb.entry=entry;
+    {const at=entries.indexOf(entry);if(at>=0){index=at;activeId=entry.id;markCurrent();}}   // the Library list follows the video being watched
     const el=lb.el;
     if(prev!==entry)saveProgress(prev,el.querySelector('video'));
     for(const v of el.querySelectorAll('video')){v.pause();v.removeAttribute('src');v.load();}
