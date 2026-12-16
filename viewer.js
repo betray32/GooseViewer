@@ -22,6 +22,7 @@ const ICONS={
  check:'<path d="m5 12.5 4.5 4.5L19 7"/>',
  photo:'<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="1.6"/><path d="m21 15-5-5L5 21"/>',
  gear:'<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
+ detach:'<rect x="3" y="4" width="13" height="10" rx="2"/><rect x="10" y="11" width="11" height="9" rx="2" fill="currentColor" fill-opacity=".22"/>',
  close:'<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
  reset:'<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',
  trash:'<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m19 6-1 14H6L5 6"/><path d="M10 11v5M14 11v5"/>',
@@ -261,7 +262,7 @@ document.addEventListener('keydown',event=>{
   if(event.repeat&&!['framePrev','frameNext','slower','faster','zoomIn','zoomOut','back10','fwd10'].includes(action)){event.preventDefault();return;}
   event.preventDefault();playerKeys[action]();
 });
-function individualPlayer(video,entry,tile){
+function individualPlayer(video,entry,tile,opts={}){
   video.controls=false;
   video.volume=playerVolume;
   video.muted=playerMuted;
@@ -279,7 +280,21 @@ function individualPlayer(video,entry,tile){
   const rotate=control('button','rotate');setIcon(rotate,'rotate',16);
   const repeat=control('button','repeatVideo');setIcon(repeat,'repeat',16);
   const diceBtn=control('button','ctxSwap');diceBtn.classList.add('dice-btn');setIcon(diceBtn,'dice',16);
-  diceBtn.onclick=()=>$('dice').onclick();
+  diceBtn.onclick=()=>opts.dice?opts.dice():playerDice();
+  // orientation of the next random video: any / horizontal / vertical (remembered)
+  const orientGroup=document.createElement('div');orientGroup.className='dice-orient';orientGroup.setAttribute('role','group');
+  orientGroup.setAttribute('aria-label',loaderText('Orientación del próximo video','Orientation of the next video','Orientação do próximo vídeo'));
+  const ORIENT=[['all',loaderText('Cualquiera','Any','Qualquer'),'<rect x="2" y="6" width="8" height="12" rx="1.6"/><rect x="12" y="6" width="10" height="12" rx="1.6" opacity=".55"/>'],
+    ['wide',loaderText('Horizontal','Horizontal','Horizontal'),'<rect x="3" y="7" width="18" height="10" rx="2"/>'],
+    ['tall',loaderText('Vertical','Vertical','Vertical'),'<rect x="7" y="3" width="10" height="18" rx="2"/>']];
+  const paintOrient=()=>{for(const b of orientGroup.children)b.setAttribute('aria-pressed',String(b.dataset.v===diceOrient()));};
+  for(const [v,label,glyph] of ORIENT){
+    const b=document.createElement('button');b.type='button';b.dataset.v=v;b.title=b.ariaLabel=label;
+    b.innerHTML='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">'+glyph+'</svg>';
+    b.onclick=()=>{localStorage.xDiceOrient=v;paintOrient();};
+    orientGroup.append(b);
+  }
+  paintOrient();
   const reveal=control('button','reveal');setIcon(reveal,'folder',16);
   const trash=control('button','trashOne');setIcon(trash,'trash',16);trash.classList.add('danger');
   const infoBtn=control('button','info');infoBtn.classList.add('info-btn');setIcon(infoBtn,'info',16);
@@ -309,7 +324,7 @@ function individualPlayer(video,entry,tile){
   volume.step='.01';volume.max='1';volume.value=playerVolume;
   position.className='position';volume.className='volume';
   const tools=document.createElement('div');tools.className='player-tools';
-  tools.append(speedBtn,speedReset,zoomBtn,zoomReset,mute,volume,repeat,rotate,diceBtn,reveal,trash,infoBtn,fsBtn);
+  tools.append(speedBtn,speedReset,zoomBtn,zoomReset,mute,volume,repeat,rotate,diceBtn,orientGroup,reveal,trash,infoBtn,fsBtn);
   bar.append(play,position,time,tools);
   const pop=document.createElement('div');pop.className='player-pop';pop.hidden=true;
   viewport.append(pop);
@@ -377,7 +392,7 @@ function individualPlayer(video,entry,tile){
   position.onchange=()=>{const value=Number(position.value);wanted=null;seek(value);refresh();};
   video.addEventListener('ended',()=>{
     if(repeatVideo&&fallback){convert(0,true);return;}
-    if(!repeatVideo)advance(1,false);
+    if(!repeatVideo)(opts.step||advance)(1,false);
   });
   play.onclick=()=>{audio.resume().catch(()=>{});if(video.paused)video.play().catch(()=>{});else video.pause();};
   mute.onclick=()=>{video.muted=!video.muted;};
@@ -584,7 +599,7 @@ function individualPlayer(video,entry,tile){
       volume.value=video.volume;say('🔊 '+Math.round(video.volume*100)+' %');
     },
     mute:()=>{mute.click();say(video.muted?'🔇':'🔊 '+Math.round(video.volume*100)+' %');},
-    next:()=>advance(1),prev:()=>advance(-1),
+    next:()=>(opts.step||advance)(1,true),prev:()=>(opts.step||advance)(-1,true),
     rotate:()=>rotate.click(),loop:()=>{repeat.click();say(repeatVideo?'🔁 ON':'🔁 OFF');},
     help:()=>showHotkeys()
   });
@@ -784,6 +799,9 @@ let extraMode='',extraPhotos=false;   // extraPhotos: photos loaded only for the
 const SIDE_VIEWS=['list','compact','details','grid','cards'];
 let sideView=localStorage.getItem('sideView')||(localStorage.getItem('sideGrid')==='true'?'grid':'list');
 if(!SIDE_VIEWS.includes(sideView))sideView='list';
+// thumbnail size of the side panel's Grid and Cards views (smallest card width in px, remembered)
+const SIDE_CELL={grid:{min:56,max:220,def:96},cards:{min:90,max:320,def:150}};
+function sideCell(name){const c=SIDE_CELL[name],v=Number(localStorage.getItem('xSideCell_'+name));return v?Math.max(c.min,Math.min(c.max,v)):c.def;}
 function applySideView(){
   for(const name of SIDE_VIEWS)document.body.classList.toggle('side-'+name,!browsing&&sideView===name);
 }
@@ -810,7 +828,7 @@ function render(){
   $('back').hidden=!returnView||browsing||mosaic;
   $('mosaicDice').hidden=!inMosaic;
   $('dice').hidden=inMosaic;
-  $('gridDice').hidden=inMosaic;
+  $('gridDice').hidden=false;   // the side panel keeps its dice in Mosaic too (it reshuffles the mosaic)
   $('mosaicDice').disabled=!entries.some(entry=>!entry.gif&&!entry.photo);
   $('count').disabled=!mosaic;
   document.body.dataset.view=browsing?'library':mosaic?'mosaic':'single';   // CSS shows only the controls this view uses
@@ -1066,6 +1084,41 @@ function shuffle(items){
   return items;
 }
 const masonryPhotoWall=()=>!browsing&&!mosaic&&extraMode==='masonry'&&localStorage.xMasonryPhotos==='1';
+const diceOrient=()=>localStorage.xDiceOrient||'all';
+const orientCache=new Map();
+function entryRatio(entry){
+  if(orientCache.has(entry.id))return Promise.resolve(orientCache.get(entry.id));
+  return new Promise(resolve=>{
+    const probe=makeMedia(entry,true);let done=false;
+    const end=r=>{if(done)return;done=true;clearTimeout(timer);try{probe.removeAttribute('src');probe.load();}catch{}if(r)orientCache.set(entry.id,r);resolve(r||0);};
+    const timer=setTimeout(()=>end(0),3000);
+    probe.preload='metadata';probe.muted=true;
+    probe.addEventListener('loadedmetadata',()=>end(probe.videoWidth?probe.videoHeight/probe.videoWidth:0),{once:true});
+    probe.addEventListener('error',()=>end(0),{once:true});
+  });
+}
+// a random video of the wanted shape (tall: taller than wide); looks at a few candidates and gives up kindly
+async function pickByOrient(candidates,orient){
+  const pool=candidates.slice();
+  for(let tries=0;tries<18&&pool.length;tries++){
+    const at=Math.floor(Math.random()*pool.length),match=pool.splice(at,1)[0];
+    const entry=match.entry||match,ratio=await entryRatio(entry);
+    if(ratio&&(orient==='tall'?ratio>1:ratio<=1))return match;
+  }
+  return null;
+}
+let diceBusy=false;
+async function playerDice(){
+  const orient=diceOrient();
+  if(orient==='all'||diceBusy)return orient==='all'?$('dice').onclick():undefined;
+  diceBusy=true;document.querySelector('.dice-btn')?.classList.add('busy');
+  try{
+    const pool=filteredEntries().filter(({entry})=>!entry.gif&&!entry.photo&&entry!==entries[index]);
+    const pick=await pickByOrient(pool,orient);
+    if(!pick){toast(orient==='tall'?loaderText('No encontré otro vertical','No other vertical video found','Não achei outro vertical'):loaderText('No encontré otro horizontal','No other horizontal video found','Não achei outro horizontal'));return;}
+    index=pick.i;shuffleLibrary(undefined,pick.entry.id);mosaic=false;browsing=false;render();
+  }finally{diceBusy=false;document.querySelector('.dice-btn')?.classList.remove('busy');}
+}
 $('dice').onclick=()=>{
   // in Masonry's photo mode the dice picks among the photos (there are no videos in that set)
   const photoWall=masonryPhotoWall();
@@ -1128,7 +1181,7 @@ function shuffleLibrary(exclude,firstId){
   if(browsing)$('list').scrollTop=0;
 }
 let libraryToTop=false;
-$('gridDice').onclick=()=>shuffleLibrary();
+$('gridDice').onclick=()=>{shuffleLibrary();if(mosaic)render();};
 $('mosaicDice').onclick=()=>{
   shuffleLibrary();
   render();
@@ -1172,6 +1225,8 @@ $('trashCurrentDialog').addEventListener('close',async()=>{
   try{
     releasePlayer();releasePlayer=()=>{};
     for(const video of $('stage').querySelectorAll('video')){video.pause();video.removeAttribute('src');video.load();}
+    const miniHeld=!!(miniWin&&miniWin.entry&&miniWin.entry.id===id);   // the detached player may be holding that very file
+    if(miniHeld)for(const video of miniWin.body.querySelectorAll('video')){video.pause();video.removeAttribute('src');video.load();}
     await window.library.trashFile(id);
     entries=entries.filter(entry=>entry.id!==id);
     slots=slots.map(entry=>entry?.id===id?undefined:entry);
@@ -1180,6 +1235,7 @@ $('trashCurrentDialog').addEventListener('close',async()=>{
     index=next?entries.indexOf(next):0;
     $('status').textContent=t('trashSuccess');
     render();renderList();
+    if(miniHeld){miniWin.entry=null;miniDice();}
   }catch(error){$('status').textContent=error.message||String(error);render();}
 });$('deleteSelected').onclick=()=>{
   if(!selectedIds.size)return;
@@ -1265,7 +1321,8 @@ document.addEventListener('keydown',event=>{
 },true);
 const copyText=text=>navigator.clipboard.writeText(text).then(()=>toast(t('copied'))).catch(()=>{});
 function commonItems(entry){
-  return ['-',
+  const detach=entry.gif||entry.photo?[]:[{icon:'detach',label:loaderText('Desacoplar','Detach','Desacoplar'),run:()=>openMini(entry)}];
+  return ['-',...detach,
     {icon:'folder',label:t('reveal'),run:()=>window.library.reveal(entry.id)},
     {icon:'copy',label:t('ctxCopyName'),run:()=>copyText(entry.name)},
     {icon:'copy',label:t('ctxCopyPath'),run:()=>copyText(entry.path)}];
@@ -1408,7 +1465,7 @@ function renderList(){
     const strip=cfg.bottom||portraitWindow.matches;
     const scale=resolutionScale();
     const sv=browsing?'':sideView;
-    const columns=sv==='grid'?Math.max(2,Math.floor((width+gap)/(96+gap))):sv==='cards'?Math.max(2,Math.floor((width+gap)/(150+gap))):browsing?Math.max(1,Math.min(Math.round((portraitWindow.matches?cfg.cols[1]:cfg.cols[0])*scale),Math.floor((width+gap)/cfg.minCard))):(strip?Math.max(1,Math.floor((width+gap)/230)):1);
+    const columns=sv==='grid'?Math.max(1,Math.floor((width+gap)/(sideCell('grid')+gap))):sv==='cards'?Math.max(1,Math.floor((width+gap)/(sideCell('cards')+gap))):browsing?Math.max(1,Math.min(Math.round((portraitWindow.matches?cfg.cols[1]:cfg.cols[0])*scale),Math.floor((width+gap)/cfg.minCard))):(strip?Math.max(1,Math.floor((width+gap)/230)):1);
     const cardWidth=(width-gap*(columns-1))/columns;
     const height=sv==='grid'?Math.round(cardWidth):sv==='cards'?Math.round(cardWidth*4/3):sv==='compact'?30:sv==='details'?66:browsing?Math.round(Math.min(cardWidth*cfg.ratio,cfg.maxHeight*scale)):52;
     const pitch=height+gap;
@@ -1489,7 +1546,7 @@ function renderList(){
     }
   }
 }
-window.library.onScanProgress(count=>{if(scanning)$('status').textContent=t('scanning')+' '+count;});
+window.library.onScanProgress(count=>{if(scanning){$('status').textContent=t('scanning')+' '+count;loaderCount(count);}});
 let scanning=false,scanToken=0;
 function scanControls(on){$('choose').disabled=false;$('clear').disabled=false;$('nested').disabled=!on;$('images').disabled=!on;$('reset').disabled=!on;}
 let streamBuf=[],streamTimer=0,streamed=false,keepListScroll=false,holdForShuffle=false;
@@ -1515,6 +1572,7 @@ function flushStream(){
     streamed=true;startLoaded(batch);
     $('status').textContent=entries.length+' '+t('files')+' …';
     render();renderList();if(typeof applySavedMode==='function')applySavedMode();
+    loaderHide();
   }else{
     entries=entries.concat(batch);
     $('status').textContent=entries.length+' '+t('files')+' …';
@@ -1527,8 +1585,55 @@ window.library.onScanBatch((token,batch)=>{
   for(const item of batch)streamBuf.push(item);
   if(!streamTimer)streamTimer=setTimeout(flushStream,streamed?600:120);
 });
+/* ---- folder loading screen: a lens sweeps a field of ghost frames while the folder is read; it goes away when the first results show ---- */
+const loader={el:null,num:null,title:null,sub:null,note:null,target:0,shown:0,raf:0,noteTimer:0,keep:()=>{}};
+function loaderText(es,en,pt){const lang=$('language').value;return lang==='en'?en:lang==='pt'?pt:es;}
+function loaderBuild(){
+  const el=document.createElement('div');el.className='load-screen';el.setAttribute('role','status');el.setAttribute('aria-live','polite');el.hidden=true;
+  // masonry-like field: a few frames span two rows, so the loader already looks like the wall that is coming
+  const tall=new Set([1,4,6,9,12,15,18,21]);
+  let tiles='';for(let i=0;i<24;i++)tiles+='<i style="--i:'+i+(tall.has(i)?';grid-row:span 2':'')+'"></i>';
+  el.innerHTML='<div class="ls-field" aria-hidden="true"><div class="ls-tiles">'+tiles+'</div>'
+    +'<div class="ls-sweep"><div class="ls-drift"><svg class="ls-lens" viewBox="0 0 120 120"><defs><linearGradient id="lsGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--accent)"/><stop offset="1" stop-color="var(--accent-2)"/></linearGradient></defs>'
+    +'<circle class="ls-glass" cx="50" cy="50" r="38"/><circle class="ls-ring" cx="50" cy="50" r="38"/><path class="ls-glint" d="M28 40a24 24 0 0 1 16-14"/><path class="ls-handle" d="M78 78l28 28"/></svg></div></div></div>'
+    +'<div class="ls-copy"><strong class="ls-title"></strong><div class="ls-count"><b class="ls-num">0</b><span class="ls-sub"></span></div><p class="ls-note"></p></div>';
+  document.body.append(el);
+  loader.el=el;loader.num=el.querySelector('.ls-num');loader.title=el.querySelector('.ls-title');loader.sub=el.querySelector('.ls-sub');loader.note=el.querySelector('.ls-note');
+  const place=()=>{if(el.hidden)return;const r=$('stage').getBoundingClientRect();el.style.left=r.left+'px';el.style.top=r.top+'px';el.style.width=r.width+'px';el.style.height=r.height+'px';};
+  loader.place=place;addEventListener('resize',place);
+}
+function loaderTick(){
+  loader.raf=0;
+  if(!loader.el||loader.el.hidden)return;
+  const diff=loader.target-loader.shown;
+  loader.shown=Math.abs(diff)<1?loader.target:loader.shown+diff*.18;
+  loader.num.textContent=Math.round(loader.shown).toLocaleString($('language').value==='en'?'en-US':$('language').value==='pt'?'pt-BR':'es-CL');
+  if(loader.shown!==loader.target)loader.raf=requestAnimationFrame(loaderTick);
+}
+function loaderCount(n){loader.target=n;if(loader.el&&!loader.el.hidden&&!loader.raf)loader.raf=requestAnimationFrame(loaderTick);}
+function loaderShow(){
+  const full=$('path').dataset.full||'';
+  const name=full.split(/[/\x5c]+/).filter(Boolean).pop()||full;
+  if(!loader.el)loaderBuild();
+  loader.title.textContent=loaderText('Revisando '+name,'Reading '+name,'Lendo '+name);
+  loader.sub.textContent=loaderText('archivos encontrados','files found','arquivos encontrados');
+  loader.note.textContent='';loader.note.classList.remove('on');
+  loader.target=0;loader.shown=0;loader.num.textContent='0';
+  loader.el.hidden=false;loader.el.classList.remove('out');loader.place();
+  document.body.classList.add('is-loading');
+  clearTimeout(loader.noteTimer);
+  loader.noteTimer=setTimeout(()=>{if(loader.el.hidden)return;loader.note.textContent=loaderText('Las carpetas grandes o los discos que se usan poco tardan un poco más.','Big folders and disks that are rarely used take a little longer.','Pastas grandes ou discos pouco usados demoram um pouco mais.');loader.note.classList.add('on');},5000);
+}
+function loaderHide(){
+  if(!loader.el||loader.el.hidden)return;
+  clearTimeout(loader.noteTimer);cancelAnimationFrame(loader.raf);loader.raf=0;
+  document.body.classList.remove('is-loading');
+  loader.el.classList.add('out');
+  setTimeout(()=>{if(loader.el.classList.contains('out')){loader.el.hidden=true;loader.el.classList.remove('out');}},260);
+}
 async function scan(){
   const token=++scanToken;
+  loaderShow();
   extraPhotos=false;
   clearTimeout(streamTimer);streamTimer=0;streamBuf=[];streamed=false;
   holdForShuffle=$('shuffleLoad').checked||$('sort').value==='shuffle';   // shuffled loads show nothing until everything is shuffled, then start at the top
@@ -1550,7 +1655,7 @@ async function scan(){
     }
   }
   catch(error){$('status').textContent=error.message;}
-  finally{if(token===scanToken){scanning=false;streamed=false;scanControls(true);}}
+  finally{if(token===scanToken){scanning=false;streamed=false;scanControls(true);loaderHide();}}
 }
 function setPath(target){
   const box=$('path');
@@ -1897,6 +2002,15 @@ async function toggleFullscreen(){
   }catch(error){$('status').textContent=error.message;}
 }
 $('fullscreen').onclick=toggleFullscreen;
+{
+  // in any full screen, a still mouse disappears after 3 s and comes back the moment it moves
+  let hideTimer=0;const root=document.documentElement;
+  const show=()=>{root.classList.remove('cursor-idle');clearTimeout(hideTimer);if(document.fullscreenElement)hideTimer=setTimeout(()=>root.classList.add('cursor-idle'),3000);};
+  document.addEventListener('pointermove',e=>{if(Math.abs(e.movementX)+Math.abs(e.movementY)>=1)show();},true);
+  document.addEventListener('pointerdown',show,true);
+  document.addEventListener('wheel',show,{capture:true,passive:true});
+  document.addEventListener('fullscreenchange',show);
+}
 document.addEventListener('fullscreenchange',()=>{
   $('fullscreen').setAttribute('aria-pressed',Boolean(document.fullscreenElement));
   setIcon($('fullscreen'),document.fullscreenElement?'shrink':'expand');

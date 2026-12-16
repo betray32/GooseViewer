@@ -337,6 +337,8 @@ function carouselMode(){
 /* ---------- 3 & 7. masonry / wall (incremental thumbnail grids) ---------- */
 function thumbGrid(root,list,hover,kind){
   const grid=document.createElement('div');grid.className='x-grid';
+  // app full screen keeps the wall's layout: same columns (the cards just grow) and the same cards in view; leaving it puts everything back
+  let holdCols=0,lastCols=0,fsW0=0,fsTimer=0;
   // card size: Ctrl+wheel (or pinch) and a slider, eased so it glides
   const range=kind==='wall'?[40,320]:[90,480],fallback=kind==='wall'?88:150;
   let size=Number(localStorage['xCell_'+kind])||fallback,target=size,raf=0;
@@ -344,7 +346,7 @@ function thumbGrid(root,list,hover,kind){
     const before=root.scrollHeight?root.scrollTop/root.scrollHeight:0;
     root.style.setProperty('--cell',size.toFixed(1)+'px');
     root.scrollTop=before*root.scrollHeight;
-    slider.value=size;layoutSoon();
+    holdCols=0;slider.value=size;layoutSoon();
     localStorage['xCell_'+kind]=Math.round(size);
   };
   const glide=()=>{
@@ -466,7 +468,7 @@ function thumbGrid(root,list,hover,kind){
     if(thumb&&thumb.readyState>=1&&thumb.duration>0.3)thumb.currentTime=Math.min(xStartAt(entry),thumb.duration-.2);
     return kept;
   }
-  function closeLightbox(keep){
+  function closeLightbox(keep,quiet){
     if(!lb)return;
     const watched=lb.entry;
     if(keep===true)xLbResume={entry:watched};
@@ -478,7 +480,7 @@ function thumbGrid(root,list,hover,kind){
     lb.lock.inert=false;if(lb.railEl)lb.railEl.classList.remove('x-hush');
     lb.el._unfollow&&lb.el._unfollow();
     lb.el.remove();lb=null;schedule();
-    markCell(watched,true);
+    if(!quiet)markCell(watched,true);   // quiet = the wall is being rebuilt anyway (dice, tab change): don't pull it back to that video
   }
   // another video from the whole wall (not only what is rendered); the list order is never touched
   // (it never renders cards: with an orientation filter on, only the cards already known can be told apart)
@@ -666,7 +668,7 @@ function thumbGrid(root,list,hover,kind){
     const row=document.createElement('div');row.className='x-ambient-row';row.append(left,right);
     bar2.append(head,row);root.append(bar2);a.bar=bar2;
     // the bar shows while you move the mouse or touch a key, then gets out of the way
-    const wake=()=>{root.classList.add('active');clearTimeout(a.idle);a.idle=setTimeout(()=>{a.moving=false;root.classList.remove('active');},2500);};
+    const wake=()=>{root.classList.add('active');clearTimeout(a.idle);a.idle=setTimeout(()=>{a.moving=false;root.classList.remove('active');},5000);};
     a.wake=wake;
     a.nowTimer=setInterval(a.now,400);a.now();
     // our own rail (with the bounce) lives inside the full screen; hands off while you use it or the wheel
@@ -723,6 +725,55 @@ function thumbGrid(root,list,hover,kind){
     a.raf=requestAnimationFrame(tick);
   }
   const zoomWrap=document.createElement('div');zoomWrap.className='x-zoomwrap';zoomWrap.append(bar);
+  if(kind==='masonry'){
+    // the strip can get out of the way: hide it behind a small tab, or tear it off and drag it wherever it bothers less (all remembered)
+    const grip=document.createElement('span');grip.className='x-bar-grip';grip.innerHTML='<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>';
+    const mkBtn=(cls,svg,label)=>{const b=document.createElement('button');b.type='button';b.className='x-barbtn x-bar-ctl '+cls;b.innerHTML=svg;b.title=label;b.setAttribute('aria-label',label);return b;};
+    const SVG=(d)=>'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
+    const hideBtn=mkBtn('x-bar-hide',SVG('<path d="m6 15 6-6 6 6"/>'),xt('Ocultar el panel','Hide the panel','Ocultar o painel'));
+    const floatBtn=mkBtn('x-bar-float-btn','',xt('Desacoplar para moverlo','Detach to move it','Desacoplar para mover'));
+    const tab=document.createElement('button');tab.type='button';tab.className='x-bar-tab';
+    tab.innerHTML=SVG('<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>');
+    tab.title=xt('Mostrar el panel','Show the panel','Mostrar o painel');tab.setAttribute('aria-label',tab.title);
+    const ctl=document.createElement('div');ctl.className='x-group x-bar-ctls';ctl.append(floatBtn,hideBtn);
+    bar.prepend(grip);bar.append(ctl);zoomWrap.append(tab);
+    let state=localStorage.xBarState||'dock',pos=null;
+    try{pos=JSON.parse(localStorage.xBarPos||'null');}catch{}
+    const place=()=>{
+      if(state!=='float'){bar.style.removeProperty('left');bar.style.removeProperty('top');return;}
+      const r=bar.getBoundingClientRect(),w=r.width||520,h=r.height||48;
+      const p=pos||{x:innerWidth-w-60,y:120};
+      p.x=Math.max(6,Math.min(p.x,innerWidth-w-6));p.y=Math.max(6,Math.min(p.y,innerHeight-h-6));
+      bar.style.left=p.x+'px';bar.style.top=p.y+'px';pos=p;
+    };
+    const paint=()=>{
+      zoomWrap.dataset.bar=state;
+      bar.hidden=state==='hide';tab.hidden=state!=='hide';
+      bar.classList.toggle('x-bar-floating',state==='float');
+      floatBtn.innerHTML=state==='float'?SVG('<path d="M4 4h16v6H4z"/><path d="M12 14v6M9 17l3 3 3-3"/>'):window.icon('detach',16);
+      const label=state==='float'?xt('Acoplar de nuevo arriba','Dock it back on top','Acoplar de volta ao topo'):xt('Desacoplar para moverlo','Detach to move it','Desacoplar para mover');
+      floatBtn.title=label;floatBtn.setAttribute('aria-label',label);floatBtn.setAttribute('aria-pressed',state==='float');
+      place();
+    };
+    const set=next=>{state=next;localStorage.xBarState=next;paint();if(next==='hide')tab.focus({preventScroll:true});};
+    hideBtn.onclick=()=>set('hide');
+    tab.onclick=()=>set(localStorage.xBarWas==='float'?'float':'dock');
+    floatBtn.onclick=()=>set(state==='float'?'dock':'float');
+    // remember which way it came back from the tab
+    const rememberWas=()=>{localStorage.xBarWas=state==='float'?'float':'dock';};
+    const hideOrig=hideBtn.onclick;hideBtn.onclick=()=>{rememberWas();hideOrig();};
+    bar.addEventListener('pointerdown',event=>{
+      if(state!=='float'||event.button!==0||event.target.closest('button,input,select'))return;
+      event.preventDefault();
+      const sx=event.clientX,sy=event.clientY,o={...pos};bar.setPointerCapture(event.pointerId);bar.classList.add('x-bar-moving');
+      const move=e=>{pos={x:o.x+e.clientX-sx,y:o.y+e.clientY-sy};place();};
+      const up=()=>{bar.removeEventListener('pointermove',move);bar.removeEventListener('pointerup',up);bar.removeEventListener('pointercancel',up);bar.classList.remove('x-bar-moving');localStorage.xBarPos=JSON.stringify(pos);};
+      bar.addEventListener('pointermove',move);bar.addEventListener('pointerup',up);bar.addEventListener('pointercancel',up);
+    });
+    const onResize=()=>{if(root.isConnected)place();};
+    addEventListener('resize',onResize);xCleanup.push(()=>removeEventListener('resize',onResize));
+    paint();requestAnimationFrame(place);
+  }
   root.addEventListener('wheel',event=>{
     if(!event.ctrlKey)return;
     event.preventDefault();
@@ -748,7 +799,7 @@ function thumbGrid(root,list,hover,kind){
     $('preview').addEventListener('change',schedule);
     xCleanup.push(()=>{vo.disconnect();clearTimeout(tick);$('preview').removeEventListener('change',schedule);});
   }
-  xCleanup.push(()=>{cancelAnimationFrame(raf);imgQueue.pending.length=0;vidQueue.pending.length=0;closeLightbox(extraMode!=='masonry'||browsing||mosaic);exitAmbient();});
+  xCleanup.push(()=>{cancelAnimationFrame(raf);imgQueue.pending.length=0;vidQueue.pending.length=0;closeLightbox(extraMode!=='masonry'||browsing||mosaic,true);exitAmbient();});
   const lazyVideos=new IntersectionObserver(items=>{for(const e of items)if(e.isIntersecting){lazyVideos.unobserve(e.target);e.target._load&&e.target._load();}},{root,rootMargin:'700px'});
   xCleanup.push(()=>lazyVideos.disconnect());
   root.style.setProperty('--cell',size+'px');
@@ -761,7 +812,9 @@ function thumbGrid(root,list,hover,kind){
     // the column count comes from the width alone (never read back from the rendered grid, whose resolved tracks keep the extra
     // columns of an older, wider layout: after shrinking the window they never went away and the wall turned into a mess)
     const gap=8,W=grid.clientWidth,min=parseFloat(getComputedStyle(root).getPropertyValue('--cell'))||150;
-    const cols=Math.max(1,Math.floor((W+gap)/(min+gap)));
+    const natural=Math.max(1,Math.floor((W+gap)/(min+gap)));
+    const cols=holdCols||natural;
+    if(!holdCols)lastCols=natural;
     const template='repeat('+cols+',minmax(0,1fr))';
     if(grid.style.gridTemplateColumns!==template)grid.style.gridTemplateColumns=template;
     const w=(W-gap*(cols-1))/cols;
@@ -789,6 +842,7 @@ function thumbGrid(root,list,hover,kind){
       }
       for(let c=col;c<col+span;c++){H[c]=start+rows;last[c]=cell;}
     }
+    if(fsW0){const f=W/fsW0;if(Math.abs(f-1)>.02){fsW0=0;clearTimeout(fsTimer);root.scrollTop*=f;}}
   };
   const layoutSoon=()=>{if(!layoutFrame)layoutFrame=requestAnimationFrame(layout);};
   if(kind==='masonry'){
@@ -798,7 +852,15 @@ function thumbGrid(root,list,hover,kind){
       if(grid.clientWidth===lastW)return;
       lastW=grid.clientWidth;clearTimeout(settle);settle=setTimeout(layoutSoon,70);
     });resize.observe(grid);
-    xCleanup.push(()=>{resize.disconnect();clearTimeout(settle);cancelAnimationFrame(layoutFrame);});
+    const onFullscreen=()=>{
+      if(!root.isConnected||ambient)return;
+      const full=document.fullscreenElement===document.documentElement;
+      if(full){holdCols=lastCols||0;}else if(holdCols){holdCols=0;}else return;
+      fsW0=grid.clientWidth;clearTimeout(fsTimer);fsTimer=setTimeout(()=>{fsW0=0;},2500);
+      layoutSoon();
+    };
+    document.addEventListener('fullscreenchange',onFullscreen);
+    xCleanup.push(()=>{document.removeEventListener('fullscreenchange',onFullscreen);resize.disconnect();clearTimeout(settle);clearTimeout(fsTimer);cancelAnimationFrame(layoutFrame);});
   }
   const sentinel=document.createElement('div');sentinel.className='x-sentinel';
   let shown=0,observer=null;
@@ -1271,3 +1333,144 @@ applySideView();paintSideButton();
   $('dockToggle').addEventListener('click',()=>{auto=false;manual=true;});
   setTimeout(check,400);
 })();
+
+/* ---------- side panel: thumbnail size for the Grid and Cards views ---------- */
+{
+  const bar=document.createElement('div');bar.className='side-zoom';bar.hidden=true;
+  const label=xt('Tamaño de las miniaturas (Ctrl + rueda)','Thumbnail size (Ctrl + wheel)','Tamanho das miniaturas (Ctrl + roda)');
+  const dot=n=>'<svg width="'+n+'" height="'+n+'" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="1.5" width="13" height="13" rx="3" fill="currentColor" fill-opacity=".25" stroke="currentColor" stroke-width="1.5"/></svg>';
+  const small=document.createElement('span');small.className='sz-s';small.innerHTML=dot(10);
+  const big=document.createElement('span');big.className='sz-b';big.innerHTML=dot(16);
+  const range=document.createElement('input');range.type='range';range.step='2';range.title=label;range.setAttribute('aria-label',label);
+  bar.append(small,range,big);
+  $('list').before(bar);
+  const mode=()=>(!browsing&&(sideView==='grid'||sideView==='cards'))?sideView:'';
+  const paint=()=>{
+    const m=mode();bar.hidden=!m;if(!m)return;
+    const c=SIDE_CELL[m];range.min=c.min;range.max=c.max;range.value=sideCell(m);
+  };
+  let pending=0;
+  const apply=value=>{
+    const m=mode();if(!m)return;
+    const c=SIDE_CELL[m];value=Math.round(Math.max(c.min,Math.min(c.max,value)));
+    localStorage.setItem('xSideCell_'+m,String(value));range.value=value;
+    if(!pending)pending=requestAnimationFrame(()=>{pending=0;keepListScroll=true;renderList();});
+  };
+  range.oninput=()=>apply(Number(range.value));
+  $('list').addEventListener('wheel',event=>{
+    if(!event.ctrlKey||!mode())return;
+    event.preventDefault();event.stopImmediatePropagation();
+    apply(sideCell(mode())*Math.exp(-event.deltaY*.0016));
+  },{passive:false,capture:true});
+  const original=applySideView;
+  applySideView=function(){original();paint();};
+  paint();
+}
+
+/* ---------- Detach: a floating mini player that lives outside every mode ---------- */
+let miniWin=null;
+const miniVideos=()=>filteredEntries().map(match=>match.entry).filter(entry=>!entry.gif&&!entry.photo);   // always the library list as it is right now
+function miniStep(dir,manual){
+  const w=miniWin;if(!w)return;
+  const list=miniVideos();if(!list.length)return;
+  const at=list.indexOf(w.entry),next=at<0?0:at+dir;
+  if(!manual&&!$('loop').checked&&(next>=list.length||next<0))return;
+  miniLoad(list[(next+list.length)%list.length]);
+}
+function miniDice(){
+  const w=miniWin;if(!w)return;
+  const all=miniVideos(),pool=all.filter(entry=>entry!==w.entry),list=pool.length?pool:all;
+  if(!list.length)return;
+  const orient=diceOrient();
+  if(orient==='all'){miniLoad(list[Math.floor(Math.random()*list.length)]);return;}
+  pickByOrient(list.filter(entry=>entry!==w.entry),orient).then(entry=>{if(entry&&miniWin===w)miniLoad(entry);});
+}
+function miniLoad(entry){
+  const w=miniWin;if(!w||!entry)return;
+  const prev=w.body.querySelector('video');
+  if(w.entry&&prev&&typeof xSaveProgress==='function')xSaveProgress(w.entry,prev);
+  if(w.release){w.release();w.release=null;}
+  for(const video of w.body.querySelectorAll('video')){video.pause();video.removeAttribute('src');video.load();}
+  w.body.replaceChildren();
+  w.entry=entry;w.title.textContent=entry.name;w.title.title=entry.name;
+  const media=makeMedia(entry);media._entry=entry;
+  const tile=document.createElement('div');tile.className='tile individual-player';
+  w.body.append(tile);
+  // the player engine keeps one global "current player" for the keyboard and its cleanup: the mini one must not steal them from the main view
+  const outerRelease=releasePlayer,outerKeys=playerKeys;
+  individualPlayer(media,entry,tile,{step:miniStep,dice:miniDice});
+  w.release=releasePlayer;releasePlayer=outerRelease;playerKeys=outerKeys;
+  const resume=xProgressMap.get(entry.id);
+  if(resume)media.addEventListener('loadedmetadata',()=>{if(media.duration>resume+.5)media.currentTime=resume;},{once:true});
+  spinWhileLoading(tile,media);
+}
+function miniClose(){
+  const w=miniWin;if(!w)return;
+  const video=w.body.querySelector('video');
+  if(w.entry&&video&&typeof xSaveProgress==='function')xSaveProgress(w.entry,video);
+  if(w.release){w.release();w.release=null;}
+  for(const v of w.body.querySelectorAll('video')){v.pause();v.removeAttribute('src');v.load();}
+  removeEventListener('resize',w.fit);
+  w.el.remove();miniWin=null;
+}
+function miniGeometry(){
+  let g;try{g=JSON.parse(localStorage.xMini2||'null');}catch{}
+  const vw=innerWidth,vh=innerHeight;
+  g=g||{w:480,h:390,x:vw-500,y:vh-420};
+  g.w=Math.max(320,Math.min(g.w,vw-12));g.h=Math.max(240,Math.min(g.h,vh-12));
+  g.x=Math.max(6,Math.min(g.x,vw-g.w-6));g.y=Math.max(6,Math.min(g.y,vh-g.h-6));
+  return g;
+}
+function openMini(entry){
+  if(!entry||entry.gif||entry.photo)return;
+  if(miniWin){miniLoad(entry);miniWin.el.classList.remove('flash');void miniWin.el.offsetWidth;miniWin.el.classList.add('flash');return;}
+  const el=document.createElement('div');el.className='mini-win';el.setAttribute('role','dialog');
+  const label=loaderText('Reproductor desacoplado','Detached player','Reprodutor desacoplado');el.setAttribute('aria-label',label);
+  const bar=document.createElement('div');bar.className='mini-bar';
+  const grip=document.createElement('span');grip.className='mini-grip';grip.innerHTML=window.icon('detach',14);
+  const title=document.createElement('span');title.className='mini-title';
+  const close=document.createElement('button');close.type='button';close.className='mini-close';close.innerHTML=window.icon('close',14);
+  close.title=close.ariaLabel=loaderText('Cerrar reproductor','Close player','Fechar reprodutor');
+  close.onclick=miniClose;
+  bar.append(grip,title,close);
+  const body=document.createElement('div');body.className='mini-body';
+  el.append(bar,body);
+  const g=miniGeometry();
+  const apply=()=>{el.style.left=g.x+'px';el.style.top=g.y+'px';el.style.width=g.w+'px';el.style.height=g.h+'px';};
+  const save=()=>{localStorage.xMini2=JSON.stringify(g);};
+  apply();
+  // move: drag the title bar
+  bar.addEventListener('pointerdown',event=>{
+    if(event.button!==0||event.target.closest('button'))return;
+    const sx=event.clientX,sy=event.clientY,ox=g.x,oy=g.y;
+    bar.setPointerCapture(event.pointerId);el.classList.add('moving');
+    const move=e=>{g.x=Math.max(6-g.w+80,Math.min(ox+e.clientX-sx,innerWidth-80));g.y=Math.max(0,Math.min(oy+e.clientY-sy,innerHeight-40));apply();};
+    const up=()=>{bar.removeEventListener('pointermove',move);bar.removeEventListener('pointerup',up);bar.removeEventListener('pointercancel',up);el.classList.remove('moving');save();};
+    bar.addEventListener('pointermove',move);bar.addEventListener('pointerup',up);bar.addEventListener('pointercancel',up);
+  });
+  // resize: eight handles around the edge
+  for(const dir of ['n','s','e','w','ne','nw','se','sw']){
+    const h=document.createElement('i');h.className='mini-rs mini-rs-'+dir;h.dataset.dir=dir;
+    h.addEventListener('pointerdown',event=>{
+      if(event.button!==0)return;event.preventDefault();event.stopPropagation();
+      const sx=event.clientX,sy=event.clientY,o={...g};
+      h.setPointerCapture(event.pointerId);el.classList.add('moving');
+      const move=e=>{
+        const dx=e.clientX-sx,dy=e.clientY-sy;
+        if(dir.includes('e'))g.w=Math.max(320,o.w+dx);
+        if(dir.includes('s'))g.h=Math.max(240,o.h+dy);
+        if(dir.includes('w')){const w=Math.max(320,o.w-dx);g.x=o.x+(o.w-w);g.w=w;}
+        if(dir.includes('n')){const hh=Math.max(240,o.h-dy);g.y=o.y+(o.h-hh);g.h=hh;}
+        apply();
+      };
+      const up=()=>{h.removeEventListener('pointermove',move);h.removeEventListener('pointerup',up);h.removeEventListener('pointercancel',up);el.classList.remove('moving');save();};
+      h.addEventListener('pointermove',move);h.addEventListener('pointerup',up);h.addEventListener('pointercancel',up);
+    });
+    el.append(h);
+  }
+  const fit=()=>{const n=miniGeometry();Object.assign(g,{x:Math.max(6,Math.min(g.x,innerWidth-g.w-6)),y:Math.max(6,Math.min(g.y,innerHeight-g.h-6))});g.w=Math.min(g.w,innerWidth-12);g.h=Math.min(g.h,innerHeight-12);apply();};
+  addEventListener('resize',fit);
+  document.body.append(el);
+  miniWin={el,body,title,entry:null,release:null,fit};
+  miniLoad(entry);
+}
