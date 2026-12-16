@@ -1083,7 +1083,11 @@ function shuffleLibrary(exclude,firstId){
   syncMosaic();
   if(browsing||mosaic){const first=filteredEntries()[0];if(first)index=first.i;}
   renderList();
+  // a reshuffled library starts from its top: now if the list is on screen, otherwise the next time Library is opened
+  libraryToTop=!browsing;
+  if(browsing)$('list').scrollTop=0;
 }
+let libraryToTop=false;
 $('gridDice').onclick=()=>shuffleLibrary();
 $('mosaicDice').onclick=()=>{
   shuffleLibrary();
@@ -1808,7 +1812,7 @@ $('reset').onclick=()=>{
 $('resetDialog').onclose=()=>{
   if($('resetDialog').returnValue==='reset') clearSelection(true);
 };
-$('browse').onclick=()=>{returnView=null;browsing=true;centerOnce=true;render();renderList();};
+$('browse').onclick=()=>{returnView=null;browsing=true;centerOnce=!libraryToTop;render();renderList();if(libraryToTop){libraryToTop=false;$('list').scrollTop=0;}};
 $('single').onclick=()=>{browsing=false;mosaic=false;render();};
 $('mosaic').onclick=()=>{
   const fromSingle=!browsing&&!mosaic;
