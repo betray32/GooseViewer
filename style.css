@@ -1275,3 +1275,7 @@ html.cursor-idle,html.cursor-idle *{cursor:none!important}
 html.os-full .mini-win.mini-os .mini-bar{display:none}
 html.os-full .mini-win.mini-os{grid-template-rows:minmax(0,1fr)}
 html.cursor-idle.os-full *{cursor:none!important}
+
+/* icon-only reset chip (zoom): the icon sits dead centre like the other controls */
+.reset-chip.icon-only{display:inline-grid!important;place-items:center;gap:0;padding:2px 6px!important}
+.reset-chip.icon-only[hidden]{display:none!important}

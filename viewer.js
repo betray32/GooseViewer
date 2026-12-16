@@ -292,7 +292,7 @@ function individualPlayer(video,entry,tile,opts={}){
   speedReset.innerHTML=icon('reset',14)+'<span>1×</span>';
   const zoomBtn=control('button','zoom');zoomBtn.classList.add('zoom-btn');zoomBtn.setAttribute('aria-haspopup','true');
   zoomBtn.innerHTML=icon('zoomIn',16)+'<span></span>';
-  const zoomReset=control('button','zoomReset');zoomReset.classList.add('reset-chip');zoomReset.hidden=true;
+  const zoomReset=control('button','zoomReset');zoomReset.classList.add('reset-chip','icon-only');zoomReset.hidden=true;
   zoomReset.innerHTML=icon('reset',14);
   trash.onclick=()=>{
     pendingTrashId=entry.id;
