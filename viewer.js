@@ -1502,8 +1502,8 @@ function renderList(){
       const video=row.querySelector('video');
       if(!video) continue;
       const priority=browsing&&hovered===row;
-      const animate=!document.hidden&&(priority||(previews&&!scrolling&&playing<3));
-      if(previews&&scrolling)pending=true;
+      // every card on screen moves, even the half-cut ones, also while scrolling; rows that leave the view are unmounted above, so only the visible ones cost anything
+      const animate=!document.hidden&&(priority||previews);
       if(animate){if(!priority)playing++;if(video.paused)video.play().catch(()=>{});}
       else {video.pause();if(video.readyState===1&&video.currentTime===0)video.currentTime=0.05;}
     }
