@@ -1111,7 +1111,8 @@ function entryRatio(entry){
     const end=r=>{if(done)return;done=true;clearTimeout(timer);try{probe.removeAttribute('src');probe.load();}catch{}if(r)orientCache.set(entry.id,r);resolve(r||0);};
     const timer=setTimeout(()=>end(0),3000);
     probe.preload='metadata';probe.muted=true;
-    probe.addEventListener('loadedmetadata',()=>end(probe.videoWidth?probe.videoHeight/probe.videoWidth:0),{once:true});
+    if(probe.tagName==='IMG')probe.addEventListener('load',()=>end(probe.naturalWidth?probe.naturalHeight/probe.naturalWidth:0),{once:true});
+    else probe.addEventListener('loadedmetadata',()=>end(probe.videoWidth?probe.videoHeight/probe.videoWidth:0),{once:true});
     probe.addEventListener('error',()=>end(0),{once:true});
   });
 }

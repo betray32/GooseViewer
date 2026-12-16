@@ -1012,7 +1012,8 @@ html div.control-dock .window-controls>#langBtn{width:auto;min-width:4.6rem;heig
 .x-lb-stage{padding:3.4rem 4.2rem 1.2rem}
 .x-lb-stage .tile.individual-player{width:100%;height:100%;min-height:0;border:0;border-radius:14px;overflow:hidden;box-shadow:0 20px 60px #000a}
 .x-lb-stage .tile.individual-player .player-controls{border-radius:0}
-.x-lb-orient,.x-lightbox:has(.individual-player) .x-lb-dice{display:none}
+/* the dice and its shape options live on top of the Masonry viewer, not in the player bar */
+.x-lightbox .player-controls .dice-btn,.x-lightbox .player-controls .dice-orient{display:none}
 .x-lightbox .x-caption{top:.9rem;bottom:auto;left:11rem;right:7rem;padding:0;background:none;text-align:center;justify-items:center}
 .x-lightbox .x-caption strong{font-size:.95rem}
 /* masonry viewer: the close X sits dead center in its circle */

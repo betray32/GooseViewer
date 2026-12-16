@@ -515,11 +515,13 @@ function thumbGrid(root,list,hover,kind){
   async function lbRandom(){
     if(!lb)return;
     const orient=diceOrient(),watching=lb.entry;
-    if(orient==='all'||watching.gif||watching.photo){const e=randomEntry(watching);if(e)lbSwapTo(e);return;}
-    const pool=list.filter(e=>e!==watching&&!e.gif&&!e.photo);
+    const still=!!(watching.gif||watching.photo);
+    if(orient==='all'){const e=randomEntry(watching);if(e)lbSwapTo(e);return;}
+    for(const c of cells)if(c._ratio)orientCache.set(c._entry.id,c._ratio);   // shapes already measured in the wall cost nothing
+    const pool=list.filter(e=>e!==watching&&(still?(e.gif||e.photo):(!e.gif&&!e.photo)));
     const e=await pickByOrient(pool,orient);
     if(!lb||lb.entry!==watching)return;
-    if(e)lbSwapTo(e);else toast(orient==='tall'?xt('No encontré otro vertical','No other vertical video found','Não achei outro vertical'):xt('No encontré otro horizontal','No other horizontal video found','Não achei outro horizontal'));
+    if(e)lbSwapTo(e);else toast(orient==='tall'?xt('No encontré otro vertical','No other vertical one found','Não achei outro vertical'):xt('No encontré otro horizontal','No other horizontal one found','Não achei outro horizontal'));
   }
   function lbStep(dir){
     const hid=new Set(cells.filter(c=>c.hidden).map(c=>c._entry));
@@ -610,7 +612,7 @@ function thumbGrid(root,list,hover,kind){
     open.onclick=()=>{const e=lb.entry;closeLightbox();openSingle(e);};
     const dice=document.createElement('button');dice.type='button';dice.className='x-lb-dice';dice.innerHTML=window.icon('dice',18);
     dice.title=xt('Otro video al azar (R)','Another random video (R)','Outro vídeo aleatório (R)');dice.setAttribute('aria-label',dice.title);dice.onclick=event=>{event.stopPropagation();lbRandom();};
-    const lbOrient=buildDiceOrient();lbOrient.classList.add('x-lb-orient');lbOrient.hidden=!!(entry.gif||entry.photo);
+    const lbOrient=buildDiceOrient();lbOrient.classList.add('x-lb-orient');
     let fitGroup=null;
     if(entry.gif||entry.photo){
       // two fits for photos: whole image visible (fit to height) or full width with vertical scroll (fit to width)
