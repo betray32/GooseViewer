@@ -420,6 +420,9 @@ function thumbGrid(root,list,hover,kind){
     paintPhotos();
     photoBtn.onclick=()=>{
       localStorage.xMasonryPhotos=masonryPhotos()?'0':'1';
+      if(masonryPhotos()){   // turned on: always shuffle first, like the videos
+        if(extraPhotos||$('images').checked)shuffleLibrary(undefined,false);else masonryShuffleNext=true;
+      }else masonryShuffleNext=false;
       masonryAnnounce=true;xBloom=true;   // the wall refreshes with the bloom and says what changed
       xRestore={scroll:root.scrollTop,shown:root._shown?.()||0};
       render();renderList();   // the side Library list shows the same set: photos only while the tick is on, videos otherwise
@@ -550,7 +553,7 @@ function thumbGrid(root,list,hover,kind){
     el.replaceChildren();
     const stage=document.createElement('div');stage.className='x-lb-stage';
     let media;
-    if(entry.gif||entry.photo){media=xPlayer(entry,{controls:false,loop:true});stage.append(media);attachPhotoZoom(stage,media);}
+    if(entry.gif||entry.photo){media=xPlayer(entry,{controls:false,loop:true});stage.append(media);attachPhotoZoom(stage,media,entry);}
     else{
       // the very same player engine as Individual: seek bar, speed, zoom and pan, frame step, rotate, info, volume memory and shortcuts
       media=makeMedia(entry);media._entry=entry;
@@ -878,7 +881,7 @@ function thumbGrid(root,list,hover,kind){
 let xBloom=false;
 // Masonry shows only videos unless its "Fotos" toggle is on; photos of the selected folder are then found on demand
 const masonryPhotos=()=>localStorage.xMasonryPhotos==='1';
-let masonryLoading=false,masonryAnnounce=false;
+let masonryLoading=false,masonryAnnounce=false,masonryShuffleNext=false;   // masonryShuffleNext: the photo mode was just turned on, so the wall is shuffled as soon as the photos are in
 function masonryMode(){
   const root=xRoot('masonry');
   const withPhotos=masonryPhotos();
@@ -889,6 +892,7 @@ function masonryMode(){
       if(token!==scanToken||scanning||!$('path').dataset.full)return;
       extraPhotos=true;
       if(found.length)entries=entries.concat(found);
+      if(masonryShuffleNext){masonryShuffleNext=false;shuffleLibrary(undefined,false);}
       if(extraMode==='masonry'&&!browsing&&!mosaic){const was=$('stage').querySelector('.xmode');xRestore={scroll:was?was.scrollTop:0,shown:was?._shown?.()||0};xBloom=true;render();renderList();}
     });
   }
