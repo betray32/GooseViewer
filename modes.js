@@ -350,18 +350,11 @@ function thumbGrid(root,list,hover,kind){
   const few=document.createElement('span'),many=document.createElement('span');few.className=many.className='x-dens';few.innerHTML=window.icon('sGrid',13);many.innerHTML=window.icon('sGrid',17);
   const sizeGroup=document.createElement('div');sizeGroup.className='x-group';sizeGroup.append(few,slider,many);
   bar.append(sizeGroup);
-  let maxPlay=Math.max(1,Number(localStorage.xMaxPlay)||6);
   let lb=null,ambient=null,hoverSound=localStorage.xHoverSound==='1';
   // one volume for every card's hover sound (own setting, gentle by default, so a loud video never blasts)
   let hoverVol=Math.max(0,Math.min(1,Number(localStorage.xHoverVol??.3)));if(!Number.isFinite(hoverVol))hoverVol=.3;
   let hoveredThumb=null;
   if(kind==='masonry'){
-    const play=document.createElement('select');play.className='x-playcount';
-    const label=xt('En movimiento','Playing','Em movimento');
-    play.setAttribute('aria-label',label);play.title=label;
-    for(const n of [2,4,6,9,12,16]){const o=document.createElement('option');o.value=n;o.textContent='▶ '+n;if(n===maxPlay)o.selected=true;play.append(o);}
-    play.onchange=()=>{maxPlay=Number(play.value);localStorage.xMaxPlay=maxPlay;schedule();};
-    const playGroup=document.createElement('div');playGroup.className='x-group';playGroup.append(play);bar.append(playGroup);
     // orientation: one segmented control, three shapes
     const orient=document.createElement('div');orient.className='x-seg x-orient';orient.setAttribute('role','group');
     const orientLabel=xt('Orientación','Orientation','Orientação');orient.setAttribute('aria-label',orientLabel);
@@ -727,12 +720,12 @@ function thumbGrid(root,list,hover,kind){
   const dist=(v,m)=>{const r=v.getBoundingClientRect();return Math.abs(r.top+r.height/2-m);};
   const pick=()=>{
     tick=0;
-    const m=mid(),want=new Set($('preview').checked&&!lb?[...vis].filter(v=>v.readyState>=2).sort((a,b)=>dist(a,m)-dist(b,m)).slice(0,maxPlay):[]);
+    const m=mid(),want=new Set($('preview').checked&&!lb?[...vis].filter(v=>v.readyState>=2).sort((a,b)=>dist(a,m)-dist(b,m)):[]);
     for(const v of [...playing])if(!want.has(v)){playing.delete(v);if(!v.matches(':hover'))v.pause();}
     for(const v of want)if(!playing.has(v)){playing.add(v);v.play().catch(()=>playing.delete(v));}
   };
   const schedule=()=>{if(!tick)tick=setTimeout(pick,140);};
-  const vo=new IntersectionObserver(list=>{for(const e of list)e.isIntersecting?vis.add(e.target):(vis.delete(e.target),playing.delete(e.target),e.target.pause());schedule();},{root,rootMargin:'80px'});
+  const vo=new IntersectionObserver(list=>{for(const e of list)e.isIntersecting?vis.add(e.target):(vis.delete(e.target),playing.delete(e.target),e.target.pause());schedule();},{root,rootMargin:'0px'});
   if(autoplay){
     root.addEventListener('scroll',schedule,{passive:true});
     $('preview').addEventListener('change',schedule);
