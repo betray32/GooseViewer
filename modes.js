@@ -556,7 +556,9 @@ function thumbGrid(root,list,hover,kind){
     }
     const prev=lb.entry;
     lb.entry=entry;
-    {const at=entries.indexOf(entry);if(at>=0){index=at;activeId=entry.id;markCurrent();}}   // the Library list follows the video being watched
+    {const at=entries.indexOf(entry);if(at>=0){index=at;activeId=entry.id;markCurrent();
+      // the side list shows the new video too: if its row is not on screen, the list re-centers on it
+      if(!browsing&&!$('list').querySelector('.entry[data-id="'+entry.id+'"]')){centerOnce=true;keepListScroll=false;renderList();}}}   // the Library list follows the video being watched
     const el=lb.el;
     if(prev!==entry)saveProgress(prev,el.querySelector('video'));
     for(const v of el.querySelectorAll('video')){v.pause();v.removeAttribute('src');v.load();}
@@ -572,7 +574,7 @@ function thumbGrid(root,list,hover,kind){
       stage.append(tile);
       const outer=releasePlayer;
       if(localStorage.repeatVideo===undefined)repeatVideo=true;   // loop is on by default here; a choice made with the repeat button is kept
-      individualPlayer(media,entry,tile);
+      individualPlayer(media,entry,tile,{dice:()=>lbRandom()});
       lb.release=releasePlayer;releasePlayer=outer;
       const resume=xProgress.get(entry.id);
       if(resume&&media.tagName==='VIDEO')media.addEventListener('loadedmetadata',()=>{if(media.duration>resume+.5)media.currentTime=resume;},{once:true});
@@ -1432,6 +1434,8 @@ function miniPop(){
   for(const attr of document.documentElement.attributes)doc.documentElement.setAttribute(attr.name,attr.value);
   const link=doc.createElement('link');link.rel='stylesheet';link.href=new URL('style.css',document.baseURI).href;doc.head.append(link);
   doc.body.className=document.body.className;doc.body.style.margin='0';doc.body.style.overflow='hidden';
+  cursorIdle(doc);
+  doc.addEventListener('keydown',event=>{if(event.key==='Escape'&&doc.documentElement.classList.contains('os-full')){event.preventDefault();doc.querySelector('.fs-btn')?.click();}});
   const entry=w.entry;
   // pause here: the player is rebuilt inside the new window and resumes from where it was
   const video=w.body.querySelector('video');if(video&&entry)xSaveProgress(entry,video);

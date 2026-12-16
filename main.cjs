@@ -397,8 +397,17 @@ else app.whenReady().then(() => {
     });
     // the only window the page may open is the detached mini player (a real window: it can go to another screen and stays on top)
     win.webContents.setWindowOpenHandler(({frameName})=>frameName==='gv-mini'
-      ?{action:'allow',overrideBrowserWindowOptions:{width:480,height:420,minWidth:320,minHeight:240,alwaysOnTop:true,autoHideMenuBar:true,backgroundColor:'#0b0912',title:'GooseViewer',icon:join(__dirname,'build','icon.png')}}
+      ?{action:'allow',overrideBrowserWindowOptions:{width:480,height:420,minWidth:320,minHeight:240,alwaysOnTop:true,autoHideMenuBar:true,backgroundColor:'#0b0912',title:'GooseViewer',titleBarStyle:'hidden',titleBarOverlay:{color:'#14101f',symbolColor:'#ffffff',height:34},icon:join(__dirname,'build','icon.png')}}
       :{action:'deny'});
+    // the detached player is a window of its own: its full screen is the window's (the page API does not work well in a popup)
+    let miniWindow=null;
+    win.webContents.on('did-create-window',child=>{miniWindow=child;child.on('closed',()=>{if(miniWindow===child)miniWindow=null;});});
+    ipcMain.removeHandler('mini-fullscreen');
+    ipcMain.handle('mini-fullscreen',(event,want)=>{
+      if(event.sender!==win.webContents||!miniWindow||miniWindow.isDestroyed())return false;
+      const on=typeof want==='boolean'?want:!miniWindow.isFullScreen();
+      miniWindow.setFullScreen(on);return on;
+    });
     win.webContents.on('will-navigate',event=>event.preventDefault());
     win.loadFile(join(__dirname,'index.html'));
   };

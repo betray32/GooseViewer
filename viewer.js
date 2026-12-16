@@ -263,6 +263,7 @@ document.addEventListener('keydown',event=>{
   event.preventDefault();playerKeys[action]();
 });
 function individualPlayer(video,entry,tile,opts={}){
+  const doc=tile.ownerDocument;   // the detached player lives in a window of its own: its full screen, clicks and listeners belong to that document
   video.controls=false;
   video.volume=playerVolume;
   video.muted=playerMuted;
@@ -319,7 +320,7 @@ function individualPlayer(video,entry,tile,opts={}){
   const panel=infoPanel(entry,video);viewport.append(panel);
   infoBtn.onclick=()=>panel.toggle();
   const outsideInfo=event=>{if(!panel.hidden&&!panel.contains(event.target)&&!infoBtn.contains(event.target))panel.toggle(false);};
-  document.addEventListener('pointerdown',outsideInfo,true);
+  doc.addEventListener('pointerdown',outsideInfo,true);
   const menu=document.createElement('button');
   menu.className='reveal-menu';menu.hidden=true;menu.textContent=t('reveal');
   viewport.append(menu);
@@ -400,7 +401,7 @@ function individualPlayer(video,entry,tile,opts={}){
     const label=(es,en,pt)=>xt(es,en,pt);
     showCtx(event,entry.name,[
       {icon:video.paused?'play':'pause',label:video.paused?label('Reproducir','Play','Reproduzir'):label('Pausar','Pause','Pausar'),run:()=>play.onclick()},
-      {icon:document.fullscreenElement===tile?'shrink':'expand',label:document.fullscreenElement===tile?label('Salir de pantalla completa','Exit full screen','Sair da tela cheia'):t('fullscreen'),run:()=>fsBtn.click()},
+      {icon:doc.fullscreenElement===tile?'shrink':'expand',label:doc.fullscreenElement===tile?label('Salir de pantalla completa','Exit full screen','Sair da tela cheia'):t('fullscreen'),run:()=>fsBtn.click()},
       {icon:'zoomIn',label:label('Zoom','Zoom','Zoom'),run:()=>zoomBtn.click()},
       ...(view.z>1.001?[{icon:'reset',label:t('zoomReset'),run:()=>zoomTo(1)}]:[]),
       {icon:'rotate',label:t('rotate'),run:()=>rotate.click()},
@@ -539,7 +540,7 @@ function individualPlayer(video,entry,tile,opts={}){
   map.addEventListener('pointerup',endMap);map.addEventListener('pointercancel',endMap);
   map.addEventListener('wheel',event=>event.stopPropagation());
   const outside=event=>{if(popKind&&!pop.contains(event.target)&&!speedBtn.contains(event.target)&&!zoomBtn.contains(event.target))closePop();};
-  document.addEventListener('pointerdown',outside,true);
+  doc.addEventListener('pointerdown',outside,true);
   playerKeys={
     slower:()=>setSpeed(video.playbackRate-.25),faster:()=>setSpeed(video.playbackRate+.25),resetSpeed:()=>setSpeed(1),
     zoomIn:()=>zoomTo(view.z*1.25),zoomOut:()=>zoomTo(view.z/1.25),resetZoom:()=>zoomTo(1),
@@ -561,9 +562,13 @@ function individualPlayer(video,entry,tile,opts={}){
   resize.observe(viewport);
   rotate.onclick=()=>{rotations.set(entry.id,((rotations.get(entry.id)??0)+90)%360);fit();};
   for(const event of ['timeupdate','loadedmetadata','durationchange','play','pause'])video.addEventListener(event,refresh);
-  const fsChange=()=>{const on=document.fullscreenElement===tile;setIcon(fsBtn,on?'shrink':'expand',16);fsBtn.setAttribute('aria-pressed',on);};
-  fsBtn.onclick=()=>{if(document.fullscreenElement===tile)document.exitFullscreen();else tile.requestFullscreen().catch(()=>{});};
-  document.addEventListener('fullscreenchange',fsChange);
+  const fsChange=()=>{const on=doc.fullscreenElement===tile;setIcon(fsBtn,on?'shrink':'expand',16);fsBtn.setAttribute('aria-pressed',on);};
+  const detached=doc!==document;
+  fsBtn.onclick=()=>{
+    if(detached){window.library.miniFullscreen().then(on=>{tile._osFull=on;doc.documentElement.classList.toggle('os-full',on);setIcon(fsBtn,on?'shrink':'expand',16);fsBtn.setAttribute('aria-pressed',on);});return;}
+    if(doc.fullscreenElement===tile)doc.exitFullscreen();else tile.requestFullscreen().catch(()=>{});
+  };
+  doc.addEventListener('fullscreenchange',fsChange);
   playerKeys.fullscreen=()=>fsBtn.click();
   playerKeys.info=()=>infoBtn.click();
   const osd=document.createElement('div');osd.className='player-osd';osd.hidden=true;viewport.append(osd);
@@ -592,7 +597,7 @@ function individualPlayer(video,entry,tile,opts={}){
   });
   const baseEscape=playerKeys.escape;
   playerKeys.escape=()=>{if(!panel.hidden){panel.toggle(false);return true;}return baseEscape();};
-  releasePlayer=()=>{closed=true;document.removeEventListener('fullscreenchange',fsChange);document.removeEventListener('pointerdown',outsideInfo,true);if(!keepFullscreen&&document.fullscreenElement===tile)document.exitFullscreen().catch(()=>{});resize.disconnect();disconnect();document.removeEventListener('pointerdown',outside,true);playerKeys=null;};
+  releasePlayer=()=>{closed=true;doc.removeEventListener('fullscreenchange',fsChange);doc.removeEventListener('pointerdown',outsideInfo,true);if(!keepFullscreen&&doc.fullscreenElement===tile)doc.exitFullscreen().catch(()=>{});resize.disconnect();disconnect();doc.removeEventListener('pointerdown',outside,true);playerKeys=null;};
   refresh();
 }
 const resumeTimes=new Map();
@@ -1084,7 +1089,7 @@ function buildDiceOrient(){
   for(const [v,label,glyph] of ORIENT){
     const b=document.createElement('button');b.type='button';b.dataset.v=v;b.title=b.ariaLabel=label;
     b.innerHTML='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">'+glyph+'</svg>';
-    b.onclick=event=>{event.stopPropagation();localStorage.xDiceOrient=v;for(const g of document.querySelectorAll('.dice-orient'))for(const x of g.children)x.setAttribute('aria-pressed',String(x.dataset.v===v));};
+    b.onclick=event=>{event.stopPropagation();localStorage.xDiceOrient=v;for(const x of orientGroup.children)x.setAttribute('aria-pressed',String(x.dataset.v===v));for(const g of document.querySelectorAll('.dice-orient'))for(const x of g.children)x.setAttribute('aria-pressed',String(x.dataset.v===v));};
     orientGroup.append(b);
   }
   paintOrient();
@@ -1303,7 +1308,7 @@ function showCtx(event,title,items){
     menu.append(button);
   }
   // inside a full-screen element only that element is drawn, so the menu has to live there
-  (document.fullscreenElement||document.body).append(menu);
+  {const d=(event&&event.target&&event.target.ownerDocument)||document;(d.fullscreenElement||d.body).append(menu);}
   menu.style.visibility='hidden';
   const vw=document.documentElement.clientWidth||innerWidth,vh=document.documentElement.clientHeight||innerHeight;
   const w=menu.offsetWidth,h=menu.offsetHeight;
@@ -2051,15 +2056,16 @@ async function toggleFullscreen(){
   }catch(error){$('status').textContent=error.message;}
 }
 $('fullscreen').onclick=toggleFullscreen;
-{
-  // in any full screen, a still mouse disappears after 3 s and comes back the moment it moves
-  let hideTimer=0;const root=document.documentElement;
-  const show=()=>{root.classList.remove('cursor-idle');clearTimeout(hideTimer);if(document.fullscreenElement)hideTimer=setTimeout(()=>root.classList.add('cursor-idle'),3000);};
-  document.addEventListener('pointermove',e=>{if(Math.abs(e.movementX)+Math.abs(e.movementY)>=1)show();},true);
-  document.addEventListener('pointerdown',show,true);
-  document.addEventListener('wheel',show,{capture:true,passive:true});
-  document.addEventListener('fullscreenchange',show);
+// in any full screen, a still mouse disappears after 3 s and comes back the moment it moves (every window: the main one and the detached player)
+function cursorIdle(d){
+  let hideTimer=0;const root=d.documentElement;
+  const show=()=>{root.classList.remove('cursor-idle');clearTimeout(hideTimer);if(d.fullscreenElement)hideTimer=setTimeout(()=>root.classList.add('cursor-idle'),3000);};
+  d.addEventListener('pointermove',e=>{if(Math.abs(e.movementX)+Math.abs(e.movementY)>=1)show();},true);
+  d.addEventListener('pointerdown',show,true);
+  d.addEventListener('wheel',show,{capture:true,passive:true});
+  d.addEventListener('fullscreenchange',show);
 }
+cursorIdle(document);
 document.addEventListener('fullscreenchange',()=>{
   $('fullscreen').setAttribute('aria-pressed',Boolean(document.fullscreenElement));
   setIcon($('fullscreen'),document.fullscreenElement?'shrink':'expand');
