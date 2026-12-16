@@ -206,7 +206,7 @@ function nearestPending(){
 function pumpVideos(){
   while(vidQueue.active<8&&vidQueue.pending.length){
     const at=nearestPending();
-    if(at<0){vidQueue.pending.length=0;break;}
+    if(at<0){for(const p of vidQueue.pending)p[0]._queued=false;vidQueue.pending.length=0;break;}
     const [el,url,ready]=vidQueue.pending.splice(at,1)[0];
     vidQueue.active++;
     let done=false;
@@ -216,6 +216,9 @@ function pumpVideos(){
     if(ready)el.addEventListener('loadeddata',ready,{once:true});
     const timer=setTimeout(finish,3000);
     el.src=url;
+    // a preview that has not produced a frame after a few seconds is loaded again (up to 3 times)
+    const watch=setTimeout(()=>{if(el.readyState>=2||!el.isConnected||(el._tries||0)>=3)return;el._tries=(el._tries||0)+1;el.removeAttribute('src');el.load();vidQueue.pending.push([el,url,ready]);pumpVideos();},6000);
+    el.addEventListener('loadeddata',()=>clearTimeout(watch),{once:true});
   }
 }
 function xThumb(entry,hover,lazy){
@@ -547,6 +550,7 @@ function thumbGrid(root,list,hover,kind){
       const tile=document.createElement('div');tile.className='tile individual-player';
       stage.append(tile);
       const outer=releasePlayer;
+      if(localStorage.repeatVideo===undefined)repeatVideo=true;   // loop is on by default here; a choice made with the repeat button is kept
       individualPlayer(media,entry,tile);
       lb.release=releasePlayer;releasePlayer=outer;
       const resume=xProgress.get(entry.id);
@@ -563,7 +567,19 @@ function thumbGrid(root,list,hover,kind){
     open.onclick=()=>{const e=lb.entry;closeLightbox();openSingle(e);};
     const dice=document.createElement('button');dice.type='button';dice.className='x-lb-dice';dice.innerHTML=window.icon('dice',18);
     dice.title=xt('Otro video al azar (R)','Another random video (R)','Outro vídeo aleatório (R)');dice.setAttribute('aria-label',dice.title);dice.onclick=event=>{event.stopPropagation();lbRandom();};
-    el.append(dice,stage,xCaption(entry,xt('N / P o Ctrl + ← → cambian de video','N / P or Ctrl + ← → switch video','N / P ou Ctrl + ← → trocam de vídeo')),nav('‹',-1,xt('Anterior (P)','Previous (P)','Anterior (P)')),nav('›',1,xt('Siguiente (N)','Next (N)','Próximo (N)')),open,close);
+    let fitGroup=null;
+    if(entry.gif||entry.photo){
+      // two fits for photos: whole image visible (fit to height) or full width with vertical scroll (fit to width)
+      fitGroup=document.createElement('div');fitGroup.className='x-lb-fit';fitGroup.setAttribute('role','group');
+      const svgW='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5v14M21 5v14M7 12h10M10 9l-3 3 3 3M14 9l3 3-3 3"/></svg>';
+      const svgH='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14M5 21h14M12 7v10M9 10l3-3 3 3M9 14l3 3 3-3"/></svg>';
+      const paintFit=()=>{const m=localStorage.xLbFit==='width'?'width':'height';stage.classList.toggle('fit-w',m==='width');stage.scrollTop=0;for(const b of fitGroup.children)b.setAttribute('aria-pressed',b.dataset.fit===m);};
+      const fitBtn=(mode,svg,label)=>{const b=document.createElement('button');b.type='button';b.dataset.fit=mode;b.innerHTML=svg;b.title=label;b.setAttribute('aria-label',label);b.onclick=event=>{event.stopPropagation();localStorage.xLbFit=mode;paintFit();};return b;};
+      fitGroup.append(fitBtn('width',svgW,xt('Ajustar al ancho','Fit to width','Ajustar à largura')),fitBtn('height',svgH,xt('Ajustar al alto','Fit to height','Ajustar à altura')));
+      paintFit();
+    }
+    el.append(dice,stage,nav('‹',-1,xt('Anterior (P)','Previous (P)','Anterior (P)')),nav('›',1,xt('Siguiente (N)','Next (N)','Próximo (N)')),open,close);
+    if(fitGroup)el.append(fitGroup);
     if(media.tagName==='VIDEO')media.play().catch(()=>{});
     markCell(entry,false);
   }
@@ -804,7 +820,7 @@ function thumbGrid(root,list,hover,kind){
         }
       }
       spinWhileLoading(cell,thumb);
-      if(autoplay&&thumb.tagName==='VIDEO'){thumb._auto=true;vo.observe(thumb);}
+      if(autoplay&&thumb.tagName==='VIDEO'){thumb._auto=true;vo.observe(thumb);thumb.addEventListener('loadeddata',schedule);thumb.addEventListener('canplay',schedule);}
       cell.onclick=()=>{index=entries.indexOf(entry);grid.querySelector('.current')?.classList.remove('current');cell.classList.add('current');if(kind==='masonry')openLightbox(entry);};
       if(kind!=='masonry')cell.ondblclick=()=>openSingle(entry);
       cell.oncontextmenu=event=>{
