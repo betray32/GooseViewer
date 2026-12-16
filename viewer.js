@@ -1653,8 +1653,15 @@ function loaderBuild(){
     +'<div class="ls-copy"><strong class="ls-title"></strong><div class="ls-count"><b class="ls-num">0</b><span class="ls-sub"></span></div><p class="ls-note"></p></div>';
   document.body.append(el);
   loader.el=el;loader.num=el.querySelector('.ls-num');loader.title=el.querySelector('.ls-title');loader.sub=el.querySelector('.ls-sub');loader.note=el.querySelector('.ls-note');
-  const place=()=>{if(el.hidden)return;const r=$('stage').getBoundingClientRect();el.style.left=r.left+'px';el.style.top=r.top+'px';el.style.width=r.width+'px';el.style.height=r.height+'px';};
+  // always centred over the whole work area (#main: stage and side panel), whatever the layout is doing underneath
+  const place=()=>{
+    if(el.hidden)return;
+    const r=$('main').getBoundingClientRect(),ok=r.width>200&&r.height>200;
+    const x=ok?r.left:0,y=ok?r.top:0,w=ok?r.width:innerWidth,h=ok?r.height:innerHeight;
+    el.style.left=x+'px';el.style.top=y+'px';el.style.width=w+'px';el.style.height=h+'px';
+  };
   loader.place=place;addEventListener('resize',place);
+  new ResizeObserver(place).observe($('main'));
 }
 function loaderTick(){
   loader.raf=0;
