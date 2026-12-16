@@ -406,7 +406,7 @@ function thumbGrid(root,list,hover,kind){
       const on=masonryPhotos(),loading=on&&masonryLoading,n=on?list.filter(e=>e.photo||e.gif).length:0;
       photoBtn.setAttribute('aria-pressed',on);photoBtn.classList.toggle('busy',loading);
       photoBtn.innerHTML='<i class="x-tick">'+window.icon('check',11)+'</i>'+window.icon('photo',16)+'<span>'+xt('Fotos','Photos','Fotos')+'</span>'+(on&&!loading?'<b>'+n+'</b>':'');
-      photoBtn.title=on?(loading?xt('Buscando fotos en la carpeta…','Looking for photos in the folder…','Procurando fotos na pasta…'):n?xt('Fotos de la carpeta incluidas. Clic para quitarlas','Folder photos included. Click to remove them','Fotos da pasta incluídas. Clique para removê-las'):xt('Esta carpeta no tiene fotos. Clic para desactivar','This folder has no photos. Click to turn off','Esta pasta não tem fotos. Clique para desativar')):xt('Incluir las fotos de la carpeta seleccionada','Include the photos of the selected folder','Incluir as fotos da pasta selecionada');
+      photoBtn.title=on?(loading?xt('Buscando fotos en la carpeta…','Looking for photos in the folder…','Procurando fotos na pasta…'):n?xt('Solo fotos de la carpeta. Clic para volver a los videos','Folder photos only. Click to go back to videos','Só fotos da pasta. Clique para voltar aos vídeos'):xt('Esta carpeta no tiene fotos. Clic para desactivar','This folder has no photos. Click to turn off','Esta pasta não tem fotos. Clique para desativar')):xt('Ver solo las fotos de la carpeta seleccionada','Show only the photos of the selected folder','Ver só as fotos da pasta selecionada');
       photoBtn.setAttribute('aria-label',photoBtn.title);
     };
     paintPhotos();
@@ -866,15 +866,17 @@ function masonryMode(){
     });
   }
   if(xBloom){root.classList.add('x-bloom');xBloom=false;setTimeout(()=>root.classList.remove('x-bloom'),1600);}
-  const list=ordered().filter(entry=>withPhotos||(!entry.gif&&!entry.photo));
-  thumbGrid(root,list,true,'masonry');
+  // tick on = photos only; tick off = videos only
+  const list=ordered().filter(entry=>withPhotos?(entry.gif||entry.photo):(!entry.gif&&!entry.photo));
   // say what changed once the wall is ready (not while the photos are still being found)
   const searching=withPhotos&&!$('images').checked&&!extraPhotos&&$('path').dataset.full;
+  thumbGrid(root,list,true,'masonry');   // the bar stays so the tick can be turned off
+  if(withPhotos&&!list.length){const n=wallNotice(!!searching);n.style.gridColumn='1 / -1';root.append(n);}
   if(masonryAnnounce&&!searching){
     masonryAnnounce=false;
     const n=list.filter(entry=>entry.photo||entry.gif).length;
     setTimeout(()=>toast(withPhotos
-      ?(n?xt('Ahora se ven imágenes: '+n+' sumadas al muro','Images are now showing: '+n+' added to the wall','Agora aparecem imagens: '+n+' somadas ao mural'):xt('Esta carpeta no tiene imágenes','This folder has no images','Esta pasta não tem imagens'))
+      ?(n?xt('Modo fotos: '+n+' imágenes. Los videos vuelven al quitar el tick','Photos mode: '+n+' images. Videos come back when you untick','Modo fotos: '+n+' imagens. Os vídeos voltam ao desmarcar'):xt('Esta carpeta no tiene imágenes','This folder has no images','Esta pasta não tem imagens'))
       :xt('Solo videos','Videos only','Só vídeos')),350);
   }
   return root;
