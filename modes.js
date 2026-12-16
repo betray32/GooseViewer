@@ -241,6 +241,7 @@ function xThumb(entry,hover,lazy){
 }
 // Opening a card in Individual remembers where we came from (mode, scroll, how many cards were loaded)
 let xRestore=null;
+let xLbResume=null;   // the Masonry viewer that was open when the user went to another tab: it comes back with the wall
 function openSingle(entry){
   const at=entries.indexOf(entry);if(at<0)return;
   const root=$('stage').querySelector('.xmode');
@@ -262,6 +263,7 @@ function pause(root){for(const video of root.querySelectorAll('video')){video.pa
 
 /* ---------- dispatcher (called from render()) ---------- */
 function renderExtra(mode,stage){
+  if(mode!=='masonry')xLbResume=null;
   const root=({feed:feedMode,carousel:carouselMode,masonry:masonryMode,compare:compareMode,slideshow:slideshowMode,triage:triageMode,wall:wallMode})[mode](stage);
   stage.append(root);
   // double click on the picture of any mode opens that item in Individual ("← Volver" returns to this mode)
@@ -461,9 +463,10 @@ function thumbGrid(root,list,hover,kind){
     if(thumb&&thumb.readyState>=1&&thumb.duration>0.3)thumb.currentTime=Math.min(xStartAt(entry),thumb.duration-.2);
     return kept;
   }
-  function closeLightbox(){
+  function closeLightbox(keep){
     if(!lb)return;
     const watched=lb.entry;
+    if(keep===true)xLbResume={entry:watched};
     // remember how far the video got: Individual (or the next time it opens) resumes from there
     if(saveProgress(watched,lb.el.querySelector('video')))resumeTimes.set(watched.id,xProgress.get(watched.id));
     document.removeEventListener('keydown',lb.key,true);
@@ -547,7 +550,7 @@ function thumbGrid(root,list,hover,kind){
     el.replaceChildren();
     const stage=document.createElement('div');stage.className='x-lb-stage';
     let media;
-    if(entry.gif||entry.photo){media=xPlayer(entry,{controls:false,loop:true});stage.append(media);}
+    if(entry.gif||entry.photo){media=xPlayer(entry,{controls:false,loop:true});stage.append(media);attachPhotoZoom(stage,media);}
     else{
       // the very same player engine as Individual: seek bar, speed, zoom and pan, frame step, rotate, info, volume memory and shortcuts
       media=makeMedia(entry);media._entry=entry;
@@ -577,7 +580,7 @@ function thumbGrid(root,list,hover,kind){
       fitGroup=document.createElement('div');fitGroup.className='x-lb-fit';fitGroup.setAttribute('role','group');
       const svgW='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5v14M21 5v14M7 12h10M10 9l-3 3 3 3M14 9l3 3-3 3"/></svg>';
       const svgH='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14M5 21h14M12 7v10M9 10l3-3 3 3M9 14l3 3 3-3"/></svg>';
-      const paintFit=()=>{const m=localStorage.xLbFit==='width'?'width':'height';stage.classList.toggle('fit-w',m==='width');stage.scrollTop=0;for(const b of fitGroup.children)b.setAttribute('aria-pressed',b.dataset.fit===m);};
+      const paintFit=()=>{const m=localStorage.xLbFit==='width'?'width':'height';media._zoomReset&&media._zoomReset();stage.classList.toggle('fit-w',m==='width');stage.scrollTop=0;for(const b of fitGroup.children)b.setAttribute('aria-pressed',b.dataset.fit===m);};
       const fitBtn=(mode,svg,label)=>{const b=document.createElement('button');b.type='button';b.dataset.fit=mode;b.innerHTML=svg;b.title=label;b.setAttribute('aria-label',label);b.onclick=event=>{event.stopPropagation();localStorage.xLbFit=mode;paintFit();};return b;};
       fitGroup.append(fitBtn('width',svgW,xt('Ajustar al ancho','Fit to width','Ajustar à largura')),fitBtn('height',svgH,xt('Ajustar al alto','Fit to height','Ajustar à altura')));
       paintFit();
@@ -742,7 +745,7 @@ function thumbGrid(root,list,hover,kind){
     $('preview').addEventListener('change',schedule);
     xCleanup.push(()=>{vo.disconnect();clearTimeout(tick);$('preview').removeEventListener('change',schedule);});
   }
-  xCleanup.push(()=>{cancelAnimationFrame(raf);imgQueue.pending.length=0;vidQueue.pending.length=0;closeLightbox();exitAmbient();});
+  xCleanup.push(()=>{cancelAnimationFrame(raf);imgQueue.pending.length=0;vidQueue.pending.length=0;closeLightbox(extraMode!=='masonry'||browsing||mosaic);exitAmbient();});
   const lazyVideos=new IntersectionObserver(items=>{for(const e of items)if(e.isIntersecting){lazyVideos.unobserve(e.target);e.target._load&&e.target._load();}},{root,rootMargin:'700px'});
   xCleanup.push(()=>lazyVideos.disconnect());
   root.style.setProperty('--cell',size+'px');
@@ -850,6 +853,10 @@ function thumbGrid(root,list,hover,kind){
   observer.observe(sentinel);
   xCleanup.push(()=>observer.disconnect());
   more();
+  if(kind==='masonry'&&xLbResume){
+    const again=xLbResume.entry;xLbResume=null;
+    if(list.includes(again))requestAnimationFrame(()=>requestAnimationFrame(()=>{if(root.isConnected&&!lb)openLightbox(again);}));
+  }
   if(xRestore){
     const back=xRestore;xRestore=null;
     while(shown<Math.min(list.length,back.shown))more();

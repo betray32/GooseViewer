@@ -91,6 +91,33 @@ let zoom=localStorage.zoomSet?Number(localStorage.zoom)||autoZoom():autoZoom();
 const resolutionScale=()=>Math.max(1,Math.min(2.4,innerWidth/1600));
 
 function source(entry){return 'goose://'+entry.id+'/media';}
+// Photos and GIFs: wheel = zoom toward the pointer (1x-8x), drag to pan while zoomed. Used by the Masonry viewer and Individual.
+function attachPhotoZoom(host,img){
+  const v={z:1,x:0,y:0};
+  img.draggable=false;img.style.transformOrigin='50% 50%';
+  const paint=()=>{img.style.transform=v.z>1.001?'translate('+v.x+'px,'+v.y+'px) scale('+v.z+')':'';host.classList.toggle('photo-zoomed',v.z>1.001);};
+  const clamp=()=>{const mx=Math.max(0,(v.z-1)*img.clientWidth/2),my=Math.max(0,(v.z-1)*img.clientHeight/2);v.x=Math.max(-mx,Math.min(mx,v.x));v.y=Math.max(-my,Math.min(my,v.y));};
+  const reset=()=>{v.z=1;v.x=0;v.y=0;paint();};
+  host.addEventListener('wheel',event=>{
+    if(event.target.closest('button,.player-pop,.x-lb-fit,.ctxmenu'))return;
+    event.preventDefault();
+    const r=img.getBoundingClientRect();
+    const cx=r.left+r.width/2-v.x,cy=r.top+r.height/2-v.y;
+    const ax=event.clientX-cx,ay=event.clientY-cy;
+    const z=Math.max(1,Math.min(8,Math.round(v.z*Math.exp(-event.deltaY*.0018)*100)/100));
+    const k=z/v.z;
+    v.x=ax-(ax-v.x)*k;v.y=ay-(ay-v.y)*k;v.z=z;
+    if(z<=1.001){v.z=1;v.x=0;v.y=0;}else clamp();
+    paint();
+  },{passive:false});
+  let drag=null;
+  img.addEventListener('pointerdown',event=>{if(event.button!==0||v.z<=1.001)return;drag={id:event.pointerId,x:event.clientX,y:event.clientY};try{img.setPointerCapture(event.pointerId);}catch{}host.classList.add('photo-panning');event.preventDefault();});
+  img.addEventListener('pointermove',event=>{if(!drag||event.pointerId!==drag.id)return;v.x+=event.clientX-drag.x;v.y+=event.clientY-drag.y;drag.x=event.clientX;drag.y=event.clientY;clamp();paint();});
+  const end=()=>{drag=null;host.classList.remove('photo-panning');};
+  img.addEventListener('pointerup',end);img.addEventListener('pointercancel',end);
+  img.ondblclick=event=>{if(v.z>1.001){event.stopPropagation();reset();}};
+  img._zoomReset=reset;
+}
 function makeMedia(entry, preview=false){
   const el=document.createElement(entry.gif||entry.photo?'img':'video');
   if(!preview&&!entry.gif&&!entry.photo)el.crossOrigin='anonymous';
@@ -893,6 +920,7 @@ function buildTile(i){
     }
     if(individual){tile.classList.add('individual-player');individualPlayer(media,entry,tile);}
     else tile.append(media);
+    if(!mosaic&&(entry.gif||entry.photo)){tile.style.overflow='hidden';attachPhotoZoom(tile,media);}
     spinWhileLoading(tile,media);
     if(mosaic&&media.tagName==='VIDEO'){tile.append(progressBar(media,tile));tile.append(tileVolume(media));}
     const caption=document.createElement('div');caption.className='caption';caption.textContent=entry.name;
