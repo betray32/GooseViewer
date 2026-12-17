@@ -1,6 +1,6 @@
 {
   "name": "gooseviewer",
-  "version": "0.1.206",
+  "version": "0.1.208",
   "main": "main.cjs",
   "private": true,
   "scripts": {

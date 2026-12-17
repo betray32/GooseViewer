@@ -387,9 +387,7 @@ function individualPlayer(video,entry,tile,opts={}){
       fold.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+(hidden?'m6 15 6-6 6 6':'m6 9 6 6 6-6')+'"/></svg>';
       fold.title=fold.ariaLabel=hidden?loaderText('Mostrar los controles','Show the controls','Mostrar os controles'):loaderText('Ocultar los controles','Hide the controls','Ocultar os controles');
       fold.setAttribute('aria-pressed',hidden);
-      // folded: the tab sits right on the edge of whatever is still at the bottom (the file name strip), not over it
-      const cap=tile.querySelector('.caption');
-      fold.style.bottom=hidden?Math.max(0,Math.ceil(cap&&cap.offsetHeight?tile.getBoundingClientRect().bottom-cap.getBoundingClientRect().top:0))+1+'px':'';
+
     };
     fold.onclick=event=>{event.stopPropagation();tile.classList.toggle('ctl-hidden');paintFold();};
     for(const target of [doc,document])target.addEventListener('fullscreenchange',()=>{if(!target.fullscreenElement&&tile.classList.contains('ctl-hidden')){tile.classList.remove('ctl-hidden');paintFold();}});   // leaving full screen brings the controls back
@@ -1376,8 +1374,10 @@ function spinWhileLoading(host,media){
   if(video?media.readyState>=2:(media.complete&&media.naturalWidth>0))return;
   media._spun=true;
   const spinner=document.createElement('span');spinner.className='gv-spin';spinner.setAttribute('aria-hidden','true');
-  const position=getComputedStyle(host).position;
-  const wasStatic=position==='static'||position==='';   // detached hosts report ''
+  // read the style from the host's own window (a detached player lives in another one); a host not yet in the page is left alone:
+  // pinning it to position:relative then overrode the player's full-screen placement until the video loaded (the "closes and reopens" flash)
+  const position=host.isConnected?(host.ownerDocument.defaultView||window).getComputedStyle(host).position:'relative';
+  const wasStatic=position==='static'||position==='';
   if(wasStatic)host.style.position='relative';
   host.append(spinner);
   const stop=()=>{spinner.remove();if(wasStatic)host.style.position='';for(const ev of events)media.removeEventListener(ev,stop);clearTimeout(timer);};

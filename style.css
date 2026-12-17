@@ -1426,7 +1426,7 @@ html.cursor-idle.os-full *{cursor:none!important}
 
 /* player full screen (main window): the page is full screen and the player fills it; the same on every new video */
 html.os-full .individual-player{position:fixed;inset:0;z-index:3000;width:auto;height:auto;max-width:none;max-height:none;margin:0;border:0;border-radius:0;background:var(--bg)}
-html.os-full .x-lightbox{inset:0!important;width:auto!important;height:auto!important;max-width:none!important;max-height:none!important;border-radius:0;animation:none;z-index:2900}
+html.os-full .x-lightbox{inset:0!important;width:auto!important;height:auto!important;max-width:none!important;max-height:none!important;border-radius:0;animation:none;z-index:3001}
 html.os-full .x-lightbox .x-lb-stage{padding:0}
 /* the viewer's own dice, shape capsules and arrows come inside the player controls while it is full screen */
 html.os-full .x-lightbox .player-controls .dice-btn{display:inline-grid}
@@ -1436,3 +1436,9 @@ html.os-full .x-lightbox .player-controls .dice-orient{display:inline-flex}
 
 /* a lone photo or GIF in Individual fills the page full screen the same way a player does */
 html.os-full #stage>.tile:only-child:not(.individual-player){position:fixed;inset:0;z-index:3000;width:auto;height:auto;margin:0;border:0;border-radius:0;background:var(--bg)}
+
+/* player full screen: a black curtain sits between the app and the player, so while one video gives way to the next nothing of the
+   app shows through (that flash looked like full screen closing and opening again) */
+html.os-full body::after{content:'';position:fixed;inset:0;z-index:2999;background:#000;pointer-events:none}
+/* folded controls in full screen: the file name strip goes too, and the tab rests on the very edge */
+.individual-player:fullscreen.ctl-hidden .caption,html.os-full .individual-player.ctl-hidden .caption{display:none}
