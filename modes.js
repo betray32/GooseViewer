@@ -1097,8 +1097,19 @@ function thumbGrid(root,list,hover,kind){
     xCleanup.push(()=>{vo.disconnect();clearTimeout(tick);$('preview').removeEventListener('change',schedule);});
   }
   xCleanup.push(()=>{cancelAnimationFrame(raf);imgQueue.pending.length=0;vidQueue.pending.length=0;closeLightbox(extraMode!=='masonry'||browsing||mosaic,true);exitAmbient();});
-  const lazyVideos=new IntersectionObserver(items=>{for(const e of items)if(e.isIntersecting){lazyVideos.unobserve(e.target);e.target._load&&e.target._load();}},{root,rootMargin:'700px'});
-  xCleanup.push(()=>lazyVideos.disconnect());
+  // Entering the wall starts only the videos on screen (and just past it): dozens of videos starting at once stall the GPU for half a second.
+  // Once the wall has settled, the wide preload (well past the screen) takes over, so scrolling still finds the videos ready.
+  const lazyWatched=new Set();
+  const lazyHit=items=>{for(const e of items)if(e.isIntersecting){lazyVideos.unobserve(e.target);e.target._load&&e.target._load();}};
+  const lazyNear=new IntersectionObserver(lazyHit,{root,rootMargin:'150px'});
+  let lazyFar=null;
+  const lazyVideos={
+    observe(el){lazyWatched.add(el);lazyNear.observe(el);if(lazyFar)lazyFar.observe(el);},
+    unobserve(el){lazyWatched.delete(el);lazyNear.unobserve(el);if(lazyFar)lazyFar.unobserve(el);},
+    disconnect(){lazyWatched.clear();lazyNear.disconnect();if(lazyFar)lazyFar.disconnect();}
+  };
+  const lazyWiden=setTimeout(()=>{if(!root.isConnected)return;lazyFar=new IntersectionObserver(lazyHit,{root,rootMargin:'700px'});for(const el of lazyWatched)lazyFar.observe(el);},1500);
+  xCleanup.push(()=>{clearTimeout(lazyWiden);lazyVideos.disconnect();});
   root.style.setProperty('--cell',size+'px');
   // masonry is a dense grid on an 8px row unit: each cell spans the rows its real proportions need, and some span two columns,
   // so big and small, wide and tall videos mix and the screen fills up
