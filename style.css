@@ -1421,3 +1421,11 @@ html.cursor-idle.os-full *{cursor:none!important}
 .photo-tools .dice-orient{background:color-mix(in srgb,var(--panel,#14101f) 82%,transparent);backdrop-filter:blur(10px)}
 @media (hover:none){.photo-tools{opacity:1;transform:none;pointer-events:auto}}
 @media (prefers-reduced-motion:reduce){.photo-tools{transition:none}}
+
+/* player full screen (main window): the page is full screen and the player fills it; the same on every new video */
+html.os-full .individual-player{position:fixed;inset:0;z-index:3000;width:auto;height:auto;max-width:none;max-height:none;margin:0;border:0;border-radius:0;background:var(--bg)}
+html.os-full .x-lightbox{inset:0!important;width:auto!important;height:auto!important;max-width:none!important;max-height:none!important;border-radius:0;animation:none;z-index:2900}
+html.os-full .x-lightbox .x-lb-stage{padding:0}
+/* the viewer's own dice, shape capsules and arrows come inside the player controls while it is full screen */
+html.os-full .x-lightbox .player-controls .dice-btn{display:inline-grid}
+html.os-full .x-lightbox .player-controls .dice-orient{display:inline-flex}

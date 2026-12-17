@@ -471,7 +471,7 @@ function individualPlayer(video,entry,tile,opts={}){
     const label=(es,en,pt)=>xt(es,en,pt);
     showCtx(event,entry.name,[
       {icon:video.paused?'play':'pause',label:video.paused?label('Reproducir','Play','Reproduzir'):label('Pausar','Pause','Pausar'),run:()=>play.onclick()},
-      {icon:doc.fullscreenElement===tile?'shrink':'expand',label:doc.fullscreenElement===tile?label('Salir de pantalla completa','Exit full screen','Sair da tela cheia'):t('fullscreen'),run:()=>fsBtn.click()},
+      {icon:doc.documentElement.classList.contains('os-full')?'shrink':'expand',label:doc.documentElement.classList.contains('os-full')?label('Salir de pantalla completa','Exit full screen','Sair da tela cheia'):t('fullscreen'),run:()=>fsBtn.click()},
       {icon:'zoomIn',label:label('Zoom','Zoom','Zoom'),run:()=>zoomBtn.click()},
       ...(view.z>1.001?[{icon:'reset',label:t('zoomReset'),run:()=>zoomTo(1)}]:[]),
       {icon:'rotate',label:t('rotate'),run:()=>rotate.click()},
@@ -632,13 +632,15 @@ function individualPlayer(video,entry,tile,opts={}){
   resize.observe(viewport);
   rotate.onclick=()=>{rotations.set(entry.id,((rotations.get(entry.id)??0)+90)%360);fit();};
   for(const event of ['timeupdate','loadedmetadata','durationchange','play','pause'])video.addEventListener(event,refresh);
-  const fsChange=()=>{const on=doc.fullscreenElement===tile;setIcon(fsBtn,on?'shrink':'expand',16);fsBtn.setAttribute('aria-pressed',on);};
   const detached=doc!==document;
+  // Full screen belongs to the whole page (never to this tile), and the player just fills it: asking for another video swaps the
+  // player inside it without ever leaving full screen, exactly like the detached window
+  const fsChange=()=>{const on=doc.documentElement.classList.contains('os-full');setIcon(fsBtn,on?'shrink':'expand',16);fsBtn.setAttribute('aria-pressed',on);};
   fsBtn.onclick=()=>{
-    if(detached){window.library.miniFullscreen().then(on=>{tile._osFull=on;doc.documentElement.classList.toggle('os-full',on);setIcon(fsBtn,on?'shrink':'expand',16);fsBtn.setAttribute('aria-pressed',on);});return;}
-    if(doc.fullscreenElement===tile)doc.exitFullscreen();else tile.requestFullscreen().catch(()=>{});
+    if(detached){window.library.miniFullscreen().then(on=>{tile._osFull=on;doc.documentElement.classList.toggle('os-full',on);fsChange();});return;}
+    xPlayerFullscreen();
   };
-  doc.addEventListener('fullscreenchange',fsChange);
+  doc.addEventListener('fullscreenchange',fsChange);doc.addEventListener('gv-pfull',fsChange);fsChange();
   keysObj.fullscreen=()=>fsBtn.click();
   keysObj.info=()=>infoBtn.click();
   const osd=document.createElement('div');osd.className='player-osd';osd.hidden=true;viewport.append(osd);
@@ -668,7 +670,7 @@ function individualPlayer(video,entry,tile,opts={}){
   const baseEscape=keysObj.escape;
   keysObj.escape=()=>{if(!panel.hidden){panel.toggle(false);return true;}return baseEscape();};
   tile._keys=keysObj;
-  releasePlayer=()=>{closed=true;doc.removeEventListener('fullscreenchange',fsChange);doc.removeEventListener('pointerdown',outsideInfo,true);if(!keepFullscreen&&doc.fullscreenElement===tile)doc.exitFullscreen().catch(()=>{});resize.disconnect();disconnect();doc.removeEventListener('pointerdown',outside,true);playerKeys=null;};
+  releasePlayer=()=>{closed=true;doc.removeEventListener('fullscreenchange',fsChange);doc.removeEventListener('gv-pfull',fsChange);doc.removeEventListener('pointerdown',outsideInfo,true);if(!keepFullscreen&&doc.fullscreenElement===tile)doc.exitFullscreen().catch(()=>{});resize.disconnect();disconnect();doc.removeEventListener('pointerdown',outside,true);playerKeys=null;};
   refresh();
 }
 const resumeTimes=new Map();
@@ -870,6 +872,26 @@ function sideCell(name){const c=SIDE_CELL[name],v=Number(localStorage.getItem('x
 function applySideView(){
   for(const name of SIDE_VIEWS)document.body.classList.toggle('side-'+name,!browsing&&sideView===name);
 }
+// Full screen of the player in the main window: the whole page goes full screen and the player fills it (class os-full, shared with the
+// detached window). The player is rebuilt for every new video, the page is not: nothing leaves full screen.
+let xPfullOwns=false;
+function xPlayerFullscreen(force){
+  const html=document.documentElement,on=force===undefined?!html.classList.contains('os-full'):force;
+  if(on){
+    const already=Boolean(document.fullscreenElement);
+    html.classList.add('os-full');
+    if(!already){xPfullOwns=true;html.requestFullscreen().catch(()=>window.library.activate().then(()=>html.requestFullscreen()).catch(()=>{html.classList.remove('os-full');xPfullOwns=false;document.dispatchEvent(new Event('gv-pfull'));}));}
+  }else{
+    html.classList.remove('os-full');
+    if(xPfullOwns&&document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+    xPfullOwns=false;
+  }
+  document.dispatchEvent(new Event('gv-pfull'));
+}
+{let misses=0;setInterval(()=>{   // the viewer was closed, or the mode changed: no player left, so no player full screen
+  if(document.documentElement.classList.contains('os-full')&&!document.querySelector('.individual-player')){if(++misses>=2){misses=0;xPlayerFullscreen(false);}}else misses=0;
+},1200);}
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&document.documentElement.classList.contains('os-full')){document.documentElement.classList.remove('os-full');xPfullOwns=false;document.dispatchEvent(new Event('gv-pfull'));}});
 // full screen of a player follows the video: it is asked again for the new player, and when the click that allowed it is long gone
 // (the new video came after a wait) a fresh one is asked from the app first
 function xFullscreen(el){
@@ -879,6 +901,8 @@ function xFullscreen(el){
 function render(){
   const was=document.fullscreenElement,carry=Boolean(was&&$('stage').contains(was)&&was.classList&&was.classList.contains('individual-player'));
   renderCore();
+  // full screen of a player ends when no player is left on screen (another mode)
+  setTimeout(()=>{if(document.documentElement.classList.contains('os-full')&&!document.querySelector('.individual-player'))xPlayerFullscreen(false);},400);
   if(carry)setTimeout(()=>{
     if(document.fullscreenElement)return;
     const next=$('stage').querySelector('.individual-player');
