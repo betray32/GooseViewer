@@ -664,7 +664,7 @@ function individualPlayer(video,entry,tile,opts={}){
   // player inside it without ever leaving full screen, exactly like the detached window
   const fsChange=()=>{const on=doc.documentElement.classList.contains('os-full');setIcon(fsBtn,on?'shrink':'expand',16);fsBtn.setAttribute('aria-pressed',on);};
   fsBtn.onclick=()=>{
-    if(detached){window.library.miniFullscreen().then(on=>{tile._osFull=on;doc.documentElement.classList.toggle('os-full',on);fsChange();});return;}
+    if(detached){window.library.miniFullscreen(undefined,doc.defaultView&&doc.defaultView.name).then(on=>{tile._osFull=on;doc.documentElement.classList.toggle('os-full',on);fsChange();});return;}
     xPlayerFullscreen();
   };
   doc.addEventListener('fullscreenchange',fsChange);doc.addEventListener('gv-pfull',fsChange);fsChange();

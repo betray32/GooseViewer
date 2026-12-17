@@ -615,7 +615,48 @@ function thumbGrid(root,list,hover,kind){
   }
   // orientation filter: only the matching shapes stay in the wall
   const fits=cell=>{const mode=localStorage.xOrient||'all',r=cell._ratio;return mode==='all'||!r||(mode==='tall'?r>1:r<=1);};
-  function applyOrient(){for(const cell of cells)cell.hidden=!fits(cell);layoutSoon();schedule();}
+  function applyOrient(){for(const cell of cells)cell.hidden=!fits(cell);layoutSoon();schedule();resolveOrient();}
+  // With a shape filter on, the cards whose shape is not known yet are measured in the background (a few at a time, from the top), so the
+  // wall settles on what really matches instead of emptying out as videos load one by one; when nothing matches it says so.
+  let orientRun=0;const orientNote=document.createElement('div');orientNote.className='x-orient-empty';orientNote.hidden=true;
+  function paintOrientNote(searching){
+    const mode=localStorage.xOrient||'all';
+    const any=cells.some(c=>!c.hidden);
+    if(mode==='all'||any||!cells.length){orientNote.hidden=true;return;}
+    const word=mode==='tall'?xt('verticales','vertical','verticais'):xt('horizontales','horizontal','horizontais');
+    orientNote.innerHTML='';
+    const msg=document.createElement('p');msg.textContent=searching?xt('Buscando videos '+word+'…','Looking for '+word+' videos…','Procurando vídeos '+word+'…'):xt('No hay videos '+word+' en esta carpeta','No '+word+' videos in this folder','Não há vídeos '+word+' nesta pasta');
+    orientNote.append(msg);
+    if(!searching){const b=document.createElement('button');b.type='button';b.textContent=xt('Mostrar todos','Show all','Mostrar todos');b.onclick=()=>{localStorage.xOrient='all';for(const x of root.querySelectorAll('.x-orient button'))x.setAttribute('aria-pressed',String(x.dataset.v==='all'));applyOrient();};orientNote.append(b);}
+    orientNote.hidden=false;
+  }
+  async function resolveOrient(){
+    const run=++orientRun;
+    paintOrientNote(false);
+    if((localStorage.xOrient||'all')==='all')return;
+    const todo=cells.filter(c=>!c._ratio&&c._entry&&!c._entry.gif&&!c._entry.photo);
+    if(!todo.length)return;
+    paintOrientNote(true);
+    let at=0,busy=0;
+    await new Promise(done=>{
+      const pump=()=>{
+        if(run!==orientRun||!root.isConnected){done();return;}
+        while(busy<4&&at<todo.length){
+          const cell=todo[at++];if(cell._ratio)continue;busy++;
+          entryRatio(cell._entry).then(r=>{
+            busy--;if(run===orientRun&&r){cell._ratio=r;cell.hidden=!fits(cell);layoutSoon();}
+            if(at%12===0)paintOrientNote(true);
+            pump();
+          });
+        }
+        if(busy===0&&at>=todo.length)done();
+      };
+      pump();
+    });
+    if(run===orientRun){layoutSoon();paintOrientNote(false);schedule();}
+  }
+  root.append(orientNote);
+  setTimeout(()=>{if((localStorage.xOrient||'all')!=='all')resolveOrient();},1500);
   // in-place viewer: click a card to enlarge it, arrows move through the wall, Esc comes back
   // the video you were watching stays highlighted (and selected for the other modes) in the wall
   // a card far down the list is rendered in batches, one per frame, so the app never stalls on a long list
@@ -804,7 +845,12 @@ function thumbGrid(root,list,hover,kind){
       stage.append(tile);
       const outer=releasePlayer;
       if(localStorage.repeatVideo===undefined)repeatVideo=true;   // loop is on by default here; a choice made with the repeat button is kept
-      individualPlayer(media,entry,tile,{dice:()=>lbRandom()});
+      individualPlayer(media,entry,tile,{dice:()=>lbRandom(),step:(dir,manual)=>{
+        // when a video ends the next one simply takes its place in this same viewer (nothing closes); at the end of the wall it waits, unless "repeat list" is on
+        const hid=new Set(cells.filter(c=>c.hidden).map(c=>c._entry)),seq=list.filter(e=>!hid.has(e));
+        if(!manual&&!$('loop').checked&&lb&&seq.indexOf(lb.entry)+dir>=seq.length)return;
+        lbStep(dir);
+      }});
       lb.release=releasePlayer;releasePlayer=outer;
       const resume=xProgress.get(entry.id);
       if(resume&&media.tagName==='VIDEO')media.addEventListener('loadedmetadata',()=>{if(media.duration>resume+.5)media.currentTime=resume;},{once:true});

@@ -464,8 +464,9 @@ else app.whenReady().then(() => {
       return !!on;
     });
     ipcMain.removeHandler('mini-fullscreen');
-    ipcMain.handle('mini-fullscreen',(event,want)=>{
-      const miniWindow=pickMini();
+    ipcMain.handle('mini-fullscreen',(event,want,name)=>{
+      // the window that asked (by its name), not whichever one happens to be focused: a double click on a player acts on that player's window
+      const miniWindow=(name&&[...miniWindows].find(m=>!m.isDestroyed()&&m._gvName===name))||pickMini();
       if(event.sender!==win.webContents||!miniWindow)return false;
       const on=typeof want==='boolean'?want:!miniWindow.isFullScreen();
       miniWindow.setFullScreen(on);
