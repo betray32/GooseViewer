@@ -376,6 +376,7 @@ function carouselMode(){
   const makeCell=item=>{
     const cell=document.createElement('button');
     cell.type='button';cell.className='x-cell'+(item===entries[index]?' current':'');cell.title=item.name;cell._item=item;
+    cell.draggable=true;cell.ondragstart=event=>{event.dataTransfer.setData('text/plain','entry:'+item.id);event.dataTransfer.effectAllowed='copyMove';};
     cell.onclick=()=>{index=entries.indexOf(item);render();};
     cell.ondblclick=()=>openSingle(item);
     near.observe(cell);return cell;
@@ -458,6 +459,7 @@ function thumbGrid(root,list,hover,kind){
     root.style.setProperty('--cell',size.toFixed(1)+'px');
     holdCols=0;
     if(document.activeElement!==slider)slider.value=size;   // while dragging, the slider is the one in charge: never fight it
+    if(ambDens&&document.activeElement!==ambDens)ambDens.value=size;
     if(kind==='masonry')layout();else layoutSoon();
     if(sh&&kind==='masonry')root.scrollTop=Math.max(0,mid*root.scrollHeight-root.clientHeight/2);
   };
@@ -476,6 +478,7 @@ function thumbGrid(root,list,hover,kind){
   const few=document.createElement('span'),many=document.createElement('span');few.className=many.className='x-dens';few.innerHTML=window.icon('sGrid',13);many.innerHTML=window.icon('sGrid',17);
   const sizeGroup=document.createElement('div');sizeGroup.className='x-group';sizeGroup.append(few,slider,many);
   bar.append(sizeGroup);
+  let ambDens=null;   // the density slider of the full-screen (ambient) bar
   let lb=null,ambient=null,hoverSound=localStorage.xHoverSound==='1';
   // one volume for every card's hover sound (own setting, gentle by default, so a loud video never blasts)
   let hoverVol=Math.max(0,Math.min(1,Number(localStorage.xHoverVol??.3)));if(!Number.isFinite(hoverVol))hoverVol=.3;
@@ -541,7 +544,18 @@ function thumbGrid(root,list,hover,kind){
       xRestore={scroll:root.scrollTop,shown:root._shown?.()||0};
       render();renderList();   // the side Library list shows the same set: photos only while the tick is on, videos otherwise
     };
-    const photoGroup=document.createElement('div');photoGroup.className='x-group';photoGroup.append(photoBtn);
+    // photos and videos together (only when "Include images" is on): this tick, on by default, brings the pictures into the wall; off = videos only
+    const mixBtn=document.createElement('button');mixBtn.type='button';mixBtn.className='x-photos x-mix';
+    const paintMix=()=>{
+      const show=$('images').checked&&!masonryPhotos();mixBtn.hidden=!show;if(!show)return;
+      const on=masonryMix();mixBtn.setAttribute('aria-pressed',on);
+      mixBtn.innerHTML='<i class="x-tick">'+window.icon('check',11)+'</i>'+window.icon('photo',16)+'<span>'+xt('Con fotos','With photos','Com fotos')+'</span>';
+      mixBtn.title=on?xt('Fotos y videos juntos. Clic para dejar solo videos','Photos and videos together. Click for videos only','Fotos e vídeos juntos. Clique para só vídeos'):xt('Solo videos. Clic para mezclar también las fotos','Videos only. Click to mix the photos in too','Só vídeos. Clique para misturar as fotos também');
+      mixBtn.setAttribute('aria-label',mixBtn.title);
+    };
+    paintMix();
+    mixBtn.onclick=()=>{localStorage.xMasonryMix=masonryMix()?'0':'1';xBloom=true;xRestore={scroll:0,shown:0};render();renderList();};
+    const photoGroup=document.createElement('div');photoGroup.className='x-group';photoGroup.append(mixBtn,photoBtn);
     const amb=barBtn('expand',xt('Modo ambiente: pantalla completa con scroll automático','Ambient mode: full screen with automatic scroll','Modo ambiente: tela cheia com rolagem automática'),()=>enterAmbient());
     const actions=document.createElement('div');actions.className='x-group';actions.append(dice,sound,amb);
     bar.append(orient,photoGroup,actions,volGroup);
@@ -634,7 +648,9 @@ function thumbGrid(root,list,hover,kind){
     markCell(e,false);   // the card that just came in is the selected one, in the wall and in the library
     if(swapped){keepListScroll=true;renderList();}
   }
-  window.xWallSwap=(a,b)=>{if(!grid.isConnected)return false;wallSwap(a,b);return true;};   // lets the side list roll a card in the open wall too
+  window.xWallSwap=(a,b)=>{if(!grid.isConnected)return false;wallSwap(a,b);return true;};
+  // the side list: a click selects the card in the wall without rebuilding it, a double click opens it in the viewer
+  window.xMasonryFocus=(entry,open)=>{if(!grid.isConnected||list.indexOf(entry)<0)return false;if(open)openLightbox(entry);else markCell(entry,true);return true;};   // lets the side list roll a card in the open wall too
   function lbSwapTo(e){
     const watching=lb&&lb.entry,swapped=watching&&e&&swapSlots(watching.id,e.id);
     if(swapped)wallSwap(watching,e);
@@ -808,7 +824,13 @@ function thumbGrid(root,list,hover,kind){
     for(const v of [.5,1,2,4]){const b=document.createElement('button');b.type='button';b.dataset.v=v;b.textContent=v+'×';b.onclick=()=>{a.speed=v;paintSpeed();};speed.append(b);}
     const toggle=()=>{a.auto=!a.auto;paint();wake();};
     autoSw.onclick=toggle;paintSpeed();paint();
-    const left=document.createElement('div');left.className='x-ambient-left';left.append(autoSw,speed);
+    // density: more or fewer cards on screen, also in full screen
+    const densBox=document.createElement('div');densBox.className='x-ambient-dens';densBox.title=xt('Densidad de la grilla','Grid density','Densidade da grade');
+    const dFew=document.createElement('span'),dMany=document.createElement('span');dFew.innerHTML=window.icon('sGrid',13);dMany.innerHTML=window.icon('sGrid',17);
+    const dr=document.createElement('input');dr.type='range';dr.min=slider.min;dr.max=slider.max;dr.step=1;dr.value=size;dr.setAttribute('aria-label',densBox.title);
+    dr.oninput=()=>{setTarget(Number(dr.value));wake();};ambDens=dr;
+    densBox.append(dFew,dr,dMany);
+    const left=document.createElement('div');left.className='x-ambient-left';left.append(autoSw,speed,densBox);
     // row 2, right: labelled actions with their key
     const act=(ico,text,hint,fn)=>{const b=document.createElement('button');b.type='button';b.className='x-ambient-act';b.innerHTML=window.icon(ico,17)+'<span>'+text+'</span><kbd>'+hint+'</kbd>';b.onclick=fn;return b;};
     // jump: glide to another video of the whole wall, spotlight it, keep it selected; the list is not reshuffled
@@ -969,7 +991,7 @@ function thumbGrid(root,list,hover,kind){
   root.style.setProperty('--cell',size+'px');
   // masonry is a dense grid on an 8px row unit: each cell spans the rows its real proportions need, and some span two columns,
   // so big and small, wide and tall videos mix and the screen fills up
-  const cells=[];let layoutFrame=0,curCell=null,winRaf=0,anchor=null;
+  const cells=[];let layoutFrame=0,curCell=null,winRaf=0,anchor=null,anchorOff=0,anchorTimer=0;
   // Only the cards near the screen are in the page: the rest keep their place (position and size are already worked out) but are not
   // rendered, and their video is released. A wall of thousands of cards costs the same as one of a few hundred.
   const gridTop=()=>grid.getBoundingClientRect().top-root.getBoundingClientRect().top+root.scrollTop;
@@ -1022,6 +1044,33 @@ function thumbGrid(root,list,hover,kind){
       root.scrollTo({top:Math.max(0,to),behavior:event.repeat||event.key==='Home'||event.key==='End'?'auto':'smooth'});
     };
     document.addEventListener('keydown',wallKey);xCleanup.push(()=>document.removeEventListener('keydown',wallKey));
+    // drag with the hand: the whole wall moves, like going forward with the arrows (with a little glide when let go)
+    let down=false,moved=false,sy=0,st=0,lastY=0,lastT=0,vel=0,glideRaf=0;
+    const stopGlide=()=>{cancelAnimationFrame(glideRaf);glideRaf=0;};
+    const swallow=event=>{event.stopPropagation();event.preventDefault();};
+    root.addEventListener('pointerdown',event=>{
+      if(event.button!==0||event.pointerType==='touch'||lb||event.altKey||event.ctrlKey)return;
+      if(event.target.closest('.x-zoombar,.x-bar-tab,.x-actbtn,input,select,textarea,.rail,.x-ambient-bar,.x-lightbox'))return;
+      stopGlide();down=true;moved=false;sy=lastY=event.clientY;st=root.scrollTop;vel=0;lastT=performance.now();anchor=null;
+    },true);
+    const onMove=event=>{
+      if(!down)return;
+      const dy=event.clientY-sy;
+      if(!moved){if(Math.abs(dy)<6)return;moved=true;root.classList.add('x-panning');}
+      root.scrollTop=st-dy;
+      const now=performance.now(),dt=Math.max(1,now-lastT);vel=vel*.6+((lastY-event.clientY)/dt)*.4;lastY=event.clientY;lastT=now;
+    };
+    const onUp=()=>{
+      if(!down)return;down=false;root.classList.remove('x-panning');
+      if(!moved)return;
+      root.addEventListener('click',swallow,{capture:true,once:true});setTimeout(()=>root.removeEventListener('click',swallow,true),400);   // the click that ends a drag opens nothing
+      let v=Math.max(-60,Math.min(60,vel*16));
+      if(performance.now()-lastT>90)return;
+      const glide=()=>{glideRaf=0;if(!root.isConnected||Math.abs(v)<.6)return;root.scrollTop+=v;v*=.94;glideRaf=requestAnimationFrame(glide);};
+      glideRaf=requestAnimationFrame(glide);
+    };
+    document.addEventListener('pointermove',onMove);document.addEventListener('pointerup',onUp);document.addEventListener('pointercancel',onUp);
+    xCleanup.push(()=>{document.removeEventListener('pointermove',onMove);document.removeEventListener('pointerup',onUp);document.removeEventListener('pointercancel',onUp);stopGlide();});
   }
   const layout=()=>{
     layoutFrame=0;
@@ -1060,7 +1109,7 @@ function thumbGrid(root,list,hover,kind){
       for(let c=col;c<col+span;c++){H[c]=start+rows;last[c]=cell;}
     }
     {let tall=0;for(const h of H)if(h>tall)tall=h;grid.style.minHeight=(tall*8)+'px';}   // the wall keeps its full height even though far cards are out of the page
-    if(anchor&&anchor._top!==undefined){const y=Math.max(0,gridTop()+(anchor._top+anchor._bot)/2-root.clientHeight/2);if(Math.abs(y-root.scrollTop)>2)root.scrollTop=y;}   // the card you came back to stays in the middle while the cards around it are measured
+    if(anchor&&anchor._top!==undefined){const y=Math.max(0,gridTop()+(anchor._top+anchor._bot)/2-root.clientHeight*(.5+anchorOff));if(Math.abs(y-root.scrollTop)>2)root.scrollTop=y;}   // the card you came back to stays in the middle while the cards around it are measured
     winSync();
     if(fsW0){const f=W/fsW0;if(Math.abs(f-1)>.02){fsW0=0;clearTimeout(fsTimer);root.scrollTop*=f;}}
   };
@@ -1076,7 +1125,10 @@ function thumbGrid(root,list,hover,kind){
       if(!root.isConnected||ambient)return;
       const full=document.fullscreenElement===document.documentElement;
       if(full){holdCols=lastCols||0;}else if(holdCols){holdCols=0;}else return;
-      fsW0=grid.clientWidth;clearTimeout(fsTimer);fsTimer=setTimeout(()=>{fsW0=0;},2500);
+      // the card in the middle of the view stays in the middle: the wall keeps its columns and the same cards in view
+      {const rb=root.getBoundingClientRect(),midY=rb.top+rb.height/2;let best=null,bd=1e9;for(const c of cells){if(!c._on)continue;const r=c.getBoundingClientRect(),d=Math.abs(r.top+r.height/2-midY);if(d<bd){bd=d;best=c;}}
+       if(best){const r=best.getBoundingClientRect();anchor=best;anchorOff=(r.top+r.height/2-midY)/Math.max(1,rb.height);clearTimeout(anchorTimer);anchorTimer=setTimeout(()=>{if(anchor===best){anchor=null;anchorOff=0;}},2600);}}
+      fsW0=0;clearTimeout(fsTimer);
       layoutSoon();
     };
     document.addEventListener('fullscreenchange',onFullscreen);
@@ -1089,6 +1141,9 @@ function thumbGrid(root,list,hover,kind){
       const cell=document.createElement('button');
       cell.type='button';cell.className='x-item'+(entry===entries[index]?' current':'');cell.title=entry.name;
       const thumb=xThumb(entry,hover,schedule);cell.append(thumb);cell._thumb=thumb;
+      // any card can be taken with the mouse and dropped on a detached player (or another drop target)
+      cell.draggable=true;if(thumb.tagName==='IMG')thumb.draggable=false;
+      cell.ondragstart=event=>{if(!event.altKey&&!event.ctrlKey){event.preventDefault();return;}event.dataTransfer.setData('text/plain','entry:'+entry.id);event.dataTransfer.effectAllowed='copyMove';};   // a plain drag moves the wall; Alt (or Ctrl) takes the card
       if(thumb.tagName==='VIDEO')lazyVideos.observe(thumb);
       if(kind==='masonry'){
         cell._wide=at===0||[...entry.id].reduce((n,c)=>n+c.charCodeAt(0),0)%6===0;cell._entry=entry;
@@ -1158,7 +1213,7 @@ function thumbGrid(root,list,hover,kind){
       const cell=cells.find(c=>c._entry===chosen);
       if(cell){
         // the cards above are measured as they load and the wall shifts: keep the selected card centered for a moment, unless the user takes over
-        anchor=cell;
+        anchor=cell;anchorOff=0;
         const halt=()=>{if(anchor===cell)anchor=null;};
         root.addEventListener('wheel',halt,{once:true,passive:true});root.addEventListener('pointerdown',halt,{once:true});root.addEventListener('keydown',halt,{once:true});
         setTimeout(halt,7000);
@@ -1169,6 +1224,8 @@ function thumbGrid(root,list,hover,kind){
 let xBloom=false;
 // Masonry shows only videos unless its "Fotos" toggle is on; photos of the selected folder are then found on demand
 const masonryPhotos=()=>photoWallOn();
+// "Include images" on: the wall mixes photos and videos, unless its own tick (on by default) is taken off
+const masonryMix=()=>$('images').checked&&!photoWallOn()&&localStorage.xMasonryMix!=='0';
 let masonryShuffledToken=-1;   // the folder load (scanToken) whose photo wall has already been shuffled once
 let masonryLoading=false,masonryAnnounce=false,masonryShuffleNext=false;   // masonryShuffleNext: the photo mode was just turned on, so the wall is shuffled as soon as the photos are in
 function masonryMode(){
@@ -1189,7 +1246,7 @@ function masonryMode(){
   if(withPhotos&&($('images').checked||extraPhotos)&&masonryShuffledToken!==scanToken&&!scanning){masonryShuffledToken=scanToken;masonryShuffleNext=false;shuffleLibrary(undefined,false);}
   if(xBloom){root.classList.add('x-bloom');xBloom=false;setTimeout(()=>root.classList.remove('x-bloom'),1600);}
   // tick on = photos only; tick off = videos only
-  const list=ordered().filter(entry=>withPhotos?(entry.gif||entry.photo):(!entry.gif&&!entry.photo));
+  const list=masonryMix()?ordered():ordered().filter(entry=>withPhotos?(entry.gif||entry.photo):(!entry.gif&&!entry.photo));
   // say what changed once the wall is ready (not while the photos are still being found)
   const searching=withPhotos&&!$('images').checked&&!extraPhotos&&$('path').dataset.full;
   thumbGrid(root,list,true,'masonry');   // the bar stays so the tick can be turned off
@@ -1604,74 +1661,99 @@ applySideView();paintSideButton();
   paint();
 }
 
-/* ---------- Detach: a floating mini player that lives outside every mode ---------- */
-let miniWin=null;
-const miniVideos=()=>filteredEntries().map(match=>match.entry).filter(entry=>!entry.gif&&!entry.photo);   // always the library list as it is right now
-function miniStep(dir,manual){
-  const w=miniWin;if(!w)return;
-  const list=miniVideos();if(!list.length)return;
+/* ---------- Detach: floating mini players (as many as you want, videos or photos) that live outside every mode ---------- */
+const miniWins=new Set();let miniSeq=0;
+const miniStill=entry=>!!(entry&&(entry.gif||entry.photo));
+const miniItems=w=>filteredEntries().map(match=>match.entry).filter(entry=>miniStill(entry)===miniStill(w.entry));   // always the library list as it is right now, of the same kind
+function miniStep(w,dir,manual){
+  if(!miniWins.has(w))return;
+  const list=miniItems(w);if(!list.length)return;
   const at=list.indexOf(w.entry),next=at<0?0:at+dir;
   if(!manual&&!$('loop').checked&&(next>=list.length||next<0))return;
-  miniLoad(list[(next+list.length)%list.length]);
+  miniLoad(w,list[(next+list.length)%list.length]);
 }
-function miniDice(){
-  const w=miniWin;if(!w)return;
-  const all=miniVideos(),pool=all.filter(entry=>entry!==w.entry),list=pool.length?pool:all;
+function miniDice(w){
+  if(!miniWins.has(w))return;
+  const all=miniItems(w),pool=all.filter(entry=>entry!==w.entry),list=pool.length?pool:all;
   if(!list.length)return;
   const orient=diceOrient();
-  if(orient==='all'){miniLoad(list[Math.floor(Math.random()*list.length)]);return;}
-  pickByOrient(list.filter(entry=>entry!==w.entry),orient).then(entry=>{if(entry&&miniWin===w)miniLoad(entry);});
+  if(orient==='all'){miniLoad(w,list[Math.floor(Math.random()*list.length)]);return;}
+  pickByOrient(list.filter(entry=>entry!==w.entry),orient).then(entry=>{if(entry&&miniWins.has(w))miniLoad(w,entry);});
 }
-function miniLoad(entry){
-  const w=miniWin;if(!w||!entry)return;
+function miniLoad(w,entry){
+  if(!miniWins.has(w)||!entry)return;
   const prev=w.body.querySelector('video');
   if(w.entry&&prev&&typeof xSaveProgress==='function')xSaveProgress(w.entry,prev);
   if(w.release){w.release();w.release=null;}
   for(const video of w.body.querySelectorAll('video')){video.pause();video.removeAttribute('src');video.load();}
   w.body.replaceChildren();
   w.entry=entry;w.title.textContent=entry.name;w.title.title=entry.name;
+  if(w.os)w.os.document.title=entry.name;
   const media=makeMedia(entry);media._entry=entry;
-  const tile=document.createElement('div');tile.className='tile individual-player';
+  const tile=document.createElement('div');
   w.body.append(tile);
-  // the player engine keeps one global "current player" for the keyboard and its cleanup: the mini one must not steal them from the main view
-  const outerRelease=releasePlayer,outerKeys=playerKeys;
-  individualPlayer(media,entry,tile,{step:miniStep,dice:miniDice});
-  w.release=releasePlayer;releasePlayer=outerRelease;playerKeys=outerKeys;
-  const resume=xProgressMap.get(entry.id);
-  if(resume)media.addEventListener('loadedmetadata',()=>{if(media.duration>resume+.5)media.currentTime=resume;},{once:true});
+  if(miniStill(entry)){
+    // photos and GIFs: wheel zooms toward the pointer, drag pans; the dice and the arrow keys change the picture
+    w.keys=null;tile.className='tile mini-photo';tile.style.overflow='hidden';tile.append(media);
+    attachPhotoZoom(tile,media,entry);
+    const dice=document.createElement('button');dice.type='button';dice.className='tile-dice photo-dice';
+    dice.innerHTML=icon('dice',16);dice.title=dice.ariaLabel=t('ctxSwap');
+    dice.onclick=event=>{event.stopPropagation();miniDice(w);};dice.onkeydown=event=>event.stopPropagation();
+    tile.append(dice);
+    tile.oncontextmenu=event=>showCtx(event,entry.name,[{icon:'close',label:loaderText('Cerrar reproductor','Close player','Fechar reprodutor'),run:()=>miniClose(w)},...commonItems(entry)]);
+  }else{
+    tile.className='tile individual-player';
+    // the player engine keeps one global "current player" for the keyboard and its cleanup: the mini one must not steal them from the main view
+    const outerRelease=releasePlayer,outerKeys=playerKeys;
+    individualPlayer(media,entry,tile,{step:(dir,manual)=>miniStep(w,dir,manual),dice:()=>miniDice(w)});
+    w.release=releasePlayer;w.keys=tile._keys||playerKeys;releasePlayer=outerRelease;playerKeys=outerKeys;
+    const resume=xProgressMap.get(entry.id);
+    if(resume)media.addEventListener('loadedmetadata',()=>{if(media.duration>resume+.5)media.currentTime=resume;},{once:true});
+  }
   spinWhileLoading(tile,media);
 }
 const MINI_SVG=d=>'<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
-function miniPaintPop(){
-  const w=miniWin;if(!w)return;
+function miniPaintPop(w){
   const out=!!w.os,label=out?loaderText('Volver a la app','Back into the app','Voltar ao app'):loaderText('Sacar a una ventana (para otra pantalla)','Pop out to a window (for another screen)','Abrir em janela (para outra tela)');
   w.pop.innerHTML=MINI_SVG(out?'<rect x="3" y="4" width="18" height="14" rx="2"/><path d="m9 10 3 3 3-3"/>':'<rect x="3" y="7" width="14" height="13" rx="2"/><path d="M13 3h8v8M21 3l-9 9"/>');
   w.pop.title=label;w.pop.setAttribute('aria-label',label);
 }
 // the mini player as a real window: it can be dragged to another screen and stays on top of the others
-function miniPop(){
-  const w=miniWin;if(!w||w.os)return;
-  const win=window.open('about:blank','gv-mini','popup,width=480,height=420');
+function miniPop(w){
+  if(!miniWins.has(w)||w.os)return;
+  // opens in the middle of the app window (each new one a little lower and to the right of the one before)
+  const W=640,H=520,n=Math.max(0,[...miniWins].filter(x=>x.os).length),off=(n%6)*32;
+  const left=Math.round(screenX+(outerWidth-W)/2+off),top=Math.round(screenY+(outerHeight-H)/2+off);
+  const win=window.open('about:blank','gv-mini-'+w.id,'popup,width='+W+',height='+H+',left='+left+',top='+top);
   if(!win){toast(loaderText('No se pudo abrir la ventana','Could not open the window','Não foi possível abrir a janela'));return;}
   const doc=win.document;
   doc.title=w.entry?w.entry.name:'GooseViewer';
   for(const attr of document.documentElement.attributes)doc.documentElement.setAttribute(attr.name,attr.value);
   const link=doc.createElement('link');link.rel='stylesheet';link.href=new URL('style.css',document.baseURI).href;doc.head.append(link);
   doc.body.className=document.body.className;doc.body.style.margin='0';doc.body.style.overflow='hidden';
-  cursorIdle(doc);
-  doc.addEventListener('keydown',event=>{if(event.key==='Escape'&&doc.documentElement.classList.contains('os-full')){event.preventDefault();doc.querySelector('.fs-btn')?.click();}});
+  cursorIdle(doc);bindCtx(doc);
+  doc.addEventListener('keydown',event=>{
+    if(event.key==='Escape'&&doc.documentElement.classList.contains('os-full')){event.preventDefault();doc.querySelector('.fs-btn')?.click();return;}
+    const tg=event.target,tag=tg&&tg.tagName||'';
+    if(w.keys&&!event.ctrlKey&&!event.altKey&&!event.metaKey&&!event.defaultPrevented&&!((tag==='INPUT'&&tg.type!=='range')||tag==='SELECT'||tag==='TEXTAREA')){runPlayerKey(event,w.keys,tag);return;}   // the detached video answers to the keyboard in its own window
+    if(w.entry&&miniStill(w.entry)&&!event.ctrlKey&&!event.altKey&&!event.metaKey){
+      if(event.key==='ArrowRight'){event.preventDefault();miniStep(w,1,true);}
+      else if(event.key==='ArrowLeft'){event.preventDefault();miniStep(w,-1,true);}
+      else if(event.key==='r'||event.key==='R'){event.preventDefault();miniDice(w);}
+    }
+  });
   const entry=w.entry;
   // pause here: the player is rebuilt inside the new window and resumes from where it was
   const video=w.body.querySelector('video');if(video&&entry)xSaveProgress(entry,video);
   if(w.release){w.release();w.release=null;}
   w.os=win;w.el.classList.add('mini-os');
   doc.body.append(w.el);
-  w.watch=setInterval(()=>{if(win.closed)miniClose();},600);
-  miniPaintPop();
-  miniLoad(entry);
+  w.watch=setInterval(()=>{if(win.closed)miniClose(w);},600);
+  miniPaintPop(w);
+  miniLoad(w,entry);
 }
-function miniDock(){
-  const w=miniWin;if(!w||!w.os)return;
+function miniDock(w){
+  if(!miniWins.has(w)||!w.os)return;
   const win=w.os,entry=w.entry;
   const video=w.body.querySelector('video');if(video&&entry)xSaveProgress(entry,video);
   if(w.release){w.release();w.release=null;}
@@ -1679,31 +1761,39 @@ function miniDock(){
   w.el.classList.remove('mini-os');
   document.body.append(w.el);
   try{win.close();}catch{}
-  miniPaintPop();
-  miniLoad(entry);
+  miniPaintPop(w);
+  miniLoad(w,entry);
 }
-addEventListener('pagehide',()=>{if(miniWin&&miniWin.os){try{miniWin.os.close();}catch{}}});
-function miniClose(){
-  const w=miniWin;if(!w)return;
+addEventListener('pagehide',()=>{for(const w of miniWins)if(w.os){try{w.os.close();}catch{}}});
+function miniClose(w){
+  if(!w||!miniWins.has(w))return;
   clearInterval(w.watch);if(w.os){const os=w.os;w.os=null;try{os.close();}catch{}}
   const video=w.body.querySelector('video');
   if(w.entry&&video&&typeof xSaveProgress==='function')xSaveProgress(w.entry,video);
   if(w.release){w.release();w.release=null;}
   for(const v of w.body.querySelectorAll('video')){v.pause();v.removeAttribute('src');v.load();}
   removeEventListener('resize',w.fit);
-  w.el.remove();miniWin=null;
+  w.el.remove();miniWins.delete(w);
 }
 function miniGeometry(){
   let g;try{g=JSON.parse(localStorage.xMini2||'null');}catch{}
   const vw=innerWidth,vh=innerHeight;
-  g=g||{w:480,h:390,x:vw-500,y:vh-420};
+  g=g||{w:520,h:430,x:Math.round((vw-520)/2),y:Math.round((vh-430)/2)};   // first time: in the middle of the app
   g.w=Math.max(320,Math.min(g.w,vw-12));g.h=Math.max(240,Math.min(g.h,vh-12));
   g.x=Math.max(6,Math.min(g.x,vw-g.w-6));g.y=Math.max(6,Math.min(g.y,vh-g.h-6));
   return g;
 }
+// a card (library, wall, carousel, mosaic tile...) dropped on a detached player plays in it; it works in the window of its own too
+function miniDropTarget(w){
+  const el=w.el;
+  const pick=event=>{const d=event.dataTransfer?event.dataTransfer.getData('text/plain'):'';if(d.startsWith('entry:'))return entries.find(x=>x.id===d.slice(6));if(d.startsWith('slot:'))return slots[Number(d.slice(5))];return null;};
+  el.addEventListener('dragover',event=>{if(event.dataTransfer&&[...event.dataTransfer.types].includes('text/plain')){event.preventDefault();event.dataTransfer.dropEffect='copy';el.classList.add('mini-drop');}});
+  el.addEventListener('dragleave',event=>{if(!event.relatedTarget||!el.contains(event.relatedTarget))el.classList.remove('mini-drop');});
+  el.addEventListener('drop',event=>{event.preventDefault();event.stopPropagation();el.classList.remove('mini-drop');const e=pick(event);if(e)miniLoad(w,e);});
+}
 function openMini(entry){
-  if(!entry||entry.gif||entry.photo)return;
-  if(miniWin){miniLoad(entry);if(miniWin.os){try{miniWin.os.focus();}catch{}}else{miniWin.el.classList.remove('flash');void miniWin.el.offsetWidth;miniWin.el.classList.add('flash');}return;}
+  if(!entry)return;
+  const w={id:++miniSeq,el:null,body:null,title:null,pop:null,entry:null,release:null,fit:null,os:null};
   const el=document.createElement('div');el.className='mini-win';el.setAttribute('role','dialog');
   const label=loaderText('Reproductor desacoplado','Detached player','Reprodutor desacoplado');el.setAttribute('aria-label',label);
   const bar=document.createElement('div');bar.className='mini-bar';
@@ -1711,16 +1801,18 @@ function openMini(entry){
   const title=document.createElement('span');title.className='mini-title';
   const close=document.createElement('button');close.type='button';close.className='mini-close';close.innerHTML=window.icon('close',14);
   close.title=close.ariaLabel=loaderText('Cerrar reproductor','Close player','Fechar reprodutor');
-  close.onclick=miniClose;
+  close.onclick=()=>miniClose(w);
   const pop=document.createElement('button');pop.type='button';pop.className='mini-pop';
-  pop.onclick=()=>{if(miniWin?.os)miniDock();else miniPop();};
+  pop.onclick=()=>{if(w.os)miniDock(w);else miniPop(w);};
   bar.append(grip,title,pop,close);
   const body=document.createElement('div');body.className='mini-body';
   el.append(bar,body);
   const g=miniGeometry();
+  {const k=[...miniWins].length%6;g.x=Math.min(g.x+k*28,Math.max(6,innerWidth-g.w-6));g.y=Math.min(g.y+k*28,Math.max(6,innerHeight-g.h-6));}
   const apply=()=>{el.style.left=g.x+'px';el.style.top=g.y+'px';el.style.width=g.w+'px';el.style.height=g.h+'px';};
   const save=()=>{localStorage.xMini2=JSON.stringify(g);};
   apply();
+  el.addEventListener('pointerdown',()=>{for(const o of miniWins)o.el.style.zIndex='';el.style.zIndex=71;},true);   // the one you touch comes to the front
   // move: drag the title bar
   bar.addEventListener('pointerdown',event=>{
     if(event.button!==0||event.target.closest('button'))return;
@@ -1741,7 +1833,7 @@ function openMini(entry){
         const dx=e.clientX-sx,dy=e.clientY-sy;
         if(dir.includes('e'))g.w=Math.max(320,o.w+dx);
         if(dir.includes('s'))g.h=Math.max(240,o.h+dy);
-        if(dir.includes('w')){const w=Math.max(320,o.w-dx);g.x=o.x+(o.w-w);g.w=w;}
+        if(dir.includes('w')){const ww=Math.max(320,o.w-dx);g.x=o.x+(o.w-ww);g.w=ww;}
         if(dir.includes('n')){const hh=Math.max(240,o.h-dy);g.y=o.y+(o.h-hh);g.h=hh;}
         apply();
       };
@@ -1750,11 +1842,12 @@ function openMini(entry){
     });
     el.append(h);
   }
-  const fit=()=>{const n=miniGeometry();Object.assign(g,{x:Math.max(6,Math.min(g.x,innerWidth-g.w-6)),y:Math.max(6,Math.min(g.y,innerHeight-g.h-6))});g.w=Math.min(g.w,innerWidth-12);g.h=Math.min(g.h,innerHeight-12);apply();};
+  const fit=()=>{Object.assign(g,{x:Math.max(6,Math.min(g.x,innerWidth-g.w-6)),y:Math.max(6,Math.min(g.y,innerHeight-g.h-6))});g.w=Math.min(g.w,innerWidth-12);g.h=Math.min(g.h,innerHeight-12);apply();};
   addEventListener('resize',fit);
   document.body.append(el);
-  miniWin={el,body,title,pop,entry:null,release:null,fit,os:null};
-  miniPaintPop();
-  miniLoad(entry);
-  miniPop();   // "Desacoplar" = a real window of its own (it can go to another screen); the button inside brings it back into the app
+  Object.assign(w,{el,body,title,pop,fit});
+  miniWins.add(w);miniDropTarget(w);
+  miniPaintPop(w);
+  miniLoad(w,entry);
+  miniPop(w);   // "Desacoplar" = a real window of its own (it can go to another screen); the button inside brings it back into the app
 }

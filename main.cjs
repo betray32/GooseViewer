@@ -396,17 +396,21 @@ else app.whenReady().then(() => {
       libraries.delete(id);
     });
     // the only window the page may open is the detached mini player (a real window: it can go to another screen and stays on top)
-    win.webContents.setWindowOpenHandler(({frameName})=>frameName==='gv-mini'
-      ?{action:'allow',overrideBrowserWindowOptions:{width:480,height:420,minWidth:320,minHeight:240,alwaysOnTop:true,autoHideMenuBar:true,backgroundColor:'#0b0912',title:'GooseViewer',titleBarStyle:'hidden',titleBarOverlay:{color:'#14101f',symbolColor:'#ffffff',height:34},icon:join(__dirname,'build','icon.png')}}
+    win.webContents.setWindowOpenHandler(({frameName,features})=>/^gv-mini/.test(frameName)
+      ?{action:'allow',overrideBrowserWindowOptions:{...(()=>{const f={};for(const part of String(features||'').split(',')){const [k,v]=part.split('=');if(k&&v!==undefined&&Number.isFinite(Number(v)))f[k.trim()]=Number(v);}return {width:f.width||640,height:f.height||520,...(f.left!==undefined?{x:f.left}:{}),...(f.top!==undefined?{y:f.top}:{})};})(),minWidth:440,minHeight:300,alwaysOnTop:true,autoHideMenuBar:true,backgroundColor:'#0b0912',title:'GooseViewer',titleBarStyle:'hidden',titleBarOverlay:{color:'#14101f',symbolColor:'#ffffff',height:34},icon:join(__dirname,'build','icon.png')}}
       :{action:'deny'});
     // the detached player is a window of its own: its full screen is the window's (the page API does not work well in a popup)
-    let miniWindow=null;
-    win.webContents.on('did-create-window',child=>{miniWindow=child;child.on('closed',()=>{if(miniWindow===child)miniWindow=null;});});
+    const miniWindows=new Set();
+    win.webContents.on('did-create-window',child=>{miniWindows.add(child);child.on('closed',()=>miniWindows.delete(child));});
+    const pickMini=()=>{const live=[...miniWindows].filter(m=>!m.isDestroyed());return live.find(m=>m.isFocused())||live[live.length-1]||null;};
     ipcMain.removeHandler('mini-fullscreen');
     ipcMain.handle('mini-fullscreen',(event,want)=>{
-      if(event.sender!==win.webContents||!miniWindow||miniWindow.isDestroyed())return false;
+      const miniWindow=pickMini();
+      if(event.sender!==win.webContents||!miniWindow)return false;
       const on=typeof want==='boolean'?want:!miniWindow.isFullScreen();
-      miniWindow.setFullScreen(on);return on;
+      miniWindow.setFullScreen(on);
+      try{miniWindow.setAlwaysOnTop(true,on?'screen-saver':'floating');}catch{}   // in full screen it is above the Windows taskbar too
+      return on;
     });
     win.webContents.on('will-navigate',event=>event.preventDefault());
     win.loadFile(join(__dirname,'index.html'));

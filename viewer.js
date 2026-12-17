@@ -236,7 +236,8 @@ document.addEventListener('keydown',event=>{
   const typing=(tag==='INPUT'&&target.type!=='range')||tag==='SELECT'||tag==='TEXTAREA'||target.isContentEditable;
   const dialogOpen=$('settingsDialog').open||$('resetDialog').open||$('mosaicLayoutDialog').open||$('deleteDialog').open||$('trashCurrentDialog').open;
   if(event.code==='KeyB'&&!typing&&!dialogOpen&&!browsing&&!event.repeat){event.preventDefault();toggleAside();return;}
-  if(!playerKeys){
+  const miniEl=target.closest&&target.closest('.mini-win'),miniOwner=miniEl&&[...miniWins].find(w=>w.el===miniEl),keys=miniOwner?miniOwner.keys:playerKeys;   // a detached player in the page answers to its own keys
+  if(!keys){
     if(typing||dialogOpen||browsing)return;
     if(event.key==='?'||event.code==='KeyH'){event.preventDefault();showHotkeys();return;}
     if(!mosaic)return;
@@ -245,23 +246,26 @@ document.addEventListener('keydown',event=>{
     return;
   }
   if((tag==='INPUT'&&target.type!=='range')||tag==='SELECT'||tag==='TEXTAREA'||$('settingsDialog').open||$('resetDialog').open||$('mosaicLayoutDialog').open)return;
-  if(event.key==='Escape'){if(playerKeys.escape())event.preventDefault();return;}
+  runPlayerKey(event,keys,tag);
+});
+function runPlayerKey(event,keys,tag){
+  if(event.key==='Escape'){if(keys.escape())event.preventDefault();return;}
   if(event.key==='?'){event.preventDefault();showHotkeys();return;}
   if(event.code.startsWith('Arrow')&&tag!=='SELECT'){
-    if(playerKeys.zoomed()){
+    if(keys.zoomed()){
       const step=event.shiftKey?240:90;
-      playerKeys.pan(event.code==='ArrowLeft'?step:event.code==='ArrowRight'?-step:0,event.code==='ArrowUp'?step:event.code==='ArrowDown'?-step:0);
-    }else if(event.code==='ArrowLeft'||event.code==='ArrowRight')playerKeys.seekBy((event.code==='ArrowLeft'?-1:1)*(event.shiftKey?10:5));
-    else playerKeys.volumeBy(event.code==='ArrowUp'?.05:-.05);
+      keys.pan(event.code==='ArrowLeft'?step:event.code==='ArrowRight'?-step:0,event.code==='ArrowUp'?step:event.code==='ArrowDown'?-step:0);
+    }else if(event.code==='ArrowLeft'||event.code==='ArrowRight')keys.seekBy((event.code==='ArrowLeft'?-1:1)*(event.shiftKey?10:5));
+    else keys.volumeBy(event.code==='ArrowUp'?.05:-.05);
     event.preventDefault();return;
   }
   const digit=/^(?:Digit|Numpad)([1-9])$/.exec(event.code);
-  if(digit){event.preventDefault();playerKeys.seekPct(Number(digit[1])/10);return;}
+  if(digit){event.preventDefault();keys.seekPct(Number(digit[1])/10);return;}
   const action=playerKeyActions[event.code];
-  if(!action||typeof playerKeys[action]!=='function')return;
+  if(!action||typeof keys[action]!=='function')return;
   if(event.repeat&&!['framePrev','frameNext','slower','faster','zoomIn','zoomOut','back10','fwd10'].includes(action)){event.preventDefault();return;}
-  event.preventDefault();playerKeys[action]();
-});
+  event.preventDefault();keys[action]();
+}
 function individualPlayer(video,entry,tile,opts={}){
   const doc=tile.ownerDocument;   // the detached player lives in a window of its own: its full screen, clicks and listeners belong to that document
   video.controls=false;
@@ -325,6 +329,21 @@ function individualPlayer(video,entry,tile,opts={}){
   menu.className='reveal-menu';menu.hidden=true;menu.textContent=t('reveal');
   viewport.append(menu);
   tile.append(bar);
+  // full screen: a small tab folds the controls away at once (and brings them back); it follows the skin colours
+  {
+    const fold=document.createElement('button');fold.type='button';fold.className='ctl-fold';
+    const paintFold=()=>{
+      const hidden=tile.classList.contains('ctl-hidden');
+      fold.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+(hidden?'m6 15 6-6 6 6':'m6 9 6 6 6-6')+'"/></svg>';
+      fold.title=fold.ariaLabel=hidden?loaderText('Mostrar los controles','Show the controls','Mostrar os controles'):loaderText('Ocultar los controles','Hide the controls','Ocultar os controles');
+      fold.setAttribute('aria-pressed',hidden);
+    };
+    fold.onclick=event=>{event.stopPropagation();tile.classList.toggle('ctl-hidden');paintFold();};
+    fold.ondblclick=event=>event.stopPropagation();fold.onkeydown=event=>event.stopPropagation();
+    paintFold();tile.append(fold);
+    // the tab sits right above the controls, whatever their height
+    if(typeof ResizeObserver==='function'){const ro=new ResizeObserver(()=>tile.style.setProperty('--ctl-h',bar.offsetHeight+'px'));ro.observe(bar);}
+  }
   let fallback=false,offset=0,total=null,closed=false,wanted=null;
   function duration(){return fallback?total:video.duration;}
   function clock(seconds){
@@ -541,7 +560,7 @@ function individualPlayer(video,entry,tile,opts={}){
   map.addEventListener('wheel',event=>event.stopPropagation());
   const outside=event=>{if(popKind&&!pop.contains(event.target)&&!speedBtn.contains(event.target)&&!zoomBtn.contains(event.target))closePop();};
   doc.addEventListener('pointerdown',outside,true);
-  playerKeys={
+  const keysObj=playerKeys={
     slower:()=>setSpeed(video.playbackRate-.25),faster:()=>setSpeed(video.playbackRate+.25),resetSpeed:()=>setSpeed(1),
     zoomIn:()=>zoomTo(view.z*1.25),zoomOut:()=>zoomTo(view.z/1.25),resetZoom:()=>zoomTo(1),
     pan:(dx,dy)=>{view.x+=dx;view.y+=dy;clampPan();zooms.set(entry.id,{...view});fit();},
@@ -569,17 +588,17 @@ function individualPlayer(video,entry,tile,opts={}){
     if(doc.fullscreenElement===tile)doc.exitFullscreen();else tile.requestFullscreen().catch(()=>{});
   };
   doc.addEventListener('fullscreenchange',fsChange);
-  playerKeys.fullscreen=()=>fsBtn.click();
-  playerKeys.info=()=>infoBtn.click();
+  keysObj.fullscreen=()=>fsBtn.click();
+  keysObj.info=()=>infoBtn.click();
   const osd=document.createElement('div');osd.className='player-osd';osd.hidden=true;viewport.append(osd);
   let osdTimer=0;
   const say=text=>{osd.textContent=text;osd.hidden=false;clearTimeout(osdTimer);osdTimer=setTimeout(()=>{osd.hidden=true;},900);};
   const elapsed=()=>wanted??(offset+video.currentTime);
   const jump=value=>{const length=duration();if(!Number.isFinite(length))return false;seek(Math.max(0,Math.min(value,length)));refresh();return true;};
-  Object.assign(playerKeys,{
+  Object.assign(keysObj,{
     playPause:()=>{play.click();say(video.paused?'⏸':'▶');},
     seekBy:seconds=>{if(jump(elapsed()+seconds))say((seconds>0?'+':'−')+Math.abs(seconds)+' s');},
-    back10:()=>playerKeys.seekBy(-10),fwd10:()=>playerKeys.seekBy(10),
+    back10:()=>keysObj.seekBy(-10),fwd10:()=>keysObj.seekBy(10),
     seekPct:fraction=>{const length=duration();if(Number.isFinite(length)&&jump(length*fraction))say(Math.round(fraction*100)+' %');},
     toStart:()=>{if(jump(0))say('0:00');},
     toEnd:()=>{const length=duration();if(Number.isFinite(length)&&jump(length-.2))say(clock(length));},
@@ -595,8 +614,9 @@ function individualPlayer(video,entry,tile,opts={}){
     rotate:()=>rotate.click(),loop:()=>{repeat.click();say(repeatVideo?'🔁 ON':'🔁 OFF');},
     help:()=>showHotkeys()
   });
-  const baseEscape=playerKeys.escape;
-  playerKeys.escape=()=>{if(!panel.hidden){panel.toggle(false);return true;}return baseEscape();};
+  const baseEscape=keysObj.escape;
+  keysObj.escape=()=>{if(!panel.hidden){panel.toggle(false);return true;}return baseEscape();};
+  tile._keys=keysObj;
   releasePlayer=()=>{closed=true;doc.removeEventListener('fullscreenchange',fsChange);doc.removeEventListener('pointerdown',outsideInfo,true);if(!keepFullscreen&&doc.fullscreenElement===tile)doc.exitFullscreen().catch(()=>{});resize.disconnect();disconnect();doc.removeEventListener('pointerdown',outside,true);playerKeys=null;};
   refresh();
 }
@@ -1288,8 +1308,8 @@ $('trashCurrentDialog').addEventListener('close',async()=>{
   try{
     releasePlayer();releasePlayer=()=>{};
     for(const video of $('stage').querySelectorAll('video')){video.pause();video.removeAttribute('src');video.load();}
-    const miniHeld=!!(miniWin&&miniWin.entry&&miniWin.entry.id===id);   // the detached player may be holding that very file
-    if(miniHeld)for(const video of miniWin.body.querySelectorAll('video')){video.pause();video.removeAttribute('src');video.load();}
+    const miniHeld=[...miniWins].filter(w=>w.entry&&w.entry.id===id);   // detached players may be holding that very file
+    for(const w of miniHeld)for(const video of w.body.querySelectorAll('video')){video.pause();video.removeAttribute('src');video.load();}
     await window.library.trashFile(id);
     entries=entries.filter(entry=>entry.id!==id);
     slots=slots.map(entry=>entry?.id===id?undefined:entry);
@@ -1298,7 +1318,7 @@ $('trashCurrentDialog').addEventListener('close',async()=>{
     index=next?entries.indexOf(next):0;
     $('status').textContent=t('trashSuccess');
     render();renderList();
-    if(miniHeld){miniWin.entry=null;miniDice();}
+    for(const w of miniHeld){w.entry=null;miniDice(w);}
   }catch(error){$('status').textContent=error.message||String(error);render();}
 });$('deleteSelected').onclick=()=>{
   if(!selectedIds.size)return;
@@ -1371,22 +1391,29 @@ function showCtx(event,title,items){
   ctxMenu=menu;
   menu.querySelector('button')?.focus({preventScroll:true});
 }
-document.addEventListener('pointerdown',event=>{if(ctxMenu&&!ctxMenu.contains(event.target))closeCtx();},true);
-document.addEventListener('contextmenu',event=>{if(ctxMenu&&!ctxMenu.contains(event.target))closeCtx();},true);
-addEventListener('blur',closeCtx);addEventListener('resize',closeCtx);document.addEventListener('fullscreenchange',closeCtx);
-document.addEventListener('scroll',closeCtx,true);
-document.addEventListener('keydown',event=>{
-  if(!ctxMenu)return;
-  if(event.key==='Escape'){closeCtx();event.preventDefault();event.stopPropagation();return;}
-  if(event.key!=='ArrowDown'&&event.key!=='ArrowUp')return;
-  event.preventDefault();
-  const buttons=[...ctxMenu.querySelectorAll('button')];
-  const at=buttons.indexOf(document.activeElement);
-  buttons[(at+(event.key==='ArrowDown'?1:-1)+buttons.length)%buttons.length].focus();
-},true);
+function bindCtx(d){
+  const win=d.defaultView||window;
+  let swallow=0;
+  d.addEventListener('pointerdown',event=>{if(ctxMenu&&!ctxMenu.contains(event.target)){closeCtx();if(event.button===0)swallow=performance.now();}},true);
+  // the click that closes the menu only closes it (it does not also pause, open or select what was under it)
+  d.addEventListener('click',event=>{if(swallow&&performance.now()-swallow<600){swallow=0;event.stopPropagation();event.preventDefault();}},true);
+  d.addEventListener('contextmenu',event=>{if(ctxMenu&&!ctxMenu.contains(event.target))closeCtx();},true);
+  win.addEventListener('blur',closeCtx);win.addEventListener('resize',closeCtx);d.addEventListener('fullscreenchange',closeCtx);
+  d.addEventListener('scroll',closeCtx,true);
+  d.addEventListener('keydown',event=>{
+    if(!ctxMenu)return;
+    if(event.key==='Escape'){closeCtx();event.preventDefault();event.stopPropagation();return;}
+    if(event.key!=='ArrowDown'&&event.key!=='ArrowUp')return;
+    event.preventDefault();
+    const buttons=[...ctxMenu.querySelectorAll('button')];
+    const at=buttons.indexOf(d.activeElement);
+    buttons[(at+(event.key==='ArrowDown'?1:-1)+buttons.length)%buttons.length].focus();
+  },true);
+}
+bindCtx(document);
 const copyText=text=>navigator.clipboard.writeText(text).then(()=>toast(t('copied'))).catch(()=>{});
 function commonItems(entry){
-  const detach=entry.gif||entry.photo?[]:[{icon:'detach',label:loaderText('Desacoplar','Detach','Desacoplar'),run:()=>openMini(entry)}];
+  const detach=[{icon:'detach',label:loaderText('Desacoplar','Detach','Desacoplar'),run:()=>openMini(entry)}];
   return ['-',...detach,
     {icon:'folder',label:t('reveal'),run:()=>window.library.reveal(entry.id)},
     {icon:'copy',label:t('ctxCopyName'),run:()=>copyText(entry.name)},
@@ -1481,9 +1508,11 @@ function renderList(){
     if(entry.gif)badge.textContent='GIF';else{setIcon(badge,entry.photo?'photo':'play',12);if(!entry.photo)badge.className='kind-play';}row.append(badge);
     row.ondragstart=event=>event.dataTransfer.setData('text/plain','entry:'+entry.id);
     row.oncontextmenu=event=>libraryMenu(event,entry,()=>row.click());
+    row.ondblclick=()=>{if(!browsing&&!mosaic&&!selectionMode&&extraMode==='masonry'&&typeof window.xMasonryFocus==='function')window.xMasonryFocus(entry,true);};
     row.onclick=()=>{
       if(selectionMode){if(selectedIds.has(entry.id))selectedIds.delete(entry.id);else selectedIds.add(entry.id);row.classList.toggle('selected',selectedIds.has(entry.id));paintSelection();return;}
       if(browsing){openIndividual(entry,'library');return;}
+      if(!mosaic&&extraMode==='masonry'&&typeof window.xMasonryFocus==='function'&&window.xMasonryFocus(entry,false)){document.querySelectorAll('#list .entry.current').forEach(el=>el.classList.remove('current'));row.classList.add('current');return;}
       index=i;
       if(mosaic){
         const count=Number($('count').value);
@@ -2186,7 +2215,13 @@ $('fullscreen').onclick=toggleFullscreen;
 // in any full screen, a still mouse disappears after 3 s and comes back the moment it moves (every window: the main one and the detached player)
 function cursorIdle(d){
   let hideTimer=0;const root=d.documentElement;
-  const show=()=>{root.classList.remove('cursor-idle');clearTimeout(hideTimer);if(d.fullscreenElement)hideTimer=setTimeout(()=>root.classList.add('cursor-idle'),3000);};
+  // in any full screen (the app's or the detached player's own) a still mouse goes after 3 s and the player's controls after 10 s
+  let uiTimer=0;
+  const full=()=>Boolean(d.fullscreenElement)||root.classList.contains('os-full');
+  const show=()=>{
+    root.classList.remove('cursor-idle','ui-idle');clearTimeout(hideTimer);clearTimeout(uiTimer);
+    if(full()){hideTimer=setTimeout(()=>root.classList.add('cursor-idle'),3000);uiTimer=setTimeout(()=>root.classList.add('ui-idle'),10000);}
+  };
   d.addEventListener('pointermove',e=>{if(Math.abs(e.movementX)+Math.abs(e.movementY)>=1)show();},true);
   d.addEventListener('pointerdown',show,true);
   d.addEventListener('wheel',show,{capture:true,passive:true});

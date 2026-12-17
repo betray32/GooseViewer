@@ -1211,6 +1211,30 @@ html div.control-dock .window-controls>#langBtn{width:auto;min-width:4.6rem;heig
 .mini-close:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .mini-body{position:relative;min-height:0;display:grid}
 .mini-body .tile.individual-player{width:100%;height:100%;min-height:0;border:0;border-radius:0;box-shadow:none}
+.x-mix[hidden]{display:none!important}
+/* the floating Masonry panel is only as tall as its content (the base rule's bottom offset used to stretch it down the screen) */
+.xmode-masonry .x-zoomwrap .x-zoombar.x-bar-floating{bottom:auto;right:auto;height:auto;align-self:flex-start}
+/* full screen: after 10 s without moving the mouse the player's controls fade out too (they come back with the mouse) */
+html.ui-idle .individual-player:fullscreen .player-controls,html.ui-idle .individual-player:fullscreen .tile-progress,html.ui-idle.os-full .player-controls,html.ui-idle.os-full .tile-progress{opacity:0;pointer-events:none}
+.individual-player .player-controls{transition:opacity .35s}
+.ctl-fold{display:none;position:absolute;left:50%;bottom:calc(var(--ctl-h,56px) + 6px);transform:translateX(-50%);z-index:8;width:46px;height:22px;padding:0;place-items:center;border-radius:999px 999px 8px 8px;border:1px solid var(--accent-line,color-mix(in srgb,var(--accent) 45%,transparent));border-bottom:0;background:color-mix(in srgb,var(--panel,#14101f) 78%,transparent);backdrop-filter:blur(10px);color:var(--text);cursor:pointer;opacity:.85;transition:opacity .2s,background .2s,bottom .2s}
+.ctl-fold:hover{opacity:1;background:var(--accent);color:#fff}
+.ctl-fold:focus-visible{outline:2px solid var(--accent-2,var(--accent));outline-offset:2px}
+.individual-player:fullscreen .ctl-fold,html.os-full .individual-player .ctl-fold{display:grid}
+.individual-player.ctl-hidden .player-controls,.individual-player.ctl-hidden .tile-progress{display:none}
+.individual-player.ctl-hidden .ctl-fold{bottom:6px}
+html.ui-idle .individual-player:fullscreen .ctl-fold,html.ui-idle.os-full .individual-player .ctl-fold{opacity:0;pointer-events:none}
+@media (prefers-reduced-motion:reduce){.ctl-fold{transition:none}}
+@media (prefers-reduced-motion:reduce){.individual-player .player-controls{transition:none}}
+/* Masonry: grab the wall with the hand and drag it (a card is taken with Alt held down) */
+.x-ambient-dens{display:inline-flex;align-items:center;gap:7px;color:var(--text-muted);margin-inline-start:6px}
+.x-ambient-dens input{width:120px;accent-color:var(--accent)}
+.x-ambient-dens input:focus-visible{outline:2px solid var(--accent-2,var(--accent));outline-offset:2px}
+.xmode-masonry .x-item{cursor:grab}
+.xmode-masonry.x-panning,.xmode-masonry.x-panning *{cursor:grabbing!important;user-select:none}
+.mini-win.mini-drop::after{content:'';position:absolute;inset:6px;z-index:6;border:2px dashed var(--accent-2,var(--accent));border-radius:10px;background:color-mix(in srgb,var(--accent) 14%,transparent);pointer-events:none}
+.mini-body .tile.mini-photo{position:relative;display:grid;place-items:center;width:100%;height:100%;min-height:0;border:0;border-radius:0;box-shadow:none;background:#000}
+.mini-body .tile.mini-photo img{max-width:100%;max-height:100%;object-fit:contain;user-select:none}
 .mini-rs{position:absolute;z-index:3;touch-action:none}
 .mini-rs-n{top:-3px;left:12px;right:12px;height:8px;cursor:ns-resize}
 .mini-rs-s{bottom:-3px;left:12px;right:12px;height:8px;cursor:ns-resize}
