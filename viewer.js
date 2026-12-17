@@ -1159,6 +1159,9 @@ let mosaicSource='';
 function syncMosaic(){
   let ordered=filteredEntries().map(match=>match.entry);
   if($('sort').value==='shuffle'){const videos=ordered.filter(entry=>!entry.gif&&!entry.photo);if(videos.length)ordered=videos;}   // a folder with no videos fills the mosaic with its photos
+  // a slot holding something the filters no longer allow (photos after turning images off) is emptied
+  const allowed=new Set(filteredEntries().map(match=>match.entry.id));
+  if(slots.some(entry=>entry&&!allowed.has(entry.id)))slots=slots.map(entry=>entry&&allowed.has(entry.id)?entry:null);
   const source=ordered.map(entry=>entry.id).join(',');
   if(source!==mosaicSource){
     slots=ordered.slice(0,Number($('count').value));
@@ -2048,6 +2051,7 @@ $('images').onchange=async event=>{
   const keep=()=>{if(was)xRestore={scroll:was.scrollTop,shown:was._shown?was._shown():0};};
   if(have){
     if(!$('images').checked)extraPhotos=true;   // keep them loaded, hidden wherever photos are not wanted
+    if(!$('images').checked||!slots.some(Boolean)){mosaicSource='';slots=[];syncMosaic();}   // photos leaving the mosaic: refill it from what is allowed now
     keepListScroll=true;keep();render();renderList();
     return;
   }
