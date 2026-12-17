@@ -519,8 +519,10 @@ function thumbGrid(root,list,hover,kind){
     if(!e||list.indexOf(entry)<0)return;
     const swapped=swapSlots(entry.id,e.id);
     wallSwap(entry,e);
+    markCell(e,false);   // the card that just came in is the selected one, in the wall and in the library
     if(swapped){keepListScroll=true;renderList();}
   }
+  window.xWallSwap=(a,b)=>{if(!grid.isConnected)return false;wallSwap(a,b);return true;};   // lets the side list roll a card in the open wall too
   function lbSwapTo(e){
     const watching=lb&&lb.entry,swapped=watching&&e&&swapSlots(watching.id,e.id);
     if(swapped)wallSwap(watching,e);

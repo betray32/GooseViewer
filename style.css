@@ -1280,3 +1280,11 @@ html.cursor-idle.os-full *{cursor:none!important}
 /* icon-only reset chip (zoom): the icon sits dead centre like the other controls */
 .reset-chip.icon-only{display:inline-grid!important;place-items:center;gap:0;padding:2px 6px!important}
 .reset-chip.icon-only[hidden]{display:none!important}
+
+/* dice on every library card: rolls only that card */
+.entry{position:relative}
+.entry-dice{position:absolute;top:6px;left:6px;z-index:3;display:grid;place-items:center;width:26px;height:26px;border-radius:8px;background:color-mix(in srgb,var(--panel) 80%,transparent);border:1px solid var(--accent-line);color:var(--text);opacity:0;transform:scale(.85);transition:opacity .15s,transform .15s,background .15s;cursor:pointer;backdrop-filter:blur(4px)}
+.entry:hover .entry-dice,.entry:focus-visible .entry-dice{opacity:1;transform:none}
+.entry-dice:hover{background:var(--accent);color:#fff}
+.entry-dice:active{transform:rotate(180deg) scale(.95)}
+@media(hover:none){.entry-dice{opacity:.85;transform:none}}

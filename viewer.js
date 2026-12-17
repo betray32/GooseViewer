@@ -1224,6 +1224,21 @@ function shuffleLibrary(exclude,firstId){
   if(browsing)$('list').scrollTop=0;
 }
 let libraryToTop=false;
+// the dice on a library card: just that card trades places with another of its kind, everywhere it shows (list, wall, mosaic); nothing else moves
+function rollCard(entry){
+  const all=filteredEntries();
+  const still=!!(entry.gif||entry.photo);
+  const pool=all.filter(match=>match.entry!==entry&&(still?(match.entry.gif||match.entry.photo):(!match.entry.gif&&!match.entry.photo)));
+  if(!pool.length){toast(t('empty'));return;}
+  const pick=pool[Math.floor(Math.random()*pool.length)];
+  if(!swapSlots(entry.id,pick.entry.id)){toast(loaderText('Ordena la biblioteca en modo aleatorio para cambiar una tarjeta','Sort the library as shuffled to swap a card','Ordene a biblioteca como aleatória para trocar um cartão'));return;}
+  if(slots.includes(entry))slots=slots.map(slot=>slot===entry?pick.entry:slot);
+  if(typeof window.xWallSwap==='function'&&!browsing&&!mosaic)window.xWallSwap(entry,pick.entry);
+  const wasCurrent=entry.id===activeId;
+  if(wasCurrent){index=pick.i;activeId=pick.entry.id;}
+  keepListScroll=true;renderList();
+  if(mosaic&&!browsing)render();
+}
 $('gridDice').onclick=()=>{
   if(mosaic||browsing){shuffleLibrary();if(mosaic)render();return;}
   $('dice').onclick();   // same as the dice on top: everything is shuffled and a new video leads
@@ -1454,6 +1469,10 @@ function renderList(){
     const title=document.createElement('span');
     title.textContent=entry.name;row.append(title);
     const meta=document.createElement('em');meta.textContent=bytesLabel(entry.bytes)+' · '+new Date(entry.modified).toLocaleDateString($('language').value);row.append(meta);
+    const roll=document.createElement('span');roll.className='entry-dice';roll.setAttribute('role','button');roll.tabIndex=-1;
+    roll.title=loaderText('Cambiar solo esta tarjeta','Swap just this card','Trocar só este cartão');roll.innerHTML=window.icon('dice',14);
+    roll.onclick=event=>{event.stopPropagation();event.preventDefault();rollCard(entry);};roll.ondblclick=event=>event.stopPropagation();
+    roll.draggable=false;roll.onpointerdown=event=>event.stopPropagation();row.append(roll);
     const badge=document.createElement('small');
     if(entry.gif)badge.textContent='GIF';else{setIcon(badge,entry.photo?'photo':'play',12);if(!entry.photo)badge.className='kind-play';}row.append(badge);
     row.ondragstart=event=>event.dataTransfer.setData('text/plain','entry:'+entry.id);
