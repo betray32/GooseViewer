@@ -1819,9 +1819,12 @@ function renderList(){
           const known=sideRatios.get(id),r=known||(1+(hash%7)*.12);   // before its size is known: a believable guess that varies
           const hh=xHash(id);let span=columns>=3&&(i===0||hh%100<34)?2:1,c=0,y=0;
           if(span===2){
-            let best=-1,diff=1e9;
-            for(let k=0;k<columns-1;k++){const d=Math.abs(H[k]-H[k+1]);if(d<diff){diff=d;best=k;}}
-            if(diff>56)span=1;
+            // the lowest pair that ends nearly level (not the most level pair: that one always won and everything piled into it)
+            let best=-1,diff=1e9,bestHi=1e9;
+            for(let k=0;k<columns-1;k++){const d=Math.abs(H[k]-H[k+1]),hi=Math.max(H[k],H[k+1]);if(d<=56&&hi<bestHi){bestHi=hi;diff=d;best=k;}}
+            // a pair far above the shortest column would leave that column behind for good: a single card goes there instead
+            if(best>=0&&bestHi-Math.min(...H)>cardWidth*1.4)best=-1;
+            if(best<0)span=1;
             else{
               c=best;y=Math.max(H[c],H[c+1]);
               const grown=new Set();for(const k of [c,c+1]){const gapPx=y-H[k];if(gapPx>0&&last[k]>=0&&!grown.has(last[k])){grown.add(last[k]);mPos[last[k]].h+=gapPx;}}

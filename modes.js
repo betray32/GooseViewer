@@ -1233,11 +1233,14 @@ function thumbGrid(root,list,hover,kind){
       const r0=cell._ratio||.5625,j0=cell._jit||1,jit=r0<1.1?j0:.86+(j0-.78)/.62*.34;   // tall ones vary a little less: they are already long
       const rowsFor=n=>Math.max(3,Math.round(((w*n+gap*(n-1))*(cell._ratio||.5625)*(n>1?Math.min(jit,1.12):jit)+gap)/8));
       while(span>1){
-        let best=-1,diff=1e9;
+        // the window to use is the LOWEST one whose columns end at nearly the same height (so the card barely stretches). Choosing the most even window instead
+        // left two columns that always end level winning every time: everything piled into them and the rest of the wall ran out of cards.
+        let best=-1,diff=1e9,bestHi=1e9;const tol=span===3?14:10;
         for(let c=0;c<=cols-span;c++){let lo=1e9,hi=0;for(let k=c;k<c+span;k++){lo=Math.min(lo,H[k]);hi=Math.max(hi,H[k]);}let d=hi-lo;
           // a card that would have to stretch must lie wholly inside this window (it never pushes into a neighbour column)
-          for(let k=c;k<c+span&&d<1e8;k++){const l=last[k];if(H[k]<hi&&l&&(l._c0<c||l._c1>=c+span))d=1e9;}if(d<diff||(d===diff&&hi<(best<0?1e9:Math.max(...H.slice(best,best+span))))){diff=d;best=c;}}
-        if(diff>(span===3?14:10)){span--;continue;}
+          for(let k=c;k<c+span&&d<1e8;k++){const l=last[k];if(H[k]<hi&&l&&(l._c0<c||l._c1>=c+span))d=1e9;}
+          if(d<=tol&&(hi<bestHi||(hi===bestHi&&d<diff))){diff=d;bestHi=hi;best=c;}}
+        if(best<0){span--;continue;}
         col=best;start=0;for(let k=col;k<col+span;k++)start=Math.max(start,H[k]);
         const grown=new Set();
         for(let k=col;k<col+span;k++){const gapRows=start-H[k];if(gapRows>0&&last[k]&&!grown.has(last[k])){grown.add(last[k]);last[k]._rows+=gapRows;last[k]._bot+=gapRows*8;last[k].style.gridRowEnd='span '+last[k]._rows;}H[k]=start;}
@@ -1257,6 +1260,8 @@ function thumbGrid(root,list,hover,kind){
       for(let c=col;c<col+span;c++){H[c]=start+rows;last[c]=cell;}
     }
     {let tall=0;for(const h of H)if(h>tall)tall=h;grid.style.minHeight=(tall*8)+'px';}   // the wall keeps its full height even though far cards are out of the page
+    // the wall fills by its SHORTEST column: while one column still ends above the bottom of the screen, more cards are brought in (the end sentinel only sees the tallest one, which left holes)
+    if(kind==='masonry'&&shown<list.length){let low=Infinity;for(const h of H)if(h<low)low=h;if(root.scrollTop+root.clientHeight+700>gridTop()+low*8)more();}
     if(anchor&&anchor._top!==undefined){const y=Math.max(0,gridTop()+(anchor._top+anchor._bot)/2-root.clientHeight*(.5+anchorOff));if(Math.abs(y-root.scrollTop)>2)root.scrollTop=y;}   // the card you came back to stays in the middle while the cards around it are measured
     winSync();
     if(fsW0){const f=W/fsW0;if(Math.abs(f-1)>.02){fsW0=0;clearTimeout(fsTimer);root.scrollTop*=f;}}
