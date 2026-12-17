@@ -1822,6 +1822,7 @@ function setPath(target){
   $('dockHandle').hidden=!target;
   if(!target)setDock(false);
   box.title=target||'';
+  {const name=String(target||'').replace(/[\\/]+$/,'').split(/[\\/]/).pop()||String(target||'');document.title=target?name+' — GooseViewer':'GooseViewer';}   // the window shows the selected folder
   if(!target)return;
   box.setAttribute('role','button');box.tabIndex=0;
   box.onclick=()=>window.library.openFolder();
@@ -2190,6 +2191,20 @@ function cursorIdle(d){
   d.addEventListener('pointerdown',show,true);
   d.addEventListener('wheel',show,{capture:true,passive:true});
   d.addEventListener('fullscreenchange',show);
+  // over any player with controls (Individual, the Masonry viewer, the detached one...) a still mouse disappears after 5 s
+  let over=null,overTimer=0;
+  const PLAYER='.tile.individual-player,.x-lightbox,.mini-win,.x-main';
+  const wake=()=>{if(over)over.classList.remove('cursor-still');clearTimeout(overTimer);overTimer=0;};
+  const arm=target=>{
+    const p=target&&target.closest?target.closest(PLAYER):null;
+    if(over&&over!==p)over.classList.remove('cursor-still');
+    over=p;clearTimeout(overTimer);
+    if(p){p.classList.remove('cursor-still');overTimer=setTimeout(()=>{if(over)over.classList.add('cursor-still');},5000);}
+  };
+  d.addEventListener('pointermove',e=>{if(Math.abs(e.movementX)+Math.abs(e.movementY)>=1)arm(e.target);},true);
+  d.addEventListener('pointerdown',e=>arm(e.target),true);
+  d.documentElement.addEventListener('pointerleave',wake);
+  d.addEventListener('keydown',()=>{if(over)arm(over);},true);
 }
 cursorIdle(document);
 document.addEventListener('fullscreenchange',()=>{

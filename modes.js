@@ -232,7 +232,9 @@ function xThumb(entry,hover,lazy){
   else{
     el.muted=true;el.playsInline=true;el.preload='metadata';el.loop=true;
     const startAt=()=>Math.min(xStartAt(entry),Math.max(.1,el.duration-.2));
-    el.addEventListener('loadedmetadata',()=>{if(el.duration>0.3)el.currentTime=startAt();},{once:true});
+    const onMeta=()=>{if(el.duration>0.3)el.currentTime=startAt();};
+    el.addEventListener('loadedmetadata',onMeta,{once:true});
+    el._rearm=()=>el.addEventListener('loadedmetadata',onMeta,{once:true});
     if(hover){
       el.addEventListener('pointerenter',()=>el.play().catch(()=>{}));
       el.addEventListener('pointerleave',()=>{if(el._auto)return;el.pause();if(el.duration>0.3)el.currentTime=startAt();});
@@ -559,12 +561,14 @@ function thumbGrid(root,list,hover,kind){
   function markCell(entry,reveal){
     if(!entry)return;
     index=entries.indexOf(entry);activeId=entry.id;
-    grid.querySelector('.x-item.current')?.classList.remove('current');
     const cell=cells.find(c=>c._entry===entry);
+    setCurrent(cell);
     if(!cell&&reveal){ensureCell(entry,()=>{if(activeId===entry.id)markCell(entry,reveal);});}
     if(cell){
-      cell.classList.add('current');
-      if(reveal&&root.isConnected){const r=cell.getBoundingClientRect(),b=root.getBoundingClientRect();if(r.top<b.top||r.bottom>b.bottom)cell.scrollIntoView({block:'center',behavior:'smooth'});}
+      if(reveal&&root.isConnected){
+        if(cell._on){const r=cell.getBoundingClientRect(),b=root.getBoundingClientRect();if(r.top<b.top||r.bottom>b.bottom)toCell(cell,'smooth');}
+        else toCell(cell,'smooth');
+      }
     }
     try{markCurrent();}catch{}
     if(reveal&&cell&&root.isConnected)cell.focus({preventScroll:true});
@@ -611,7 +615,8 @@ function thumbGrid(root,list,hover,kind){
     else if(ca){
       const fresh=buildCell(b,ia),i=cells.indexOf(ca),th=ca.querySelector('video');
       if(th){lazyVideos.unobserve(th);vo.unobserve(th);th.pause();th.removeAttribute('src');th.load();}
-      cells[i]=fresh;ca.replaceWith(fresh);
+      cells[i]=fresh;fresh._on=ca._on;ca._on=false;ca.replaceWith(fresh);
+      if(curCell===ca)curCell=fresh;
     }
     layoutSoon();
   }
@@ -812,8 +817,8 @@ function thumbGrid(root,list,hover,kind){
       const cell=cells.find(c=>c._entry===e);if(!cell)return;
       markCell(e,false);
       a.hold=performance.now()+1500;
-      cell.scrollIntoView({block:'center',behavior:'smooth'});
-      for(const t of [650,1300])setTimeout(()=>{if(ambient===a&&!lb&&!a.moving)cell.scrollIntoView({block:'center'});},t);
+      toCell(cell,'smooth');
+      for(const t of [650,1300])setTimeout(()=>{if(ambient===a&&!lb&&!a.moving)toCell(cell);},t);
       cell.classList.remove('x-spot');void cell.offsetWidth;cell.classList.add('x-spot');
       setTimeout(()=>cell.classList.remove('x-spot'),1700);
     };
@@ -964,7 +969,60 @@ function thumbGrid(root,list,hover,kind){
   root.style.setProperty('--cell',size+'px');
   // masonry is a dense grid on an 8px row unit: each cell spans the rows its real proportions need, and some span two columns,
   // so big and small, wide and tall videos mix and the screen fills up
-  const cells=[];let layoutFrame=0;
+  const cells=[];let layoutFrame=0,curCell=null,winRaf=0,anchor=null;
+  // Only the cards near the screen are in the page: the rest keep their place (position and size are already worked out) but are not
+  // rendered, and their video is released. A wall of thousands of cards costs the same as one of a few hundred.
+  const gridTop=()=>grid.getBoundingClientRect().top-root.getBoundingClientRect().top+root.scrollTop;
+  const attach=cell=>{
+    if(cell._on)return;
+    cell._on=true;grid.append(cell);
+    const th=cell._thumb;
+    if(th&&th._unloaded){th._unloaded=false;th._rearm&&th._rearm();lazyVideos.observe(th);}
+  };
+  const detach=cell=>{
+    if(!cell._on)return;
+    cell._on=false;cell.remove();
+    const th=cell._thumb;
+    if(th&&th.tagName==='VIDEO'&&th.getAttribute('src')){th.pause();th.removeAttribute('src');th.load();th._queued=false;th._tries=0;th._unloaded=true;}
+    else if(th&&th.tagName==='VIDEO'&&th._queued){th._queued=false;th._unloaded=true;}
+  };
+  function winSync(){
+    if(kind!=='masonry')return;
+    const h=root.clientHeight||innerHeight,top=root.scrollTop-gridTop(),lo=top-h*1.2,hi=top+h*2.2,keepLo=top-h*2.4,keepHi=top+h*3.4;
+    for(const cell of cells){
+      if(cell._top===undefined)continue;
+      if(cell.hidden){detach(cell);continue;}
+      if(cell._on){if(cell._bot<keepLo||cell._top>keepHi)detach(cell);}
+      else if(cell._bot>=lo&&cell._top<=hi)attach(cell);
+    }
+  }
+  const winSoon=()=>{if(!winRaf)winRaf=requestAnimationFrame(()=>{winRaf=0;winSync();});};
+  const setCurrent=cell=>{if(curCell&&curCell!==cell)curCell.classList.remove('current');grid.querySelector('.x-item.current')?.classList.remove('current');curCell=cell||null;if(cell)cell.classList.add('current');};
+  // bring a card to the middle of the view (also when it is not in the page right now)
+  const toCell=(cell,behavior)=>{
+    if(layoutFrame){cancelAnimationFrame(layoutFrame);layout();}
+    if(cell._top===undefined){cell.scrollIntoView({block:'center',behavior});return;}
+    const y=Math.max(0,gridTop()+(cell._top+cell._bot)/2-root.clientHeight/2);
+    if(behavior==='smooth'&&Math.abs(y-root.scrollTop)<root.clientHeight*2){attach(cell);root.scrollTo({top:y,behavior:'smooth'});}
+    else{root.scrollTop=y;winSync();}
+  };
+  if(kind==='masonry'){root.addEventListener('scroll',winSoon,{passive:true});xCleanup.push(()=>cancelAnimationFrame(winRaf));}
+  // keyboard: arrows scroll the wall (Page Up/Down a full screen, Home/End jump to the ends); it never steals keys from a field, a menu or the viewer
+  if(kind==='masonry'){
+    const wallKey=event=>{
+      if(!root.isConnected||lb||ambient||event.ctrlKey||event.altKey||event.metaKey||event.defaultPrevented)return;
+      const tag=(event.target&&event.target.tagName)||'';if(/^(INPUT|TEXTAREA|SELECT)$/.test(tag)||event.target.isContentEditable)return;
+      if(document.querySelector('dialog[open],.ctxmenu'))return;
+      const h=root.clientHeight;let to=null;
+      if(event.key==='ArrowDown')to=root.scrollTop+h*.35;else if(event.key==='ArrowUp')to=root.scrollTop-h*.35;
+      else if(event.key==='PageDown')to=root.scrollTop+h*.9;else if(event.key==='PageUp')to=root.scrollTop-h*.9;
+      else if(event.key==='Home')to=0;else if(event.key==='End')to=root.scrollHeight;
+      if(to===null)return;
+      event.preventDefault();anchor=null;
+      root.scrollTo({top:Math.max(0,to),behavior:event.repeat||event.key==='Home'||event.key==='End'?'auto':'smooth'});
+    };
+    document.addEventListener('keydown',wallKey);xCleanup.push(()=>document.removeEventListener('keydown',wallKey));
+  }
   const layout=()=>{
     layoutFrame=0;
     if(kind!=='masonry'||!grid.clientWidth)return;
@@ -987,11 +1045,11 @@ function thumbGrid(root,list,hover,kind){
       if(span===2){
         let best=-1,diff=1e9;
         for(let c=0;c<cols-1;c++){const d=Math.abs(H[c]-H[c+1]);if(d<diff||(d===diff&&Math.max(H[c],H[c+1])<Math.max(H[best],H[best+1]))){diff=d;best=c;}}
-        if(diff>10)span=1;else{col=best;start=Math.max(H[col],H[col+1]);for(const c of [col,col+1]){const gapRows=start-H[c];if(gapRows>0&&last[c]){last[c]._rows+=gapRows;last[c].style.gridRowEnd='span '+last[c]._rows;}H[c]=start;}}
+        if(diff>10)span=1;else{col=best;start=Math.max(H[col],H[col+1]);for(const c of [col,col+1]){const gapRows=start-H[c];if(gapRows>0&&last[c]){last[c]._rows+=gapRows;last[c]._bot+=gapRows*8;last[c].style.gridRowEnd='span '+last[c]._rows;}H[c]=start;}}
       }
       if(span===1){col=0;for(let c=1;c<cols;c++)if(H[c]<H[col])col=c;start=H[col];}
       const rows=rowsFor(span);
-      cell._rows=rows;
+      cell._rows=rows;cell._top=start*8;cell._bot=(start+rows)*8;
       const place=(col+1)+(span>1?' / span 2':'')+'|'+(start+1)+'|'+rows;
       if(cell._place!==place){
         cell._place=place;
@@ -1001,6 +1059,9 @@ function thumbGrid(root,list,hover,kind){
       }
       for(let c=col;c<col+span;c++){H[c]=start+rows;last[c]=cell;}
     }
+    {let tall=0;for(const h of H)if(h>tall)tall=h;grid.style.minHeight=(tall*8)+'px';}   // the wall keeps its full height even though far cards are out of the page
+    if(anchor&&anchor._top!==undefined){const y=Math.max(0,gridTop()+(anchor._top+anchor._bot)/2-root.clientHeight/2);if(Math.abs(y-root.scrollTop)>2)root.scrollTop=y;}   // the card you came back to stays in the middle while the cards around it are measured
+    winSync();
     if(fsW0){const f=W/fsW0;if(Math.abs(f-1)>.02){fsW0=0;clearTimeout(fsTimer);root.scrollTop*=f;}}
   };
   const layoutSoon=()=>{if(!layoutFrame)layoutFrame=requestAnimationFrame(layout);};
@@ -1027,7 +1088,7 @@ function thumbGrid(root,list,hover,kind){
   const buildCell=(entry,at)=>{
       const cell=document.createElement('button');
       cell.type='button';cell.className='x-item'+(entry===entries[index]?' current':'');cell.title=entry.name;
-      const thumb=xThumb(entry,hover,schedule);cell.append(thumb);
+      const thumb=xThumb(entry,hover,schedule);cell.append(thumb);cell._thumb=thumb;
       if(thumb.tagName==='VIDEO')lazyVideos.observe(thumb);
       if(kind==='masonry'){
         cell._wide=at===0||[...entry.id].reduce((n,c)=>n+c.charCodeAt(0),0)%6===0;cell._entry=entry;
@@ -1051,7 +1112,7 @@ function thumbGrid(root,list,hover,kind){
       }
       spinWhileLoading(cell,thumb);
       if(autoplay&&thumb.tagName==='VIDEO'){thumb._auto=true;vo.observe(thumb);thumb.addEventListener('loadeddata',schedule);thumb.addEventListener('canplay',schedule);}
-      cell.onclick=()=>{index=entries.indexOf(entry);grid.querySelector('.current')?.classList.remove('current');cell.classList.add('current');if(kind==='masonry')openLightbox(entry);};
+      cell.onclick=()=>{index=entries.indexOf(entry);if(kind==='masonry')setCurrent(cell);else{grid.querySelector('.current')?.classList.remove('current');cell.classList.add('current');}if(kind==='masonry')openLightbox(entry);};
       if(kind!=='masonry')cell.ondblclick=()=>openSingle(entry);
       cell.oncontextmenu=event=>{
         if(kind!=='masonry')return libraryMenu(event,entry,()=>openSingle(entry));
@@ -1067,7 +1128,7 @@ function thumbGrid(root,list,hover,kind){
   };
   const more=()=>{
     const end=Math.min(list.length,shown+(kind==='masonry'?80:hover?60:30));
-    for(;shown<end;shown++){const cell=buildCell(list[shown],shown);if(kind==='masonry')cells.push(cell);grid.append(cell);}
+    for(;shown<end;shown++){const cell=buildCell(list[shown],shown);if(kind==='masonry'){cells.push(cell);if(cell.classList.contains('current'))curCell=cell;}else grid.append(cell);}   // masonry: the layout puts the cards that are near the screen into the page
     layoutSoon();
     sentinel.hidden=shown>=list.length;
     // the sentinel only reports changes: re-arm it so a half-empty screen keeps filling
@@ -1096,9 +1157,11 @@ function thumbGrid(root,list,hover,kind){
       while(shown<=at+8&&shown<list.length)more();
       const cell=cells.find(c=>c._entry===chosen);
       if(cell){
-        let set=-1;
-        const center=()=>{if(set>=0&&Math.abs(root.scrollTop-set)>4)return;cell.scrollIntoView({block:'center'});set=root.scrollTop;};
-        requestAnimationFrame(()=>{center();setTimeout(center,350);setTimeout(center,900);});
+        // the cards above are measured as they load and the wall shifts: keep the selected card centered for a moment, unless the user takes over
+        anchor=cell;
+        const halt=()=>{if(anchor===cell)anchor=null;};
+        root.addEventListener('wheel',halt,{once:true,passive:true});root.addEventListener('pointerdown',halt,{once:true});root.addEventListener('keydown',halt,{once:true});
+        setTimeout(halt,7000);
       }
     }
   }

@@ -840,6 +840,7 @@ div.control-dock .folder-controls #scanWrap{order:3}
 .x-zoombar .x-playcount{height:28px;padding:0 .4rem;border:1px solid var(--accent-line);border-radius:8px;background:var(--panel-2);color:var(--text);font:inherit;font-size:.8rem}
 
 /* masonry = dense bento grid: spans come from each video's real proportions, some cells are double width */
+.cursor-still,.cursor-still *{cursor:none!important}
 .xmode-masonry .x-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--cell,150px),1fr));grid-auto-rows:8px;grid-auto-flow:dense;column-gap:8px;row-gap:0;column-width:auto}
 .xmode-masonry .x-item{margin:0 0 8px;width:auto;height:auto;break-inside:auto}
 .xmode-masonry .x-item video,.xmode-masonry .x-item img{width:100%;height:100%;min-height:0;object-fit:cover}
