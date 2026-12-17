@@ -141,6 +141,15 @@ function xSaveProgress(entry,video){
   if(video.duration&&t>=video.duration-1)xProgressMap.delete(entry.id);
   return false;
 }
+// Shift + drag takes the real file out of the app (desktop, a chat, a folder)
+function xDragOut(event,id){if(event.shiftKey){event.preventDefault();window.library.dragOut(id);return true;}return false;}
+// the progress of a video playing in the main window is the starting point of its detached copy, and the other way round
+function xGrabProgress(entry){if(!entry)return;for(const v of document.querySelectorAll('video'))if(v._entry===entry&&!v.closest('.mini-win')){xSaveProgress(entry,v);break;}}
+function xPushProgress(entry,video){
+  if(!entry||!video)return;xSaveProgress(entry,video);
+  const t=video.currentTime;if(!(t>.3))return;
+  for(const v of document.querySelectorAll('video'))if(v._entry===entry&&v!==video&&!v.closest('.mini-win')&&Math.abs(v.currentTime-t)>.4){try{v.currentTime=t;}catch{}}
+}
 const xStartAt=entry=>xProgressMap.get(entry.id)||0.1;
 const ordered=()=>filteredEntries().map(match=>match.entry);
 function xRoot(name){const root=document.createElement('div');root.className='xmode xmode-'+name;return root;}
@@ -376,7 +385,7 @@ function carouselMode(){
   const makeCell=item=>{
     const cell=document.createElement('button');
     cell.type='button';cell.className='x-cell'+(item===entries[index]?' current':'');cell.title=item.name;cell._item=item;
-    cell.draggable=true;cell.ondragstart=event=>{event.dataTransfer.setData('text/plain','entry:'+item.id);event.dataTransfer.effectAllowed='copyMove';};
+    cell.draggable=true;cell.ondragstart=event=>{if(xDragOut(event,item.id))return;event.dataTransfer.setData('text/plain','entry:'+item.id);event.dataTransfer.effectAllowed='copyMove';};
     cell.onclick=()=>{index=entries.indexOf(item);render();};
     cell.ondblclick=()=>openSingle(item);
     near.observe(cell);return cell;
@@ -451,7 +460,7 @@ function thumbGrid(root,list,hover,kind){
   // app full screen keeps the wall's layout: same columns (the cards just grow) and the same cards in view; leaving it puts everything back
   let holdCols=0,lastCols=0,fsW0=0,fsTimer=0;
   // card size: Ctrl+wheel (or pinch) and a slider, eased so it glides
-  const range=kind==='wall'?[40,320]:[90,480],fallback=kind==='wall'?88:150;
+  const range=kind==='wall'?[40,320]:[90,640],fallback=kind==='wall'?88:150;
   let size=Number(localStorage['xCell_'+kind])||fallback,target=size,raf=0;
   const apply=()=>{
     // keep the middle of the screen where it was: lay the wall out right now (not next frame) so the new height is real before the position is restored
@@ -1140,7 +1149,7 @@ function thumbGrid(root,list,hover,kind){
       if(!root.isConnected)return;
       root._capture&&root._capture();
       // full screen allows bigger cards (less density) than the window
-      {const fsOn=document.fullscreenElement===document.documentElement;range[1]=fsOn?820:480;slider.max=range[1];if(ambDens)ambDens.max=range[1];if(size>range[1])setTarget(range[1]);}
+      {const fsOn=document.fullscreenElement===document.documentElement;range[1]=fsOn?1100:640;slider.max=range[1];if(ambDens)ambDens.max=range[1];if(size>range[1])setTarget(range[1]);}
       if(ambient)return;
       const full=document.fullscreenElement===document.documentElement;
       if(full){holdCols=lastCols||0;}else if(holdCols){holdCols=0;}else return;
@@ -1175,7 +1184,7 @@ function thumbGrid(root,list,hover,kind){
         wallSwap(entry,dropped);markCell(dropped,false);
         if(swapped){keepListScroll=true;renderList();}
       });
-      cell.ondragstart=event=>{if(!event.altKey&&!event.ctrlKey){event.preventDefault();return;}event.dataTransfer.setData('text/plain','entry:'+entry.id);event.dataTransfer.effectAllowed='copyMove';};   // a plain drag moves the wall; Alt (or Ctrl) takes the card
+      cell.ondragstart=event=>{if(xDragOut(event,entry.id))return;if(!event.altKey&&!event.ctrlKey){event.preventDefault();return;}event.dataTransfer.setData('text/plain','entry:'+entry.id);event.dataTransfer.effectAllowed='copyMove';};   // a plain drag moves the wall; Alt (or Ctrl) takes the card
       if(thumb.tagName==='VIDEO')lazyVideos.observe(thumb);
       if(kind==='masonry'){
         cell._wide=at===0||[...entry.id].reduce((n,c)=>n+c.charCodeAt(0),0)%6===0;cell._entry=entry;
@@ -1714,6 +1723,7 @@ function miniDice(w){
 }
 function miniLoad(w,entry){
   if(!miniWins.has(w)||!entry)return;
+  xGrabProgress(entry);
   const prev=w.body.querySelector('video');
   if(w.entry&&prev&&typeof xSaveProgress==='function')xSaveProgress(w.entry,prev);
   if(w.release){w.release();w.release=null;}
@@ -1787,7 +1797,7 @@ function miniPop(w){
 function miniDock(w){
   if(!miniWins.has(w)||!w.os)return;
   const win=w.os,entry=w.entry;
-  const video=w.body.querySelector('video');if(video&&entry)xSaveProgress(entry,video);
+  const video=w.body.querySelector('video');if(video&&entry)xPushProgress(entry,video);
   if(w.release){w.release();w.release=null;}
   clearInterval(w.watch);w.os=null;
   w.el.classList.remove('mini-os');
@@ -1801,7 +1811,7 @@ function miniClose(w){
   if(!w||!miniWins.has(w))return;
   clearInterval(w.watch);if(w.os){const os=w.os;w.os=null;try{os.close();}catch{}}
   const video=w.body.querySelector('video');
-  if(w.entry&&video&&typeof xSaveProgress==='function')xSaveProgress(w.entry,video);
+  if(w.entry&&video&&typeof xSaveProgress==='function')xPushProgress(w.entry,video);
   if(w.release){w.release();w.release=null;}
   for(const v of w.body.querySelectorAll('video')){v.pause();v.removeAttribute('src');v.load();}
   removeEventListener('resize',w.fit);

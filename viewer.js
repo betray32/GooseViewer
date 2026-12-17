@@ -345,6 +345,17 @@ function individualPlayer(video,entry,tile,opts={}){
   menu.className='reveal-menu';menu.hidden=true;menu.textContent=t('reveal');
   viewport.append(menu);
   tile.append(bar);
+  // the playing video can be taken with the hand and dropped on a detached player (it carries its progress)
+  if(opts.drag!==false){
+    let down=null;tile.addEventListener('pointerdown',e=>{down=e.target;},true);
+    tile.draggable=true;
+    tile.addEventListener('dragstart',event=>{
+      if(event.target!==tile)return;
+      if(!down||!down.closest||down.closest('input,button,select,textarea,.player-controls,.tile-progress,.player-pop,.ctl-fold,.info-panel')||(typeof keysObj!=='undefined'&&keysObj.zoomed&&keysObj.zoomed())){event.preventDefault();return;}
+      xSaveProgress(entry,video);
+      event.dataTransfer.setData('text/plain','entry:'+entry.id);event.dataTransfer.effectAllowed='copyMove';
+    });
+  }
   // full screen: a small tab folds the controls away at once (and brings them back); it follows the skin colours
   {
     const fold=document.createElement('button');fold.type='button';fold.className='ctl-fold';
@@ -358,7 +369,7 @@ function individualPlayer(video,entry,tile,opts={}){
     fold.ondblclick=event=>event.stopPropagation();fold.onkeydown=event=>event.stopPropagation();
     paintFold();tile.append(fold);
     // the tab sits right above the controls, whatever their height
-    if(typeof ResizeObserver==='function'){const ro=new ResizeObserver(()=>tile.style.setProperty('--ctl-h',bar.offsetHeight+'px'));ro.observe(bar);}
+    if(typeof ResizeObserver==='function'){const ro=new ResizeObserver(()=>{if(tile.classList.contains('ctl-hidden')||!bar.offsetHeight)return;tile.style.setProperty('--ctl-h',bar.offsetHeight+'px');});ro.observe(bar);}
   }
   let fallback=false,offset=0,total=null,closed=false,wanted=null;
   function duration(){return fallback?total:video.duration;}
@@ -982,7 +993,7 @@ function buildTile(i){
         openIndividual(entry,'mosaic',tile.querySelector('video')?.currentTime);
       };
     }
-    if(individual){tile.classList.add('individual-player');if(featured)tile.classList.add('featured');individualPlayer(media,entry,tile,featured?{dice:()=>rerollSlot(0)}:{});}
+    if(individual){tile.classList.add('individual-player');if(featured)tile.classList.add('featured');individualPlayer(media,entry,tile,featured?{dice:()=>rerollSlot(0),drag:false}:{});}
     else tile.append(media);
     if(!mosaic&&(entry.gif||entry.photo)){tile.style.overflow='hidden';attachPhotoZoom(tile,media,entry);}
     spinWhileLoading(tile,media);
@@ -1329,20 +1340,25 @@ $('gridDice').onclick=()=>{
   $('dice').onclick();   // same as the dice on top: everything is shuffled and a new video leads
 };
 $('mosaicDice').onclick=async()=>{
+  // the library (right panel) and the mosaic itself are both reshuffled: every tile gets a new video of the chosen shape
   shuffleLibrary();
-  const orient=diceOrient();
-  if(orient!=='all'){
-    // every tile gets a video of the chosen shape (the first ones are the big ones)
-    const count=Number($('count').value),used=new Set();
-    syncMosaic();
-    const pool=filteredEntries().filter(({entry})=>!entry.gif&&!entry.photo);
+  const orient=diceOrient(),count=Number($('count').value);
+  syncMosaic();
+  let pool=filteredEntries().filter(({entry})=>!entry.gif&&!entry.photo);
+  if(!pool.length)pool=filteredEntries();
+  pool=shuffle(pool.slice());
+  const picks=[];
+  if(orient==='all')for(const m of pool.slice(0,count))picks.push(m.entry);
+  else{
+    const used=new Set();
     for(let k=0;k<count;k++){
       const left=pool.filter(({entry})=>!used.has(entry.id));
       const pick=await pickByOrient(left,orient);
-      if(pick){slots[k]=pick.entry;used.add(pick.entry.id);}
+      if(pick){picks.push(pick.entry);used.add(pick.entry.id);}
     }
     if(!mosaic)return;
   }
+  if(picks.length)slots=picks.concat(slots.slice(picks.length));
   render();
 };
 
@@ -1613,7 +1629,7 @@ function renderList(){
     roll.draggable=false;roll.onpointerdown=event=>event.stopPropagation();row.append(roll);
     const badge=document.createElement('small');
     if(entry.gif)badge.textContent='GIF';else{setIcon(badge,entry.photo?'photo':'play',12);if(!entry.photo)badge.className='kind-play';}row.append(badge);
-    row.ondragstart=event=>event.dataTransfer.setData('text/plain','entry:'+entry.id);
+    row.ondragstart=event=>{if(xDragOut(event,entry.id))return;event.dataTransfer.setData('text/plain','entry:'+entry.id);};
     row.oncontextmenu=event=>libraryMenu(event,entry,()=>row.click());
     row.ondblclick=()=>{if(!browsing&&!mosaic&&!selectionMode&&extraMode==='masonry'&&typeof window.xMasonryFocus==='function')window.xMasonryFocus(entry,true);};
     row.onclick=()=>{

@@ -298,6 +298,11 @@ else app.whenReady().then(() => {
     library.target=require('node:path').dirname(entry.path);
     return library.target;
   });
+  // a card taken out of the app: the real file is dragged (to the desktop, a chat, a folder...)
+  ipcMain.on('drag-out',(event,id)=>{
+    const entry=ownedEntry(event,id);if(!entry)return;
+    try{event.sender.startDrag({file:entry.path,icon:nativeImage.createFromPath(join(__dirname,'build','icon.png')).resize({width:48,height:48})});}catch{}
+  });
   ipcMain.handle('open-folder',async event=>{
     const target=libraries.get(event.sender.id)?.target;
     if(target)await shell.openPath(target);
@@ -406,7 +411,7 @@ else app.whenReady().then(() => {
     });
     // the only window the page may open is the detached mini player (a real window: it can go to another screen and stays on top)
     win.webContents.setWindowOpenHandler(({frameName,features})=>/^gv-mini/.test(frameName)
-      ?{action:'allow',overrideBrowserWindowOptions:{...(()=>{const f={};for(const part of String(features||'').split(',')){const [k,v]=part.split('=');if(k&&v!==undefined&&Number.isFinite(Number(v)))f[k.trim()]=Number(v);}return {width:f.width||640,height:f.height||520,...(f.left!==undefined?{x:f.left}:{}),...(f.top!==undefined?{y:f.top}:{})};})(),minWidth:440,minHeight:300,alwaysOnTop:true,autoHideMenuBar:true,backgroundColor:'#0b0912',title:'GooseViewer',titleBarStyle:'hidden',titleBarOverlay:{color:'#14101f',symbolColor:'#ffffff',height:34},icon:join(__dirname,'build','icon.png')}}
+      ?{action:'allow',overrideBrowserWindowOptions:{...(()=>{const f={};for(const part of String(features||'').split(',')){const [k,v]=part.split('=');if(k&&v!==undefined&&Number.isFinite(Number(v)))f[k.trim()]=Number(v);}return {width:f.width||640,height:f.height||520,...(f.left!==undefined?{x:f.left}:{}),...(f.top!==undefined?{y:f.top}:{})};})(),minWidth:440,minHeight:300,autoHideMenuBar:true,backgroundColor:'#0b0912',title:'GooseViewer',titleBarStyle:'hidden',titleBarOverlay:{color:'#14101f',symbolColor:'#ffffff',height:34},icon:join(__dirname,'build','icon.png')}}
       :{action:'deny'});
     // the detached player is a window of its own: its full screen is the window's (the page API does not work well in a popup)
     const miniWindows=new Set();
@@ -418,7 +423,7 @@ else app.whenReady().then(() => {
       if(event.sender!==win.webContents||!miniWindow)return false;
       const on=typeof want==='boolean'?want:!miniWindow.isFullScreen();
       miniWindow.setFullScreen(on);
-      try{miniWindow.setAlwaysOnTop(true,on?'screen-saver':'floating');}catch{}   // in full screen it is above the Windows taskbar too
+      try{miniWindow.setAlwaysOnTop(on,'screen-saver');}catch{}   // above the Windows taskbar only while in full screen; otherwise it is a normal window
       return on;
     });
     win.webContents.on('will-navigate',event=>event.preventDefault());
