@@ -320,7 +320,8 @@ function carouselMode(){
   mountPlayer(entry);
   xCleanup.push(()=>{releaseCurrent();releaseCurrent=()=>{};});
   const strip=document.createElement('div');strip.className='x-strip';
-  const list=ordered(),pos=Math.max(0,list.indexOf(entry)),listKey=list.map(item=>item.id).join();
+  const list=ordered(),pos=Math.max(0,list.indexOf(entry));
+  let listKey=list.map(item=>item.id).join();
   // every video is in the strip; the thumbnails are only made (through the load queue) while their cell is near the visible part
   // the thumbnails in view play (muted) while the strip toggle is on; the ones scrolled out of view stop
   let anim=localStorage.xCarouselAnim!=='0';
@@ -367,7 +368,15 @@ function carouselMode(){
   // moving to another video only swaps the big player and the highlighted thumbnail: the strip, its loaded thumbnails and the animation stay as they are
   window.xCarouselSwap=()=>{
     const item=entries[index];
-    if(!item||!root.isConnected||ordered().map(it=>it.id).join()!==listKey)return false;
+    if(!item||!root.isConnected)return false;
+    const now=ordered(),nowKey=now.map(it=>it.id).join();
+    if(nowKey!==listKey){
+      // the dice only trades two videos: move just those two thumbnails; anything else changed (new list) rebuilds as before
+      const have=new Map([...strip.querySelectorAll('.x-cell')].map(c=>[c._item.id,c]));
+      if(now.length!==have.size||now.some(it=>!have.has(it.id)))return false;
+      now.forEach((it,at)=>{const cellAt=strip.children[at+1];const want=have.get(it.id);if(cellAt!==want)strip.insertBefore(want,cellAt);});
+      listKey=nowKey;
+    }
     const cell=[...strip.querySelectorAll('.x-cell')].find(c=>c._item===item);
     if(!cell)return false;
     mountPlayer(item);
