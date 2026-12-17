@@ -1029,7 +1029,8 @@ function filteredEntries(){
   const type=$('type').value;
   const order=$('sort').value;
   // photos found on demand only show in the modes that ask for them: the wall, and Masonry while its "Fotos" toggle is on
-  const hidePhotos=extraPhotos&&!$('images').checked&&!(!browsing&&!mosaic&&(extraMode==='wall'||(extraMode==='masonry'&&photoWallOn())));
+  const photoFolder=sessionPhotos!==''&&sessionPhotos===($('path').dataset.full||'');   // a folder of photos only: they are its content, in every mode
+  const hidePhotos=extraPhotos&&!$('images').checked&&!photoFolder&&!(!browsing&&!mosaic&&(extraMode==='wall'||(extraMode==='masonry'&&photoWallOn())));
   // Masonry's photo mode (and Individual opened from it) lists and steps through the photos only, the same set the wall shows; the side Library list follows
   const photoOnly=!browsing&&!mosaic&&photoWallOn()&&(extraMode==='masonry'||(!extraMode&&!!returnView&&returnView.view==='masonry'));
   const key=[query,days,days?Math.floor(Date.now()/60000):0,size,minBytes,maxBytes,type,order,gridOrder.size,hidePhotos,photoOnly].join('|');
@@ -1144,7 +1145,8 @@ async function playerDice(){
 $('dice').onclick=()=>{
   // in Masonry's photo mode the dice picks among the photos (there are no videos in that set)
   const photoWall=masonryPhotoWall();
-  const pool=filteredEntries().filter(({entry})=>photoWall||(!entry.gif&&!entry.photo));
+  const all=filteredEntries(),noVideos=!all.some(({entry})=>!entry.gif&&!entry.photo);
+  const pool=all.filter(({entry})=>photoWall||noVideos||(!entry.gif&&!entry.photo));
   if(!pool.length)return;
   if(browsing)returnView={view:'library',scroll:$('list').scrollTop};
   const others=pool.filter(({entry})=>entry!==entries[index]);
@@ -1156,7 +1158,7 @@ $('dice').onclick=()=>{
 let mosaicSource='';
 function syncMosaic(){
   let ordered=filteredEntries().map(match=>match.entry);
-  if($('sort').value==='shuffle')ordered=ordered.filter(entry=>!entry.gif&&!entry.photo);
+  if($('sort').value==='shuffle'){const videos=ordered.filter(entry=>!entry.gif&&!entry.photo);if(videos.length)ordered=videos;}   // a folder with no videos fills the mosaic with its photos
   const source=ordered.map(entry=>entry.id).join(',');
   if(source!==mosaicSource){
     slots=ordered.slice(0,Number($('count').value));
@@ -1401,7 +1403,8 @@ function renderList(){
   $('total').textContent=matching.length;
   $('top').hidden=true;
   const photoWall=masonryPhotoWall();
-  const videoCount=matching.filter(({entry})=>photoWall||(!entry.gif&&!entry.photo)).length;   // in Masonry's photo mode the dice and shuffle work on the photos
+  const noVideos=!matching.some(({entry})=>!entry.gif&&!entry.photo);
+  const videoCount=matching.filter(({entry})=>photoWall||noVideos||(!entry.gif&&!entry.photo)).length;   // in Masonry's photo mode the dice and shuffle work on the photos
   $('dice').disabled=videoCount===0;
   $('gridDice').disabled=videoCount<2;
   const spacer=document.createElement('div');
@@ -1713,7 +1716,7 @@ function loaderHide(){
   setTimeout(()=>{if(loader.el.classList.contains('out')){loader.el.hidden=true;loader.el.classList.remove('out');}},260);
 }
 // a folder with photos and no videos opens in photos mode by itself (only for that folder: the saved preference stays "videos only")
-let sessionPhotos='',autoSwitched=false;
+var sessionPhotos='',autoSwitched=false;
 const photoWallOn=()=>localStorage.xMasonryPhotos==='1'||(sessionPhotos!==''&&sessionPhotos===($('path').dataset.full||''));
 var lastAdaptPath='';
 async function adaptToFolder(token){
