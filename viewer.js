@@ -823,7 +823,7 @@ function render(){
   $('mosaicDice').hidden=!inMosaic;
   $('dice').hidden=inMosaic;
   $('gridDice').hidden=false;   // the side panel keeps its dice in Mosaic too (it reshuffles the mosaic)
-  $('mosaicDice').disabled=!entries.some(entry=>!entry.gif&&!entry.photo);
+  $('mosaicDice').disabled=!entries.length;   // videos, or photos when the folder has nothing else
   $('count').disabled=!mosaic;
   document.body.dataset.view=browsing?'library':mosaic?'mosaic':'single';   // CSS shows only the controls this view uses
   applyStrip();
@@ -957,6 +957,13 @@ function buildTile(i){
     dice.onkeydown=event=>event.stopPropagation();
     tile.append(dice);
   }
+  if(!mosaic&&!browsing&&entry&&(entry.gif||entry.photo)){
+    const dice=document.createElement('button');dice.type='button';dice.className='tile-dice photo-dice';
+    dice.innerHTML=icon('dice',16);dice.title=dice.ariaLabel=t('ctxSwap');
+    dice.onclick=event=>{event.stopPropagation();playerDice();};
+    dice.onkeydown=event=>event.stopPropagation();
+    tile.append(dice);
+  }
   if(mosaic){
     tile.draggable=Boolean(entry);
     tile.ondragstart=event=>event.dataTransfer.setData('text/plain','slot:'+i);
@@ -977,7 +984,8 @@ function buildTile(i){
 function rerollSlot(i){
   const stage=$('stage'),old=stage.children[i];
   if(!mosaic||browsing||!old)return;
-  const pool=filteredEntries().filter(({entry})=>!entry.gif&&!entry.photo&&!slots.includes(entry));
+  const all=filteredEntries(),noVideos=!all.some(({entry})=>!entry.gif&&!entry.photo);   // a folder of photos only re-rolls with photos
+  const pool=all.filter(({entry})=>(noVideos||(!entry.gif&&!entry.photo))&&!slots.includes(entry));
   if(!pool.length){toast(t('empty'));return;}
   for(const video of old.querySelectorAll('video')){video.removeAttribute('src');video.load();}
   slots[i]=pool[Math.floor(Math.random()*pool.length)].entry;
@@ -1134,7 +1142,8 @@ async function playerDice(){
   if(diceBusy)return;
   diceBusy=true;document.querySelector('.dice-btn')?.classList.add('busy');
   try{
-    const pool=filteredEntries().filter(({entry})=>!entry.gif&&!entry.photo&&entry!==entries[index]);
+    const cur=entries[index],onPhoto=Boolean(cur&&(cur.gif||cur.photo));   // a photo in Individual swaps for another photo
+    const pool=filteredEntries().filter(({entry})=>(onPhoto?(entry.gif||entry.photo):(!entry.gif&&!entry.photo))&&entry!==cur);
     const pick=orient==='all'?(pool.length?pool[Math.floor(Math.random()*pool.length)]:null):await pickByOrient(pool,orient);
     if(!pick){toast(orient==='tall'?loaderText('No encontré otro vertical','No other vertical video found','Não achei outro vertical'):loaderText('No encontré otro horizontal','No other horizontal video found','Não achei outro horizontal'));return;}
     const was=entries[index]&&entries[index].id,swapped=was&&swapSlots(was,pick.entry.id);   // the new video takes the place of the old one in the list
@@ -1143,6 +1152,9 @@ async function playerDice(){
   }finally{diceBusy=false;document.querySelector('.dice-btn')?.classList.remove('busy');}
 }
 $('dice').onclick=()=>{
+  // viewing one card in the Masonry viewer, or one photo in Individual: only that one is swapped, in its place
+  if(!browsing&&!mosaic&&typeof window.xLightboxDice==='function'&&document.querySelector('.x-lightbox')&&window.xLightboxDice())return;
+  if(!browsing&&!mosaic&&!extraMode&&entries[index]&&(entries[index].gif||entries[index].photo)){playerDice();return;}
   // in Masonry's photo mode the dice picks among the photos (there are no videos in that set)
   const photoWall=masonryPhotoWall();
   const all=filteredEntries(),noVideos=!all.some(({entry})=>!entry.gif&&!entry.photo);

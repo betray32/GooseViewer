@@ -525,6 +525,7 @@ function thumbGrid(root,list,hover,kind){
     if(!lb||lb.entry!==watching)return;
     if(e)lbSwapTo(e);else toast(orient==='tall'?xt('No encontré otro vertical','No other vertical one found','Não achei outro vertical'):xt('No encontré otro horizontal','No other horizontal one found','Não achei outro horizontal'));
   }
+  window.xLightboxDice=()=>{if(!lb)return false;lbRandom();return true;};   // the top dice swaps just the card being viewed
   function lbStep(dir){
     const hid=new Set(cells.filter(c=>c.hidden).map(c=>c._entry));
     const seq=list.filter(e=>!hid.has(e));
