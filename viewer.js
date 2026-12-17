@@ -1720,7 +1720,7 @@ function renderList(){
         for(let i=0;i<matching.length;i++){
           const id=matching[i].entry.id;let hash=0;for(let k=0;k<id.length;k++)hash+=id.charCodeAt(k);
           const known=sideRatios.get(id),r=known||(1+(hash%7)*.12);   // before its size is known: a believable guess that varies
-          let span=columns>=3&&(i===0||hash%6===0)?2:1,c=0,y=0;
+          const hh=xHash(id);let span=columns>=3&&(i===0||hh%100<34)?2:1,c=0,y=0;
           if(span===2){
             let best=-1,diff=1e9;
             for(let k=0;k<columns-1;k++){const d=Math.abs(H[k]-H[k+1]);if(d<diff){diff=d;best=k;}}
@@ -1731,7 +1731,8 @@ function renderList(){
             }
           }
           if(span===1){c=0;for(let k=1;k<columns;k++)if(H[k]<H[c])c=k;y=H[c];}
-          const w=span===2?cardWidth*2+gap:cardWidth,ratio=span===2?Math.min(r,.8):r,h=Math.max(36,Math.round(w*ratio));
+          const jit=.78+((hh>>>8)%100)/100*.62,jr=r<1.1?jit:.86+(jit-.78)/.62*.34;   // horizontal cards get a random height too: no tidy checkerboard
+          const w=span===2?cardWidth*2+gap:cardWidth,ratio=span===2?Math.min(r,.8)*Math.min(jr,1.12):r*jr,h=Math.max(36,Math.round(w*ratio));
           mPos[i]={x:c*(cardWidth+gap),y,h,w};
           for(let k=c;k<c+span;k++){H[k]=y+h+gap;last[k]=i;}
         }

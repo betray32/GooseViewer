@@ -148,6 +148,8 @@ const X_PREVIEW_BUDGET=8;
 // A video taken with the hand is the real file: it can go to other apps (desktop, a chat, a folder) and, inside the app, still lands on
 // the player, the mosaic, the wall or a detached window. The OS drag carries the file; xNativeId remembers which entry it is.
 let xNativeId='';
+// a steady "random" per card (the same card always gets the same dice): the wall's controlled chaos
+function xHash(id){let h=2166136261;for(let i=0;i<id.length;i++){h^=id.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
 function xDragOut(event,id,always=true){
   if(always||event.shiftKey){event.preventDefault();xNativeId=id;window.library.dragOut(id);return true;}
   return false;
@@ -1147,23 +1149,33 @@ function thumbGrid(root,list,hover,kind){
     const H=new Array(cols).fill(0),last=new Array(cols).fill(null);
     for(const cell of cells){
       if(cell.hidden)continue;
-      let span=cell._wide&&cols>=4?2:1,col=0,start=0;
-      const rowsFor=n=>Math.max(4,Math.round(((w*n+gap*(n-1))*(cell._ratio||.5625)+gap)/8));
-      if(span===2){
+      // sizes: most cards take one column, a good share two, a few three (when the wall is wide enough); a horizontal card also gets a
+      // random height (cropped), so a folder of same-shaped videos does not turn into a tidy checkerboard
+      let span=Math.min(cell._span||1,cols>=6?3:cols>=4?2:1),col=0,start=0;
+      const r0=cell._ratio||.5625,j0=cell._jit||1,jit=r0<1.1?j0:.86+(j0-.78)/.62*.34;   // tall ones vary a little less: they are already long
+      const rowsFor=n=>Math.max(4,Math.round(((w*n+gap*(n-1))*(cell._ratio||.5625)*(n>1?Math.min(jit,1.12):jit)+gap)/8));
+      while(span>1){
         let best=-1,diff=1e9;
-        for(let c=0;c<cols-1;c++){const d=Math.abs(H[c]-H[c+1]);if(d<diff||(d===diff&&Math.max(H[c],H[c+1])<Math.max(H[best],H[best+1]))){diff=d;best=c;}}
-        if(diff>10)span=1;else{col=best;start=Math.max(H[col],H[col+1]);for(const c of [col,col+1]){const gapRows=start-H[c];if(gapRows>0&&last[c]){last[c]._rows+=gapRows;last[c]._bot+=gapRows*8;last[c].style.gridRowEnd='span '+last[c]._rows;}H[c]=start;}}
+        for(let c=0;c<=cols-span;c++){let lo=1e9,hi=0;for(let k=c;k<c+span;k++){lo=Math.min(lo,H[k]);hi=Math.max(hi,H[k]);}let d=hi-lo;
+          // a card that would have to stretch must lie wholly inside this window (it never pushes into a neighbour column)
+          for(let k=c;k<c+span&&d<1e8;k++){const l=last[k];if(H[k]<hi&&l&&(l._c0<c||l._c1>=c+span))d=1e9;}if(d<diff||(d===diff&&hi<(best<0?1e9:Math.max(...H.slice(best,best+span))))){diff=d;best=c;}}
+        if(diff>(span===3?14:10)){span--;continue;}
+        col=best;start=0;for(let k=col;k<col+span;k++)start=Math.max(start,H[k]);
+        const grown=new Set();
+        for(let k=col;k<col+span;k++){const gapRows=start-H[k];if(gapRows>0&&last[k]&&!grown.has(last[k])){grown.add(last[k]);last[k]._rows+=gapRows;last[k]._bot+=gapRows*8;last[k].style.gridRowEnd='span '+last[k]._rows;}H[k]=start;}
+        break;
       }
       if(span===1){col=0;for(let c=1;c<cols;c++)if(H[c]<H[col])col=c;start=H[col];}
       const rows=rowsFor(span);
       cell._rows=rows;cell._top=start*8;cell._bot=(start+rows)*8;
-      const place=(col+1)+(span>1?' / span 2':'')+'|'+(start+1)+'|'+rows;
+      const place=(col+1)+(span>1?' / span '+span:'')+'|'+(start+1)+'|'+rows;
       if(cell._place!==place){
         cell._place=place;
-        cell.style.gridColumn=(col+1)+(span>1?' / span 2':'');
+        cell.style.gridColumn=(col+1)+(span>1?' / span '+span:'');
         cell.style.gridRowStart=start+1;
         cell.style.gridRowEnd='span '+rows;
       }
+      cell._c0=col;cell._c1=col+span-1;
       for(let c=col;c<col+span;c++){H[c]=start+rows;last[c]=cell;}
     }
     {let tall=0;for(const h of H)if(h>tall)tall=h;grid.style.minHeight=(tall*8)+'px';}   // the wall keeps its full height even though far cards are out of the page
@@ -1221,7 +1233,7 @@ function thumbGrid(root,list,hover,kind){
       cell.ondragstart=event=>{if(xDragOut(event,entry.id,event.altKey||event.ctrlKey||event.shiftKey))return;if(!event.altKey&&!event.ctrlKey){event.preventDefault();return;}event.dataTransfer.setData('text/plain','entry:'+entry.id);event.dataTransfer.effectAllowed='copyMove';};   // a plain drag moves the wall; Alt (or Ctrl) takes the card
       if(thumb.tagName==='VIDEO')lazyVideos.observe(thumb);
       if(kind==='masonry'){
-        cell._wide=at===0||[...entry.id].reduce((n,c)=>n+c.charCodeAt(0),0)%6===0;cell._entry=entry;
+        {const h=xHash(entry.id),r=h%100;cell._span=at===0?2:r<10?3:r<42?2:1;cell._jit=.78+((h>>>8)%100)/100*.62;}cell._entry=entry;
         if(root.classList.contains('x-bloom'))cell.style.setProperty('--i',Math.min(at,30));
         const measure=()=>{const w=thumb.videoWidth||thumb.naturalWidth,h=thumb.videoHeight||thumb.naturalHeight;if(w&&h){cell._ratio=h/w;cell.hidden=!fits(cell);layoutSoon();}};
         thumb.addEventListener(thumb.tagName==='VIDEO'?'loadedmetadata':'load',measure,{once:true});
