@@ -389,7 +389,7 @@ function individualPlayer(video,entry,tile,opts={}){
       fold.setAttribute('aria-pressed',hidden);
       // folded: the tab sits right on the edge of whatever is still at the bottom (the file name strip), not over it
       const cap=tile.querySelector('.caption');
-      fold.style.bottom=hidden?Math.max(0,(cap&&cap.offsetHeight?cap.offsetHeight:0)-1)+'px':'';
+      fold.style.bottom=hidden?Math.max(0,Math.ceil(cap&&cap.offsetHeight?tile.getBoundingClientRect().bottom-cap.getBoundingClientRect().top:0))+1+'px':'';
     };
     fold.onclick=event=>{event.stopPropagation();tile.classList.toggle('ctl-hidden');paintFold();};
     for(const target of [doc,document])target.addEventListener('fullscreenchange',()=>{if(!target.fullscreenElement&&tile.classList.contains('ctl-hidden')){tile.classList.remove('ctl-hidden');paintFold();}});   // leaving full screen brings the controls back
@@ -895,6 +895,7 @@ function applySideView(){
 // Full screen of the player in the main window: the whole page goes full screen and the player fills it (class os-full, shared with the
 // detached window). The player is rebuilt for every new video, the page is not: nothing leaves full screen.
 let xPfullOwns=false;
+const XFS_HOLDERS='.individual-player,#stage>.tile:only-child,.x-lightbox';   // what can fill the full screen: a player, a lone photo tile, the Masonry viewer
 function xPlayerFullscreen(force){
   const html=document.documentElement,on=force===undefined?!html.classList.contains('os-full'):force;
   if(on){
@@ -909,7 +910,7 @@ function xPlayerFullscreen(force){
   document.dispatchEvent(new Event('gv-pfull'));
 }
 {let misses=0;setInterval(()=>{   // the viewer was closed, or the mode changed: no player left, so no player full screen
-  if(document.documentElement.classList.contains('os-full')&&!document.querySelector('.individual-player')){if(++misses>=2){misses=0;xPlayerFullscreen(false);}}else misses=0;
+  if(document.documentElement.classList.contains('os-full')&&!document.querySelector(XFS_HOLDERS)){if(++misses>=2){misses=0;xPlayerFullscreen(false);}}else misses=0;
 },1200);}
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&document.documentElement.classList.contains('os-full')){document.documentElement.classList.remove('os-full');xPfullOwns=false;document.dispatchEvent(new Event('gv-pfull'));}});
 // full screen of a player follows the video: it is asked again for the new player, and when the click that allowed it is long gone
@@ -922,7 +923,7 @@ function render(){
   const was=document.fullscreenElement,carry=Boolean(was&&was!==document.documentElement&&$('stage').contains(was));
   renderCore();
   // full screen of a player ends when no player is left on screen (another mode)
-  setTimeout(()=>{if(document.documentElement.classList.contains('os-full')&&!document.querySelector('.individual-player'))xPlayerFullscreen(false);},400);
+  setTimeout(()=>{if(document.documentElement.classList.contains('os-full')&&!document.querySelector(XFS_HOLDERS))xPlayerFullscreen(false);},400);
   if(carry)setTimeout(()=>{
     if(document.fullscreenElement)return;
     const next=$('stage').querySelector('.individual-player,.tile');
@@ -1656,7 +1657,7 @@ function tileMenu(event,tile,entry,slot){
     items.push({icon:'dice',label:t('ctxSwap'),run:()=>rerollSlot(slot)});
     items.push({icon:'close',label:t('ctxRemove'),run:()=>{slots[slot]=undefined;render();}});
   }
-  items.push({icon:'expand',label:t('fullscreen'),run:()=>tile.classList.contains('individual-player')?xPlayerFullscreen(true):tile.requestFullscreen().catch(()=>{})});
+  items.push({icon:'expand',label:t('fullscreen'),run:()=>xPlayerFullscreen(true)});   // photos and GIFs too: the page goes full screen, never the tile
   showCtx(event,entry.name,[...items,...commonItems(entry)]);
 }
 let releaseList = () => {};

@@ -1433,3 +1433,6 @@ html.os-full .x-lightbox .player-controls .dice-btn{display:inline-grid}
 html.os-full .x-lightbox .player-controls .dice-orient{display:inline-flex}
 
 .photo-pct.video-pct{top:14px;bottom:auto;right:16px}   /* videos: top right, clear of the controls bar */
+
+/* a lone photo or GIF in Individual fills the page full screen the same way a player does */
+html.os-full #stage>.tile:only-child:not(.individual-player){position:fixed;inset:0;z-index:3000;width:auto;height:auto;margin:0;border:0;border-radius:0;background:var(--bg)}
