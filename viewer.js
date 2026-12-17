@@ -608,6 +608,7 @@ function openIndividual(entry,view,time){
   returnView={view,scroll:$('list').scrollTop};
   if(time>0.3)resumeTimes.set(entry.id,time);
   index=selected;
+  extraMode='';
   browsing=false;
   mosaic=false;
   render();
