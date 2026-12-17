@@ -1274,8 +1274,8 @@ html.ui-idle .individual-player:fullscreen .player-controls,html.ui-idle .indivi
 .individual-player .ctl-fold,.individual-player .ctl-fold:hover,.individual-player .ctl-fold:active{transform:none!important}
 .ctl-fold:focus-visible{outline:2px solid var(--accent-2,var(--accent));outline-offset:2px}
 .individual-player:fullscreen .ctl-fold,html.os-full .individual-player .ctl-fold{display:grid}
-.individual-player.ctl-hidden .player-controls,.individual-player.ctl-hidden .tile-progress{display:none}
-.individual-player.ctl-hidden .ctl-fold{bottom:6px}
+.individual-player:fullscreen.ctl-hidden .player-controls,.individual-player:fullscreen.ctl-hidden .tile-progress,html.os-full .individual-player.ctl-hidden .player-controls,html.os-full .individual-player.ctl-hidden .tile-progress{display:none}
+.individual-player:fullscreen.ctl-hidden .ctl-fold,html.os-full .individual-player.ctl-hidden .ctl-fold{bottom:6px}
 html.ui-idle .individual-player:fullscreen .ctl-fold,html.ui-idle.os-full .individual-player .ctl-fold{opacity:0;pointer-events:none}
 @media (prefers-reduced-motion:reduce){.ctl-fold{transition:none}}
 @media (prefers-reduced-motion:reduce){.individual-player .player-controls{transition:none}}
@@ -1390,3 +1390,34 @@ html.cursor-idle.os-full *{cursor:none!important}
 .x-item.current{outline-offset:-2px}
 
 .x-lightbox.x-drop{outline:3px dashed var(--accent-2,var(--accent));outline-offset:-10px}
+
+/* masonry zoom: − and + at the ends of the slider, and contact-sheet sizes */
+.xmode-masonry .x-grid{column-gap:var(--g,8px)}
+.xmode-masonry .x-item{margin-bottom:var(--g,8px)}
+.xmode-masonry.x-tiny .x-item{border-radius:4px}
+.xmode-masonry.x-tiny .x-act,.xmode-masonry.x-tiny .x-caption{display:none}
+.x-zoombar .x-sizegroup{gap:4px}
+.x-zoombar .x-step{display:inline-grid;place-items:center;width:26px;height:26px;padding:0;border:1px solid transparent;border-radius:50%;background:transparent;color:var(--text-muted,#ffffff99);cursor:pointer;transition:background .15s,color .15s,border-color .15s,transform .12s}
+.x-zoombar .x-step:hover:not(:disabled){background:color-mix(in srgb,var(--accent) 22%,transparent);border-color:var(--accent-line);color:var(--text,#fff);transform:none}
+.x-zoombar .x-step:active:not(:disabled){transform:scale(.88)}
+.x-zoombar .x-step:disabled{opacity:.3;cursor:default}
+.x-zoombar .x-step:focus-visible{outline:2px solid var(--accent-2,var(--accent));outline-offset:1px}
+@media (prefers-reduced-motion:reduce){.x-zoombar .x-step{transition:none}}
+
+/* photo zoom readout: how much of the real size is on screen */
+.photo-pct{position:absolute;right:16px;bottom:16px;z-index:7;display:inline-flex;align-items:baseline;gap:2px;padding:6px 13px 7px;border-radius:14px;background:color-mix(in srgb,var(--panel,#14101f) 78%,transparent);backdrop-filter:blur(12px);border:1px solid var(--accent-line);box-shadow:0 8px 26px #0007;color:var(--text,#fff);pointer-events:none;opacity:0;transform:translateY(6px) scale(.96);transition:opacity .22s,transform .22s}
+.photo-pct.on{opacity:1;transform:none}
+.photo-pct b{min-width:2.2ch;text-align:right;font:700 1.35rem/1 system-ui,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.photo-pct i{font:600 .78rem/1 system-ui,sans-serif;font-style:normal;color:var(--text-muted,#ffffffb3)}
+.photo-pct em{display:none;margin-left:7px;padding:2px 6px;border-radius:99px;background:linear-gradient(135deg,var(--accent),var(--accent-2,var(--accent)));color:#fff;font:700 .62rem/1.2 system-ui,sans-serif;font-style:normal;letter-spacing:.04em;align-self:center}
+.photo-pct.exact em{display:inline-block}
+.photo-pct.exact b{color:var(--accent-2,var(--accent))}
+@media (prefers-reduced-motion:reduce){.photo-pct{transition:none}}
+
+/* photo in Individual: dice and picture-shape capsules, always at hand (they also show in full screen) */
+.photo-tools{position:absolute;top:10px;right:10px;z-index:6;display:flex;align-items:center;gap:8px;opacity:0;transform:translateY(-4px);transition:opacity .2s,transform .2s;pointer-events:none}
+.tile:hover .photo-tools,.tile.tools-on .photo-tools,.photo-tools:focus-within{opacity:1;transform:none;pointer-events:auto}
+.photo-tools .tile-dice{position:static;opacity:1;transform:none}
+.photo-tools .dice-orient{background:color-mix(in srgb,var(--panel,#14101f) 82%,transparent);backdrop-filter:blur(10px)}
+@media (hover:none){.photo-tools{opacity:1;transform:none;pointer-events:auto}}
+@media (prefers-reduced-motion:reduce){.photo-tools{transition:none}}

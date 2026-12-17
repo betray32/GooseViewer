@@ -104,8 +104,24 @@ const photoZooms=new Map();   // id -> {z,nx,ny}: the zoom of a photo follows it
 function attachPhotoZoom(host,img,entry){
   const v={z:1,x:0,y:0};
   img.draggable=false;img.style.transformOrigin='50% 50%';
+  // how much of the picture's real size is on screen (100 % = one picture pixel per screen pixel): the number rises as you zoom in
+  const badge=document.createElement('div');badge.className='photo-pct';badge.setAttribute('aria-hidden','true');
+  badge.innerHTML='<b></b><i>%</i><em>1:1</em>';host.append(badge);
+  const num=badge.firstChild;let shown=0,goal=0,pctRaf=0,hideT=0;
+  const pctNow=()=>{const nw=img.naturalWidth||img.videoWidth||0,nh=img.naturalHeight||img.videoHeight||0;if(!nw||!nh||!img.clientWidth)return 0;return Math.min(img.clientWidth/nw,img.clientHeight/nh)*v.z*100;};
+  const tick=()=>{pctRaf=0;shown+=(goal-shown)*.35;if(Math.abs(goal-shown)<.5)shown=goal;num.textContent=Math.round(shown);if(shown!==goal)pctRaf=requestAnimationFrame(tick);};
+  const showPct=(flash)=>{
+    const p=pctNow();if(!p)return;
+    goal=p;if(!pctRaf)pctRaf=requestAnimationFrame(tick);
+    badge.classList.toggle('exact',Math.abs(p-100)<1.5);
+    badge.classList.add('on');clearTimeout(hideT);
+    if(v.z<=1.001||flash)hideT=setTimeout(()=>badge.classList.remove('on'),v.z>1.001?1600:1100);
+  };
+  const first=()=>requestAnimationFrame(()=>showPct(true));   // opening a picture shows, for a moment, how much of it fits
+  if(img.complete&&img.naturalWidth)first();else img.addEventListener('load',first,{once:true});
   const paint=()=>{
     img.style.transform=v.z>1.001?'translate('+v.x+'px,'+v.y+'px) scale('+v.z+')':'';host.classList.toggle('photo-zoomed',v.z>1.001);
+    showPct(false);
     if(entry){if(v.z>1.001&&img.clientWidth&&img.clientHeight)photoZooms.set(entry.id,{z:v.z,nx:v.x/img.clientWidth,ny:v.y/img.clientHeight});else if(v.z<=1.001)photoZooms.delete(entry.id);}
   };
   const clamp=()=>{const mx=Math.max(0,(v.z-1)*img.clientWidth/2),my=Math.max(0,(v.z-1)*img.clientHeight/2);v.x=Math.max(-mx,Math.min(mx,v.x));v.y=Math.max(-my,Math.min(my,v.y));};
@@ -373,6 +389,7 @@ function individualPlayer(video,entry,tile,opts={}){
       fold.setAttribute('aria-pressed',hidden);
     };
     fold.onclick=event=>{event.stopPropagation();tile.classList.toggle('ctl-hidden');paintFold();};
+    for(const target of [doc,document])target.addEventListener('fullscreenchange',()=>{if(!target.fullscreenElement&&tile.classList.contains('ctl-hidden')){tile.classList.remove('ctl-hidden');paintFold();}});   // leaving full screen brings the controls back
     fold.ondblclick=event=>event.stopPropagation();fold.onkeydown=event=>event.stopPropagation();
     paintFold();tile.append(fold);
     // the tab sits right above the controls, whatever their height
@@ -1019,11 +1036,16 @@ function buildTile(i){
     tile.append(dice);
   }
   if(!mosaic&&!browsing&&entry&&(entry.gif||entry.photo)){
+    // dice + the kind of picture wanted next (any / wide / tall); in full screen they wake with the mouse and sleep again
+    const tools=document.createElement('div');tools.className='photo-tools';
     const dice=document.createElement('button');dice.type='button';dice.className='tile-dice photo-dice';
     dice.innerHTML=icon('dice',16);dice.title=dice.ariaLabel=t('ctxSwap');
     dice.onclick=event=>{event.stopPropagation();playerDice();};
     dice.onkeydown=event=>event.stopPropagation();
-    tile.append(dice);
+    tools.append(buildDiceOrient(),dice);tile.append(tools);
+    let sleepT=0;
+    const wake=()=>{tile.classList.add('tools-on');clearTimeout(sleepT);sleepT=setTimeout(()=>tile.classList.remove('tools-on'),2200);};
+    tile.addEventListener('pointermove',wake);tile.addEventListener('pointerdown',wake);wake();
   }
   if(mosaic){
     tile.draggable=Boolean(entry);

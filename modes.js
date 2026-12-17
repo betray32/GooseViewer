@@ -482,15 +482,21 @@ function thumbGrid(root,list,hover,kind){
   // app full screen keeps the wall's layout: same columns (the cards just grow) and the same cards in view; leaving it puts everything back
   let holdCols=0,lastCols=0,fsW0=0,fsTimer=0;
   // card size: Ctrl+wheel (or pinch) and a slider, eased so it glides
-  const range=kind==='wall'?[40,320]:[90,640],fallback=kind==='wall'?88:150;
-  let size=Number(localStorage['xCell_'+kind])||fallback,target=size,raf=0;
+  // from a contact sheet (tiny cards, dozens per row) to nearly one card per screen: the slider moves on a log scale, so every notch
+  // is the same proportional change and both ends are easy to reach
+  const range=kind==='wall'?[40,320]:[44,1000],fallback=kind==='wall'?88:150;
+  const toPos=s=>Math.round(1000*Math.log(Math.max(range[0],Math.min(range[1],s))/range[0])/Math.log(range[1]/range[0]));
+  const toSize=p=>range[0]*Math.pow(range[1]/range[0],Math.max(0,Math.min(1000,p))/1000);
+  let size=Number(localStorage['xCell_'+kind])||fallback,target=size,raf=0,paintStep=null;
   const apply=()=>{
     // keep the middle of the screen where it was: lay the wall out right now (not next frame) so the new height is real before the position is restored
     const sh=root.scrollHeight,mid=sh?(root.scrollTop+root.clientHeight/2)/sh:0;
     root.style.setProperty('--cell',size.toFixed(1)+'px');
+    root.classList.toggle('x-tiny',size<125);   // contact-sheet sizes: no hover buttons, no captions, tighter gaps
     holdCols=0;
-    if(document.activeElement!==slider)slider.value=size;   // while dragging, the slider is the one in charge: never fight it
-    if(ambDens&&document.activeElement!==ambDens)ambDens.value=size;
+    if(document.activeElement!==slider)slider.value=toPos(size);   // while dragging, the slider is the one in charge: never fight it
+    if(ambDens&&document.activeElement!==ambDens)ambDens.value=toPos(size);
+    paintStep&&paintStep();
     if(kind==='masonry')layout();else layoutSoon();
     if(sh&&kind==='masonry')root.scrollTop=Math.max(0,mid*root.scrollHeight-root.clientHeight/2);
   };
@@ -502,14 +508,28 @@ function thumbGrid(root,list,hover,kind){
   };
   const setTarget=value=>{target=Math.max(range[0],Math.min(range[1],value));if(!raf)raf=requestAnimationFrame(glide);};
   const bar=document.createElement('div');bar.className='x-zoombar';
-  const slider=document.createElement('input');slider.type='range';slider.min=range[0];slider.max=range[1];slider.step=1;slider.value=size;
+  const slider=document.createElement('input');slider.type='range';slider.min=0;slider.max=1000;slider.step=4;slider.value=toPos(size);
   slider.setAttribute('aria-label',xt('Tamaño de tarjetas','Card size','Tamanho dos cartões'));
   slider.title=xt('Más videos ← → menos videos (Ctrl + rueda)','More videos ← → fewer videos (Ctrl + wheel)','Mais vídeos ← → menos vídeos (Ctrl + roda)');
-  slider.oninput=()=>setTarget(Number(slider.value));
+  slider.oninput=()=>setTarget(toSize(Number(slider.value)));
   // whatever happened while it glided, letting go of the slider leaves the wall exactly at the size it shows
-  slider.onchange=()=>{const v=Math.max(range[0],Math.min(range[1],Number(slider.value)));target=size=v;holdCols=0;apply();localStorage['xCell_'+kind]=Math.round(v);};
-  const few=document.createElement('span'),many=document.createElement('span');few.className=many.className='x-dens';few.innerHTML=window.icon('sGrid',13);many.innerHTML=window.icon('sGrid',17);
-  const sizeGroup=document.createElement('div');sizeGroup.className='x-group';sizeGroup.append(few,slider,many);
+  slider.onchange=()=>{const v=Math.max(range[0],Math.min(range[1],toSize(Number(slider.value))));target=size=v;holdCols=0;apply();localStorage['xCell_'+kind]=Math.round(v);};
+  // quiet − and + at the two ends: one press changes the size by a fifth, holding repeats
+  const stepBtn=(dir,label,path)=>{
+    const b=document.createElement('button');b.type='button';b.className='x-step';b.setAttribute('aria-label',label);b.title=label;
+    b.innerHTML='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">'+path+'</svg>';
+    const go=()=>setTarget((raf?target:size)*(dir>0?1.22:1/1.22));
+    let t1=0,t2=0,held=false;
+    const stop=()=>{clearTimeout(t1);clearInterval(t2);t1=t2=0;};
+    b.addEventListener('pointerdown',e=>{if(e.button!==0)return;held=false;stop();t1=setTimeout(()=>{held=true;go();t2=setInterval(go,110);},380);});
+    for(const ev of ['pointerup','pointerleave','pointercancel','blur'])b.addEventListener(ev,stop);
+    b.addEventListener('click',e=>{if(held){held=false;e.preventDefault();return;}go();});
+    return b;
+  };
+  const lessBtn=stepBtn(-1,xt('Tarjetas más pequeñas','Smaller cards','Cartões menores'),'<path d="M6 12h12"/>');
+  const moreBtn=stepBtn(1,xt('Tarjetas más grandes','Bigger cards','Cartões maiores'),'<path d="M6 12h12M12 6v12"/>');
+  paintStep=()=>{lessBtn.disabled=(raf?target:size)<=range[0]+.5;moreBtn.disabled=(raf?target:size)>=range[1]-.5;};
+  const sizeGroup=document.createElement('div');sizeGroup.className='x-group x-sizegroup';sizeGroup.append(lessBtn,slider,moreBtn);
   bar.append(sizeGroup);
   let ambDens=null;   // the density slider of the full-screen (ambient) bar
   let lb=null,ambient=null,hoverSound=localStorage.xHoverSound==='1';
@@ -869,8 +889,8 @@ function thumbGrid(root,list,hover,kind){
     // density: more or fewer cards on screen, also in full screen
     const densBox=document.createElement('div');densBox.className='x-ambient-dens';densBox.title=xt('Densidad de la grilla','Grid density','Densidade da grade');
     const dFew=document.createElement('span'),dMany=document.createElement('span');dFew.innerHTML=window.icon('sGrid',13);dMany.innerHTML=window.icon('sGrid',17);
-    const dr=document.createElement('input');dr.type='range';dr.min=slider.min;dr.max=slider.max;dr.step=1;dr.value=size;dr.setAttribute('aria-label',densBox.title);
-    dr.oninput=()=>{setTarget(Number(dr.value));wake();};ambDens=dr;
+    const dr=document.createElement('input');dr.type='range';dr.min=0;dr.max=1000;dr.step=4;dr.value=toPos(size);dr.setAttribute('aria-label',densBox.title);
+    dr.oninput=()=>{setTarget(toSize(Number(dr.value)));wake();};ambDens=dr;
     densBox.append(dFew,dr,dMany);
     const left=document.createElement('div');left.className='x-ambient-left';left.append(autoSw,speed,densBox);
     // row 2, right: labelled actions with their key
@@ -1137,10 +1157,11 @@ function thumbGrid(root,list,hover,kind){
     if(kind!=='masonry'||!grid.clientWidth)return;
     // the column count comes from the width alone (never read back from the rendered grid, whose resolved tracks keep the extra
     // columns of an older, wider layout: after shrinking the window they never went away and the wall turned into a mess)
-    const gap=8,W=grid.clientWidth,min=parseFloat(getComputedStyle(root).getPropertyValue('--cell'))||150;
+    const gap=kind==='masonry'?(size<80?2:size<125?3:size<220?5:8):8,W=grid.clientWidth,min=parseFloat(getComputedStyle(root).getPropertyValue('--cell'))||150;
     const natural=Math.max(1,Math.floor((W+gap)/(min+gap)));
     const cols=holdCols||natural;
     if(!holdCols)lastCols=natural;
+    root.style.setProperty('--g',gap+'px');
     const template='repeat('+cols+',minmax(0,1fr))';
     if(grid.style.gridTemplateColumns!==template)grid.style.gridTemplateColumns=template;
     const w=(W-gap*(cols-1))/cols;
@@ -1153,7 +1174,7 @@ function thumbGrid(root,list,hover,kind){
       // random height (cropped), so a folder of same-shaped videos does not turn into a tidy checkerboard
       let span=Math.min(cell._span||1,cols>=6?3:cols>=4?2:1),col=0,start=0;
       const r0=cell._ratio||.5625,j0=cell._jit||1,jit=r0<1.1?j0:.86+(j0-.78)/.62*.34;   // tall ones vary a little less: they are already long
-      const rowsFor=n=>Math.max(4,Math.round(((w*n+gap*(n-1))*(cell._ratio||.5625)*(n>1?Math.min(jit,1.12):jit)+gap)/8));
+      const rowsFor=n=>Math.max(3,Math.round(((w*n+gap*(n-1))*(cell._ratio||.5625)*(n>1?Math.min(jit,1.12):jit)+gap)/8));
       while(span>1){
         let best=-1,diff=1e9;
         for(let c=0;c<=cols-span;c++){let lo=1e9,hi=0;for(let k=c;k<c+span;k++){lo=Math.min(lo,H[k]);hi=Math.max(hi,H[k]);}let d=hi-lo;
@@ -1195,7 +1216,7 @@ function thumbGrid(root,list,hover,kind){
       if(!root.isConnected)return;
       root._capture&&root._capture();
       // full screen allows bigger cards (less density) than the window
-      {const fsOn=document.fullscreenElement===document.documentElement;range[1]=fsOn?1100:640;slider.max=range[1];if(ambDens)ambDens.max=range[1];if(size>range[1])setTarget(range[1]);}
+      {const fsOn=document.fullscreenElement===document.documentElement;range[1]=fsOn?1700:1000;slider.value=toPos(size);if(ambDens)ambDens.value=toPos(size);if(size>range[1])setTarget(range[1]);paintStep&&paintStep();}
       if(ambient)return;
       const full=document.fullscreenElement===document.documentElement;
       if(full){holdCols=lastCols||0;}else if(holdCols){holdCols=0;}else return;
@@ -1787,7 +1808,9 @@ function miniLoad(w,entry){
     const dice=document.createElement('button');dice.type='button';dice.className='tile-dice photo-dice';
     dice.innerHTML=icon('dice',16);dice.title=dice.ariaLabel=t('ctxSwap');
     dice.onclick=event=>{event.stopPropagation();miniDice(w);};dice.onkeydown=event=>event.stopPropagation();
-    tile.append(dice);
+    const tools=document.createElement('div');tools.className='photo-tools';tools.append(buildDiceOrient(),dice);tile.append(tools);   // also in the detached window's full screen
+    let sleepT=0;const wake=()=>{tile.classList.add('tools-on');clearTimeout(sleepT);sleepT=setTimeout(()=>tile.classList.remove('tools-on'),2200);};
+    tile.addEventListener('pointermove',wake);tile.addEventListener('pointerdown',wake);wake();
     tile.oncontextmenu=event=>showCtx(event,entry.name,[{icon:'close',label:loaderText('Cerrar reproductor','Close player','Fechar reprodutor'),run:()=>miniClose(w)},...commonItems(entry)]);
   }else{
     tile.className='tile individual-player';
