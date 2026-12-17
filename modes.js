@@ -508,6 +508,19 @@ function thumbGrid(root,list,hover,kind){
     }
     layoutSoon();
   }
+  // the dice on a card: that card (and only that one) trades places with another of its kind, in the wall and in the side list
+  async function cellRoll(entry){
+    const still=!!(entry.gif||entry.photo),orient=diceOrient();
+    let pool=list.filter(e=>e!==entry&&(still?(e.gif||e.photo):(!e.gif&&!e.photo)));
+    if(!pool.length)return;
+    let e;
+    if(orient==='all')e=pool[Math.floor(Math.random()*pool.length)];
+    else{for(const c of cells)if(c._ratio)orientCache.set(c._entry.id,c._ratio);e=await pickByOrient(pool,orient);}
+    if(!e||list.indexOf(entry)<0)return;
+    const swapped=swapSlots(entry.id,e.id);
+    wallSwap(entry,e);
+    if(swapped){keepListScroll=true;renderList();}
+  }
   function lbSwapTo(e){
     const watching=lb&&lb.entry,swapped=watching&&e&&swapSlots(watching.id,e.id);
     if(swapped)wallSwap(watching,e);
@@ -917,6 +930,7 @@ function thumbGrid(root,list,hover,kind){
         const label=document.createElement('b');label.textContent=entry.name;
         const mk=(ico,text,fn)=>{const b=document.createElement('span');b.className='x-actbtn';b.setAttribute('role','button');b.title=text;b.innerHTML=window.icon(ico,15);b.onclick=event=>{event.stopPropagation();fn();};b.ondblclick=event=>event.stopPropagation();return b;};
         act.append(label,
+          mk('dice',xt('Cambiar solo esta tarjeta','Swap just this card','Trocar só este cartão'),()=>cellRoll(entry)),
           mk('expand',xt('Ampliar','Enlarge','Ampliar'),()=>openLightbox(entry)),
           mk('folder',xt('Mostrar en la carpeta','Show in folder','Mostrar na pasta'),()=>window.library.reveal(entry.id)),
           mk('trash',xt('Eliminar','Delete','Excluir'),()=>askTrash(entry,thumb)));
