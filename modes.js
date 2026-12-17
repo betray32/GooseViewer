@@ -344,11 +344,13 @@ function thumbGrid(root,list,hover,kind){
   const range=kind==='wall'?[40,320]:[90,480],fallback=kind==='wall'?88:150;
   let size=Number(localStorage['xCell_'+kind])||fallback,target=size,raf=0;
   const apply=()=>{
-    const before=root.scrollHeight?root.scrollTop/root.scrollHeight:0;
+    // keep the middle of the screen where it was: lay the wall out right now (not next frame) so the new height is real before the position is restored
+    const sh=root.scrollHeight,mid=sh?(root.scrollTop+root.clientHeight/2)/sh:0;
     root.style.setProperty('--cell',size.toFixed(1)+'px');
-    root.scrollTop=before*root.scrollHeight;
-    holdCols=0;slider.value=size;layoutSoon();
-    localStorage['xCell_'+kind]=Math.round(size);
+    holdCols=0;
+    if(document.activeElement!==slider)slider.value=size;   // while dragging, the slider is the one in charge: never fight it
+    if(kind==='masonry')layout();else layoutSoon();
+    if(sh&&kind==='masonry')root.scrollTop=Math.max(0,mid*root.scrollHeight-root.clientHeight/2);
   };
   const glide=()=>{
     raf=0;
