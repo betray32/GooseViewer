@@ -1298,3 +1298,7 @@ html.cursor-idle.os-full *{cursor:none!important}
 .x-main .tile.individual-player{width:100%;height:100%;min-height:0;border:0;border-radius:0;overflow:hidden}
 .x-spacer{flex:none;height:1px;display:block}
 .x-spacer[hidden]{display:none}
+
+/* huge folders: cards outside the screen are not rendered (the grid still places them), so zooming and scrolling stay light */
+.xmode-masonry .x-item,.xmode-wall .x-item{content-visibility:auto;contain-intrinsic-size:auto 160px}
+.x-item.current{outline-offset:-2px}
