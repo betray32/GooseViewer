@@ -415,7 +415,10 @@ else app.whenReady().then(() => {
       :{action:'deny'});
     // the detached player is a window of its own: its full screen is the window's (the page API does not work well in a popup)
     const miniWindows=new Set();
-    win.webContents.on('did-create-window',(child,details)=>{child._gvName=details&&details.frameName;miniWindows.add(child);child.on('closed',()=>miniWindows.delete(child));});
+    win.webContents.on('did-create-window',(child,details)=>{child._gvName=details&&details.frameName;miniWindows.add(child);
+      // in full screen the window covers the taskbar only while you are in it: click any other window and that one can go over it (unless it is pinned)
+      child.on('blur',()=>{if(!child.isDestroyed()&&child.isFullScreen()&&!child._gvPin){try{child.setAlwaysOnTop(false);}catch{}}});
+      child.on('focus',()=>{if(!child.isDestroyed()&&child.isFullScreen()){try{child.setAlwaysOnTop(true,'screen-saver');}catch{}}});child.on('closed',()=>miniWindows.delete(child));});
     const pickMini=()=>{const live=[...miniWindows].filter(m=>!m.isDestroyed());return live.find(m=>m.isFocused())||live[live.length-1]||null;};
     // "always on top" is the user's choice, window by window (off by default: other windows can go over it)
     ipcMain.removeHandler('mini-pin');

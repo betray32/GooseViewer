@@ -142,9 +142,12 @@ function xSaveProgress(entry,video){
   return false;
 }
 // Shift + drag takes the real file out of the app (desktop, a chat, a folder)
+// How much decoding a preview costs (a 4K clip is several times a small one): previews share a budget instead of all playing at once
+const xPreviewCost=v=>{const w=v.videoWidth||0;return w>=3000?5:w>=1900?2:1;};
+const X_PREVIEW_BUDGET=8;
 function xDragOut(event,id){if(event.shiftKey){event.preventDefault();window.library.dragOut(id);return true;}return false;}
 // the progress of a video playing in the main window is the starting point of its detached copy, and the other way round
-function xGrabProgress(entry){if(!entry)return;for(const v of document.querySelectorAll('video'))if(v._entry===entry&&!v.closest('.mini-win')){xSaveProgress(entry,v);break;}}
+function xGrabProgress(entry){if(!entry)return;for(const v of document.querySelectorAll('video'))if(v._entry===entry&&!v.closest('.mini-win')){xSaveProgress(entry,v);v.pause();break;}}   // the same video is not decoded twice: it plays in the detached player now
 function xPushProgress(entry,video){
   if(!entry||!video)return;xSaveProgress(entry,video);
   const t=video.currentTime;if(!(t>.3))return;
@@ -985,7 +988,10 @@ function thumbGrid(root,list,hover,kind){
   const dist=(v,m)=>{const r=v.getBoundingClientRect();return Math.abs(r.top+r.height/2-m);};
   const pick=()=>{
     tick=0;
-    const m=mid(),want=new Set($('preview').checked&&!lb?[...vis].filter(v=>v.readyState>=2).sort((a,b)=>dist(a,m)-dist(b,m)):[]);
+    const m=mid();let spent=0;
+    const ranked=$('preview').checked&&!lb?[...vis].filter(v=>v.readyState>=2).sort((a,b)=>dist(a,m)-dist(b,m)):[];
+    const want=new Set();
+    for(const v of ranked){const c=xPreviewCost(v);if(spent+c>X_PREVIEW_BUDGET&&want.size)continue;spent+=c;want.add(v);}
     for(const v of [...playing])if(!want.has(v)){playing.delete(v);if(!v.matches(':hover'))v.pause();}
     for(const v of want)if(!playing.has(v)){playing.add(v);v.play().catch(()=>playing.delete(v));}
   };

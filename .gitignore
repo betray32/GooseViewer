@@ -2,3 +2,7 @@ node_modules/
 dist/
 
 vendor/
+
+# notas locales (solo el README va al repositorio)
+*.md
+!README.md
