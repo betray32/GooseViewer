@@ -655,8 +655,11 @@ function individualPlayer(video,entry,tile,opts={}){
     if(view.z!==pctLastZ){pctLastZ=view.z;pctShow();}
     else if(pctBadge.classList.contains('on'))pctShow();
   }
-  const resize=new ResizeObserver(fit);
+  // in a detached window the viewport belongs to another document: its own window must do the watching, and a plain resize also refits
+  const viewWin=viewport.ownerDocument.defaultView||window;
+  const resize=new (viewWin.ResizeObserver||ResizeObserver)(fit);
   resize.observe(viewport);
+  if(viewWin!==window){viewWin.addEventListener('resize',fit);viewWin.addEventListener('gv-refit',fit);}
   rotate.onclick=()=>{rotations.set(entry.id,((rotations.get(entry.id)??0)+90)%360);fit();};
   for(const event of ['timeupdate','loadedmetadata','durationchange','play','pause'])video.addEventListener(event,refresh);
   const detached=doc!==document;
@@ -697,7 +700,7 @@ function individualPlayer(video,entry,tile,opts={}){
   const baseEscape=keysObj.escape;
   keysObj.escape=()=>{if(!panel.hidden){panel.toggle(false);return true;}return baseEscape();};
   tile._keys=keysObj;
-  releasePlayer=()=>{closed=true;doc.removeEventListener('fullscreenchange',fsChange);doc.removeEventListener('gv-pfull',fsChange);doc.removeEventListener('pointerdown',outsideInfo,true);if(!keepFullscreen&&doc.fullscreenElement===tile)doc.exitFullscreen().catch(()=>{});resize.disconnect();disconnect();doc.removeEventListener('pointerdown',outside,true);playerKeys=null;};
+  releasePlayer=()=>{closed=true;try{resize.disconnect();viewWin.removeEventListener('resize',fit);viewWin.removeEventListener('gv-refit',fit);}catch{}doc.removeEventListener('fullscreenchange',fsChange);doc.removeEventListener('gv-pfull',fsChange);doc.removeEventListener('pointerdown',outsideInfo,true);if(!keepFullscreen&&doc.fullscreenElement===tile)doc.exitFullscreen().catch(()=>{});resize.disconnect();disconnect();doc.removeEventListener('pointerdown',outside,true);playerKeys=null;};
   refresh();
 }
 const resumeTimes=new Map();
