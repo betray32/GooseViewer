@@ -1003,6 +1003,16 @@ function masonryMode(){
   const searching=withPhotos&&!$('images').checked&&!extraPhotos&&$('path').dataset.full;
   thumbGrid(root,list,true,'masonry');   // the bar stays so the tick can be turned off
   if(withPhotos&&!list.length){const n=wallNotice(!!searching);n.style.gridColumn='1 / -1';root.append(n);}
+  // a folder with photos but no videos: the wall shows videos, so say it and offer the photos with one click
+  else if(!withPhotos&&!list.length&&!scanning&&entries.some(entry=>entry.photo||entry.gif)){
+    const box=document.createElement('div');box.className='empty-state';box.setAttribute('role','status');
+    const art=document.createElement('div');art.className='es-art';art.innerHTML=window.icon('photo',34);
+    const h=document.createElement('h2');h.textContent=xt('Esta carpeta solo tiene fotos','This folder only has photos','Esta pasta só tem fotos');
+    const p=document.createElement('p');p.textContent=xt('El muro muestra videos. Activa el modo fotos para verlas.','The wall shows videos. Turn on photos mode to see them.','O mural mostra vídeos. Ative o modo fotos para vê-las.');
+    const go=document.createElement('button');go.type='button';go.className='es-pick';go.textContent=xt('Ver las fotos','Show the photos','Ver as fotos');
+    go.onclick=()=>root.querySelector('.x-photos')?.click();
+    box.append(art,h,p,go);box.style.gridColumn='1 / -1';root.append(box);
+  }
   if(masonryAnnounce&&!searching){
     masonryAnnounce=false;
     const n=list.filter(entry=>entry.photo||entry.gif).length;
