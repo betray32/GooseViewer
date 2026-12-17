@@ -206,15 +206,29 @@ const imgQueue={pending:[],active:0};
 function queueImage(el,url){
   imgQueue.pending.push([el,url]);pumpImages();
 }
+// the photo closest to the middle of the view is served first, so a fast scroll never leaves the visible cards waiting behind old ones
+function nearestImage(){
+  let best=-1,bestDistance=Infinity,root=null,box=null;
+  for(let i=0;i<imgQueue.pending.length;i++){
+    const el=imgQueue.pending[i][0];
+    if(!el.isConnected)continue;
+    if(!root||!root.contains(el)){root=el.closest('.xmode');box=root?root.getBoundingClientRect():{top:0,height:innerHeight};}
+    const r=el.getBoundingClientRect(),distance=Math.abs(r.top+r.height/2-(box.top+box.height/2));
+    if(distance<bestDistance){bestDistance=distance;best=i;}
+  }
+  return best;
+}
 function pumpImages(){
   while(imgQueue.active<8&&imgQueue.pending.length){
-    const [el,url]=imgQueue.pending.shift();
+    const at=nearestImage(),[el,url]=imgQueue.pending.splice(at<0?0:at,1)[0];
+    if(el._unloaded)continue;   // it left the page before its turn
     if(!el.isConnected&&el.dataset.late)continue;
     imgQueue.active++;
     let done=false;
     const finish=()=>{if(done)return;done=true;imgQueue.active=Math.max(0,imgQueue.active-1);pumpImages();};
     el.addEventListener('load',finish,{once:true});el.addEventListener('error',finish,{once:true});
     setTimeout(finish,4000);
+    el._release=finish;   // a card that leaves the screen frees its slot at once (its request is cancelled and never reports back)
     el.src=url;
   }
 }
@@ -256,7 +270,13 @@ function pumpVideos(){
 function xThumb(entry,hover,lazy){
   const gif=entry.gif||entry.photo;
   const el=document.createElement(gif?'img':'video');
-  if(gif){el.decoding='async';queueImage(el,entry.photo?'goose://'+entry.id+'/thumb':source(entry));}
+  if(gif){
+    el.decoding='async';
+    const url=entry.photo?'goose://'+entry.id+'/thumb':source(entry);
+    // in a big wall a photo is only requested when its card is near the screen (and given up again if it leaves before it arrives)
+    if(lazy&&entry.photo)el._load=()=>{if(el._queued)return;el._queued=true;queueImage(el,url);};
+    else queueImage(el,url);
+  }
   else if(lazy){el._load=()=>{if(el._queued)return;el._queued=true;queueVideo(el,source(entry),lazy);};}
   else el.src=source(entry);
   if(false){}
@@ -1129,6 +1149,10 @@ function thumbGrid(root,list,hover,kind){
     const th=cell._thumb;
     if(th&&th.tagName==='VIDEO'&&th.getAttribute('src')){th.pause();th.removeAttribute('src');th.load();th._queued=false;th._tries=0;th._unloaded=true;}
     else if(th&&th.tagName==='VIDEO'&&th._queued){th._queued=false;th._unloaded=true;}
+    else if(th&&th.tagName==='IMG'&&th._load&&!(th.complete&&th.naturalWidth>0)){   // a photo that never arrived: its request is cancelled (the browser aborts it) and asked again if the card comes back
+      if(th.getAttribute('src'))th.removeAttribute('src');
+      th._queued=false;th._unloaded=true;if(th._release){th._release();th._release=null;}
+    }
   };
   function winSync(){
     if(kind!=='masonry')return;
@@ -1338,7 +1362,7 @@ function thumbGrid(root,list,hover,kind){
         if(swapped){keepListScroll=true;renderList();}
       });
       cell.ondragstart=event=>{if(xDragOut(event,entry.id,event.altKey||event.ctrlKey||event.shiftKey))return;if(!event.altKey&&!event.ctrlKey){event.preventDefault();return;}event.dataTransfer.setData('text/plain','entry:'+entry.id);event.dataTransfer.effectAllowed='copyMove';};   // a plain drag moves the wall; Alt (or Ctrl) takes the card
-      if(thumb.tagName==='VIDEO')lazyVideos.observe(thumb);
+      if(thumb.tagName==='VIDEO'||thumb._load)lazyVideos.observe(thumb);
       if(kind==='masonry'){
         {const h=xHash(entry.id),r=h%100;cell._span=at===0?2:r<10?3:r<42?2:1;cell._jit=.78+((h>>>8)%100)/100*.62;}cell._entry=entry;
         if(root.classList.contains('x-bloom'))cell.style.setProperty('--i',Math.min(at,30));

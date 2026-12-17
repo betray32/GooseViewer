@@ -106,8 +106,15 @@ function fileResponse(entry, request){
 const thumbCache = new Map();
 let thumbActive = 0;
 const thumbWaiting = [];
-const thumbSlot = () => new Promise(resolve => { if (thumbActive < 3){ thumbActive++; resolve(); } else thumbWaiting.push(resolve); });
-const thumbDone = () => { const next = thumbWaiting.shift(); if (next) next(); else thumbActive--; };
+// The newest request goes first (what the user is looking at now), and a request the page already gave up on never takes a slot.
+const thumbSlot = signal => new Promise(resolve => {
+  if (signal?.aborted) return resolve(false);
+  if (thumbActive < 4){ thumbActive++; return resolve(true); }
+  const turn = ok => resolve(ok);
+  thumbWaiting.push(turn);
+  signal?.addEventListener('abort',() => { const at = thumbWaiting.indexOf(turn); if (at >= 0){ thumbWaiting.splice(at,1); resolve(false); } },{once:true});
+});
+const thumbDone = () => { const next = thumbWaiting.pop(); if (next) next(true); else thumbActive--; };
 // A still frame for formats the browser cannot decode (VOB, m2ts, ...): ffmpeg grabs one, kept in memory
 const frameCache=new Map();let frameBusy=0;const frameWait=[];
 async function frameResponse(entry, request){
@@ -135,7 +142,7 @@ async function frameResponse(entry, request){
 async function thumbResponse(entry, request){
   let data = thumbCache.get(entry.id);
   if (!data){
-    await thumbSlot();
+    if (!(await thumbSlot(request.signal))) return new Response(null,{status:499});
     try{
       if (request.signal.aborted) return new Response(null,{status:499});
       // Windows/macOS: OS thumbnail provider, exactly as before.
