@@ -331,9 +331,11 @@ function carouselMode(){
   mountPlayer(entry);
   xCleanup.push(()=>{releaseCurrent();releaseCurrent=()=>{};clearTimeout(holdTimer);});
   strip=document.createElement('div');strip.className='x-strip';
-  const list=ordered(),pos=Math.max(0,list.indexOf(entry));
+  // a folder can hold tens of thousands of videos: only a window of thumbnails exists at a time, two spacers keep the strip's real length
+  const SLOT=90,HALF=100,OFF=48;   // a thumbnail is 84px + a 6px gap; OFF = padding + switch + gap before the first one
+  let list=ordered(),listIdx=new Map(),wStart=0,wEnd=0;
+  const reindex=()=>{listIdx=new Map(list.map((it,i)=>[it.id,i]));};reindex();
   let listKey=list.map(item=>item.id).join();
-  // every video is in the strip; the thumbnails are only made (through the load queue) while their cell is near the visible part
   // the thumbnails in view play (muted) while the strip toggle is on; the ones scrolled out of view stop
   const playing=new IntersectionObserver(items=>{
     for(const e of items){const v=e.target;v._vis=e.isIntersecting;if(v._vis&&anim&&!hold)v.play().catch(()=>{});else v.pause();}
@@ -346,22 +348,15 @@ function carouselMode(){
   // a thumbnail that was reloaded (the load queue retries slow ones) picks the animation up again by itself
   const sweep=setInterval(()=>{if(!anim||hold)return;for(const v of strip.querySelectorAll('video'))if(v._vis&&v.paused&&v.readyState>=1)v.play().catch(()=>{});},1500);
   xCleanup.push(()=>{playing.disconnect();clearInterval(sweep);});
+  // thumbnails are only made (through the load queue) while their cell is near the visible part
   const near=new IntersectionObserver(items=>{
     for(const e of items){
       if(!e.isIntersecting)continue;
       near.unobserve(e.target);
-      const cell=e.target,make=()=>{const thumb=xThumb(cell._item,false,()=>{});cell.append(thumb);if(thumb._load)thumb._load();watch(thumb);};
+      const cell=e.target,make=()=>{if(!cell.isConnected||cell._thumb)return;const thumb=xThumb(cell._item,false,()=>{});cell._thumb=thumb;cell.append(thumb);if(thumb._load)thumb._load();watch(thumb);};
       if(hold&&cell.classList.contains('current'))held.push(make);else make();
     }
   },{root:strip,rootMargin:'0px 600px'});
-  for(let at=0;at<list.length;at++){
-    const item=list[at],cell=document.createElement('button');
-    cell.type='button';cell.className='x-cell'+(item===entry?' current':'');cell.title=item.name;cell._item=item;
-    cell.onclick=()=>{index=entries.indexOf(item);render();};
-    cell.ondblclick=()=>openSingle(item);
-    strip.append(cell);
-    if(item===entry){const thumb=xThumb(item);cell.append(thumb);watch(thumb);}else near.observe(cell);   // (this one starts with the page, before the big player exists)
-  }
   xCleanup.push(()=>near.disconnect());
   // switch for the thumbnails' animation (this mode only; remembered)
   const toggle=document.createElement('button');toggle.type='button';toggle.className='x-anim-toggle';
@@ -373,25 +368,63 @@ function carouselMode(){
     event.stopPropagation();anim=!anim;localStorage.xCarouselAnim=anim?'1':'0';paint();
     for(const v of strip.querySelectorAll('video')){if(anim&&v._vis&&!hold)v.play().catch(()=>{});else v.pause();}
   };
-  paint();strip.prepend(toggle);
+  paint();
+  const spL=document.createElement('i'),spR=document.createElement('i');spL.className=spR.className='x-spacer';
+  const cells=new Map();   // id -> cell, only for the window
+  const makeCell=item=>{
+    const cell=document.createElement('button');
+    cell.type='button';cell.className='x-cell'+(item===entries[index]?' current':'');cell.title=item.name;cell._item=item;
+    cell.onclick=()=>{index=entries.indexOf(item);render();};
+    cell.ondblclick=()=>openSingle(item);
+    near.observe(cell);return cell;
+  };
+  const dropCell=cell=>{
+    near.unobserve(cell);
+    const v=cell.querySelector('video');if(v){playing.unobserve(v);v.pause();v.removeAttribute('src');v.load();}
+  };
+  const showWindow=at=>{
+    const n=list.length,start=Math.max(0,Math.min(at-HALF,n-2*HALF)),end=Math.min(n,start+2*HALF);
+    const wanted=[],keep=new Set();
+    for(let k=start;k<end;k++){
+      const it=list[k];keep.add(it.id);
+      let cell=cells.get(it.id);if(!cell){cell=makeCell(it);cells.set(it.id,cell);}
+      wanted.push(cell);
+    }
+    for(const [id,cell] of cells)if(!keep.has(id)){dropCell(cell);cells.delete(id);}
+    wStart=start;wEnd=end;
+    spL.style.width=Math.max(0,start*SLOT-6)+'px';spL.hidden=start===0;
+    spR.style.width=Math.max(0,(n-end)*SLOT-6)+'px';spR.hidden=end>=n;
+    const now=[...strip.children].filter(el=>el.classList.contains('x-cell'));
+    if(now.length!==wanted.length||now.some((el,k)=>el!==wanted[k]))strip.replaceChildren(toggle,spL,...wanted,spR);
+  };
+  showWindow(Math.max(0,list.indexOf(entries[index])));
   root.append(stageBox,strip);
+  // scrolling far moves the window along
+  let scrollRaf=0;
+  strip.addEventListener('scroll',()=>{
+    if(scrollRaf)return;
+    scrollRaf=requestAnimationFrame(()=>{
+      scrollRaf=0;
+      const mid=Math.floor((strip.scrollLeft+strip.clientWidth/2-OFF)/SLOT);
+      if((mid<wStart+30&&wStart>0)||(mid>wEnd-30&&wEnd<list.length))showWindow(Math.max(0,Math.min(list.length-1,mid)));
+    });
+  },{passive:true});
   // moving to another video only swaps the big player and the highlighted thumbnail: the strip, its loaded thumbnails and the animation stay as they are
   window.xCarouselSwap=()=>{
     const item=entries[index];
     if(!item||!root.isConnected)return false;
     const now=ordered(),nowKey=now.map(it=>it.id).join();
-    if(nowKey!==listKey){
-      // the dice only trades two videos: move just those two thumbnails; anything else changed (new list) rebuilds as before
-      const have=new Map([...strip.querySelectorAll('.x-cell')].map(c=>[c._item.id,c]));
-      if(now.length!==have.size||now.some(it=>!have.has(it.id)))return false;
-      now.forEach((it,at)=>{const cellAt=strip.children[at+1];const want=have.get(it.id);if(cellAt!==want)strip.insertBefore(want,cellAt);});
-      listKey=nowKey;
-    }
-    const cell=[...strip.querySelectorAll('.x-cell')].find(c=>c._item===item);
-    if(!cell)return false;
+    let changed=false;
+    if(nowKey!==listKey){list=now;listKey=nowKey;reindex();changed=true;}   // the dice (or a shuffle) changed the order
+    const at=listIdx.get(item.id);if(at===undefined)return false;
+    const was=strip.scrollLeft;
+    if(changed||at<wStart||at>=wEnd)showWindow(at);
+    const cell=cells.get(item.id);if(!cell)return false;
     mountPlayer(item);
     strip.querySelector('.x-cell.current')?.classList.remove('current');cell.classList.add('current');
-    cell.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'});
+    const target=OFF+at*SLOT+42-strip.clientWidth/2;
+    if(Math.abs(target-was)>strip.clientWidth*1.5)strip.scrollLeft=Math.max(0,target);   // far away: jump
+    else cell.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'});
     activeId=item.id;try{markCurrent();}catch{}
     return true;
   };
@@ -404,7 +437,7 @@ function carouselMode(){
     const now=performance.now();if(now-lock<380||Math.abs(event.deltaY)<8)return;
     lock=now;advance(event.deltaY>0?1:-1);
   },{passive:false});
-  requestAnimationFrame(()=>strip.querySelector('.current')?.scrollIntoView({inline:'center',block:'nearest'}));
+  requestAnimationFrame(()=>{const at=list.indexOf(entries[index]);if(at>=0)strip.scrollLeft=Math.max(0,OFF+at*SLOT+42-strip.clientWidth/2);});
   return root;
 }
 
