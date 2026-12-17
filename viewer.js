@@ -1716,7 +1716,7 @@ function loaderHide(){
   setTimeout(()=>{if(loader.el.classList.contains('out')){loader.el.hidden=true;loader.el.classList.remove('out');}},260);
 }
 // a folder with photos and no videos opens in photos mode by itself (only for that folder: the saved preference stays "videos only")
-var sessionPhotos='',autoSwitched=false;
+var sessionPhotos='',autoSwitched=false,imagesBefore=null;
 const photoWallOn=()=>localStorage.xMasonryPhotos==='1'||(sessionPhotos!==''&&sessionPhotos===($('path').dataset.full||''));
 var lastAdaptPath='';
 async function adaptToFolder(token){
@@ -1735,6 +1735,8 @@ async function adaptToFolder(token){
   }
   if(!photos.length)return;
   sessionPhotos=$('path').dataset.full||'';autoSwitched=true;
+  if(imagesBefore===null)imagesBefore=$('images').checked;
+  $('images').checked=true;   // for this folder the images are its content: the option shows it (the saved preference is untouched)
   if(typeof masonryShuffledToken!=='undefined')masonryShuffledToken=scanToken;
   shuffleLibrary(undefined,false);
   $('status').textContent=entries.length+' '+t('files');
@@ -1742,6 +1744,8 @@ async function adaptToFolder(token){
   renderList();
 }
 async function scan(){
+  // leaving a photos-only folder: the images option goes back to what the user had saved
+  if(sessionPhotos!==''&&sessionPhotos!==($('path').dataset.full||'')&&imagesBefore!==null){$('images').checked=imagesBefore;imagesBefore=null;}
   const token=++scanToken;
   loaderShow();
   extraPhotos=false;
@@ -2035,6 +2039,8 @@ $('shuffleLoad').onchange=()=>saveFilterPreference('shuffleLoad');
 $('nested').onchange=event=>{saveFilterPreference(event.currentTarget.id);if($('path').dataset.full)scan();};
 $('images').onchange=async event=>{
   saveFilterPreference('images');
+  if(!$('images').checked)sessionPhotos='';   // the user turned images off by hand: this folder follows that too
+  imagesBefore=null;
   if(!$('path').dataset.full)return;
   // photos already in memory (found with the option on, or by the photos wall): showing or hiding them is only a filter, no new scan
   const have=entries.some(entry=>entry.gif||entry.photo);
