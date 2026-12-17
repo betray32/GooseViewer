@@ -702,6 +702,15 @@ function thumbGrid(root,list,hover,kind){
       window.addEventListener('resize',place);
       el._unfollow=()=>{follow.disconnect();window.removeEventListener('resize',place);};
       el.addEventListener('click',event=>{if(event.target===el||event.target.classList.contains('x-lb-stage'))closeLightbox();});
+      // a card from the side list, the carousel or the wall dropped on the viewer plays here
+      el.addEventListener('dragover',event=>{if(event.dataTransfer&&[...event.dataTransfer.types].includes('text/plain')){event.preventDefault();event.dataTransfer.dropEffect='copy';el.classList.add('x-drop');}});
+      el.addEventListener('dragleave',event=>{if(!event.relatedTarget||!el.contains(event.relatedTarget))el.classList.remove('x-drop');});
+      el.addEventListener('drop',event=>{
+        el.classList.remove('x-drop');
+        const d=event.dataTransfer.getData('text/plain');if(!d.startsWith('entry:'))return;
+        const dropped=entries.find(x=>x.id===d.slice(6));if(!dropped||!list.includes(dropped)||(lb&&lb.entry===dropped))return;
+        event.preventDefault();event.stopPropagation();lbSwapTo(dropped);
+      });
       // photos and GIFs in the viewer: same right-click menu (videos have the player's own)
       el.addEventListener('contextmenu',event=>{
         if(!lb||lb.release||event.target.closest('button'))return;

@@ -1388,3 +1388,5 @@ html.cursor-idle.os-full *{cursor:none!important}
 /* huge folders: cards outside the screen are not rendered (the grid still places them), so zooming and scrolling stay light */
 .xmode-masonry .x-item,.xmode-wall .x-item{content-visibility:auto;contain-intrinsic-size:auto 160px}
 .x-item.current{outline-offset:-2px}
+
+.x-lightbox.x-drop{outline:3px dashed var(--accent-2,var(--accent));outline-offset:-10px}
