@@ -300,17 +300,27 @@ function feedMode(){
 function carouselMode(){
   const entry=entries[index],root=xRoot('carousel');
   const stageBox=document.createElement('div');stageBox.className='x-main';
-  let media;
-  if(entry.gif||entry.photo){media=xPlayer(entry);stageBox.append(media,xCaption(entry));}
-  else{
-    // the very same player as Individual: seek bar, speed, zoom, frame step, rotate, dice, volume memory and shortcuts
-    media=makeMedia(entry);media._entry=entry;
-    const tile=document.createElement('div');tile.className='tile individual-player';
-    stageBox.append(tile);
-    individualPlayer(media,entry,tile);
-  }
+  // the big player: a photo gets the simple viewer, a video the very same player as Individual (seek bar, speed, zoom, frame step, rotate, dice, volume memory, shortcuts)
+  let releaseCurrent=()=>{};
+  const mountPlayer=item=>{
+    releaseCurrent();releaseCurrent=()=>{};
+    for(const v of stageBox.querySelectorAll('video')){v.pause();v.removeAttribute('src');v.load();}
+    stageBox.replaceChildren();
+    if(item.gif||item.photo){
+      const m=xPlayer(item);stageBox.append(m,xCaption(item));
+      const timer=setTimeout(()=>advance(1,false),7000);releaseCurrent=()=>clearTimeout(timer);   // photos move on by themselves
+    }else{
+      const m=makeMedia(item);m._entry=item;
+      const tile=document.createElement('div');tile.className='tile individual-player';
+      stageBox.append(tile);
+      const keep=releasePlayer;individualPlayer(m,item,tile);
+      releaseCurrent=releasePlayer;releasePlayer=keep;   // the player's own clean-up is ours to run, the mode keeps the global one
+    }
+  };
+  mountPlayer(entry);
+  xCleanup.push(()=>{releaseCurrent();releaseCurrent=()=>{};});
   const strip=document.createElement('div');strip.className='x-strip';
-  const list=ordered(),pos=Math.max(0,list.indexOf(entry));
+  const list=ordered(),pos=Math.max(0,list.indexOf(entry)),listKey=list.map(item=>item.id).join();
   // every video is in the strip; the thumbnails are only made (through the load queue) while their cell is near the visible part
   // the thumbnails in view play (muted) while the strip toggle is on; the ones scrolled out of view stop
   let anim=localStorage.xCarouselAnim!=='0';
@@ -354,6 +364,19 @@ function carouselMode(){
   };
   paint();strip.prepend(toggle);
   root.append(stageBox,strip);
+  // moving to another video only swaps the big player and the highlighted thumbnail: the strip, its loaded thumbnails and the animation stay as they are
+  window.xCarouselSwap=()=>{
+    const item=entries[index];
+    if(!item||!root.isConnected||ordered().map(it=>it.id).join()!==listKey)return false;
+    const cell=[...strip.querySelectorAll('.x-cell')].find(c=>c._item===item);
+    if(!cell)return false;
+    mountPlayer(item);
+    strip.querySelector('.x-cell.current')?.classList.remove('current');cell.classList.add('current');
+    cell.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'});
+    activeId=item.id;try{markCurrent();}catch{}
+    return true;
+  };
+  xCleanup.push(()=>{window.xCarouselSwap=null;});
   // mouse wheel moves through the videos: down = next, up = previous
   let lock=0;
   root.addEventListener('wheel',event=>{
@@ -362,7 +385,6 @@ function carouselMode(){
     const now=performance.now();if(now-lock<380||Math.abs(event.deltaY)<8)return;
     lock=now;advance(event.deltaY>0?1:-1);
   },{passive:false});
-  if(entry.gif||entry.photo)xAutoNext(media,entry);   // videos advance through their own player
   requestAnimationFrame(()=>strip.querySelector('.current')?.scrollIntoView({inline:'center',block:'nearest'}));
   return root;
 }

@@ -804,6 +804,8 @@ function render(){
   const fsTile=document.fullscreenElement;
   const carryFs=Boolean(fsTile&&!mosaic&&!browsing&&fsTile.parentNode===$('stage'));
   keepFullscreen=carryFs;
+  // Carousel: going to another video does not rebuild the whole strip
+  if(!carryFs&&!mosaic&&!browsing&&extraMode==='carousel'&&typeof window.xCarouselSwap==='function'&&window.xCarouselSwap())return;
   releasePlayer();releasePlayer=()=>{};keepFullscreen=false;
   for(const video of $('stage').querySelectorAll('video')){
     if(video._solo&&typeof xSaveProgress==='function'&&xSaveProgress(video._entry,video))resumeTimes.set(video._entry.id,xProgressMap.get(video._entry.id));
