@@ -1280,15 +1280,3 @@ html.cursor-idle.os-full *{cursor:none!important}
 /* icon-only reset chip (zoom): the icon sits dead centre like the other controls */
 .reset-chip.icon-only{display:inline-grid!important;place-items:center;gap:0;padding:2px 6px!important}
 .reset-chip.icon-only[hidden]{display:none!important}
-
-/* scan options as three small square toggles */
-.scan-ticks{display:inline-flex;align-items:center;gap:4px;padding:3px;border-radius:12px;background:color-mix(in srgb,var(--panel-2) 80%,transparent);border:1px solid var(--line-card,#ffffff22)}
-.scan-tick{position:relative;display:grid;place-items:center;width:32px;height:32px;padding:0;border-radius:9px;border:1px solid transparent;background:transparent;color:var(--text-muted);cursor:pointer;transition:background .15s,color .15s,border-color .15s}
-.scan-tick:hover{color:var(--text);background:color-mix(in srgb,var(--accent) 18%,transparent)}
-.scan-tick[aria-pressed=true]{color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent-2,var(--accent)));border-color:var(--accent-line,transparent)}
-.scan-tick:focus-visible{outline:2px solid var(--accent-2,var(--accent));outline-offset:1px}
-.scan-tick svg{display:block}
-.st-check{position:absolute;right:-3px;bottom:-3px;display:grid;place-items:center;width:13px;height:13px;border-radius:4px;background:var(--panel);color:var(--accent-2,var(--accent));border:1px solid var(--accent-line,currentColor);opacity:0;transform:scale(.6);transition:opacity .15s,transform .15s}
-.scan-tick[aria-pressed=true] .st-check{opacity:1;transform:none}
-@media (prefers-reduced-motion:reduce){.scan-tick,.st-check{transition:none}}
-#scanOpts[hidden]{display:none!important}
