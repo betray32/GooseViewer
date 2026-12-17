@@ -988,7 +988,9 @@ function rerollSlot(i){
   const pool=all.filter(({entry})=>(noVideos||(!entry.gif&&!entry.photo))&&!slots.includes(entry));
   if(!pool.length){toast(t('empty'));return;}
   for(const video of old.querySelectorAll('video')){video.removeAttribute('src');video.load();}
+  const was=slots[i];
   slots[i]=pool[Math.floor(Math.random()*pool.length)].entry;
+  if(was&&swapSlots(was.id,slots[i].id)){keepListScroll=true;renderList();}   // the library list swaps just that card too
   old.replaceWith(buildTile(i));
   fitColumns();
 }
@@ -1198,7 +1200,9 @@ function spinWhileLoading(host,media){
   for(const ev of events)media.addEventListener(ev,stop);
   const timer=setTimeout(stop,25000);
 }
+var masonryTopOnce=false;   // the wall was just reshuffled with nobody leading: it opens from the top
 function shuffleLibrary(exclude,firstId){
+  if(firstId===false)masonryTopOnce=true;
   const ids=shuffle(entries.map(entry=>entry.id));
   // the video in the foreground (or the one just picked) leads the new order everywhere
   // firstId===false: nobody leads (the Masonry wall reshuffles every card, including the highlighted one)
@@ -2111,7 +2115,7 @@ $('reset').onclick=()=>{
 $('resetDialog').onclose=()=>{
   if($('resetDialog').returnValue==='reset') clearSelection(true);
 };
-$('browse').onclick=()=>{returnView=null;browsing=true;centerOnce=!libraryToTop;render();renderList();if(libraryToTop){libraryToTop=false;$('list').scrollTop=0;}};
+$('browse').onclick=()=>{returnView=null;browsing=true;centerOnce=true;libraryToTop=false;render();renderList();};   // the selected card is brought into view only when it is further down; near the top the list starts at the top
 $('single').onclick=()=>{browsing=false;mosaic=false;render();};
 $('mosaic').onclick=()=>{
   const fromSingle=!browsing&&!mosaic;

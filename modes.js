@@ -967,7 +967,9 @@ function thumbGrid(root,list,hover,kind){
   }else if(kind==='masonry'&&!root.classList.contains('x-bloom')){
     // coming back to the wall: bring the selected video into view (it keeps its highlight)
     const chosen=entries[index],at=list.indexOf(chosen);
-    if(at>6){
+    // a freshly shuffled wall opens at the top; coming back with a card lower down keeps it in view
+    const fresh=masonryTopOnce;masonryTopOnce=false;
+    if(at>6&&!fresh){
       while(shown<=at+8&&shown<list.length)more();
       const cell=cells.find(c=>c._entry===chosen);
       if(cell){
