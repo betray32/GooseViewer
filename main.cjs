@@ -415,15 +415,25 @@ else app.whenReady().then(() => {
       :{action:'deny'});
     // the detached player is a window of its own: its full screen is the window's (the page API does not work well in a popup)
     const miniWindows=new Set();
-    win.webContents.on('did-create-window',child=>{miniWindows.add(child);child.on('closed',()=>miniWindows.delete(child));});
+    win.webContents.on('did-create-window',(child,details)=>{child._gvName=details&&details.frameName;miniWindows.add(child);child.on('closed',()=>miniWindows.delete(child));});
     const pickMini=()=>{const live=[...miniWindows].filter(m=>!m.isDestroyed());return live.find(m=>m.isFocused())||live[live.length-1]||null;};
+    // "always on top" is the user's choice, window by window (off by default: other windows can go over it)
+    ipcMain.removeHandler('mini-pin');
+    ipcMain.handle('mini-pin',(event,name,on)=>{
+      if(event.sender!==win.webContents)return false;
+      const m=[...miniWindows].find(x=>!x.isDestroyed()&&x._gvName===name);
+      if(!m)return false;
+      m._gvPin=!!on;
+      try{m.setAlwaysOnTop(!!on||m.isFullScreen(),m.isFullScreen()?'screen-saver':'floating');}catch{}
+      return !!on;
+    });
     ipcMain.removeHandler('mini-fullscreen');
     ipcMain.handle('mini-fullscreen',(event,want)=>{
       const miniWindow=pickMini();
       if(event.sender!==win.webContents||!miniWindow)return false;
       const on=typeof want==='boolean'?want:!miniWindow.isFullScreen();
       miniWindow.setFullScreen(on);
-      try{miniWindow.setAlwaysOnTop(on,'screen-saver');}catch{}   // above the Windows taskbar only while in full screen; otherwise it is a normal window
+      try{if(on)miniWindow.setAlwaysOnTop(true,'screen-saver');else miniWindow.setAlwaysOnTop(!!miniWindow._gvPin,'floating');}catch{}   // above the Windows taskbar only while in full screen; otherwise it is a normal window
       return on;
     });
     win.webContents.on('will-navigate',event=>event.preventDefault());

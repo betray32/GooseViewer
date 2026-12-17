@@ -1319,6 +1319,14 @@ html.cursor-idle,html.cursor-idle *{cursor:none!important}
 .mini-pop{display:grid;place-items:center;width:26px;height:26px;padding:0;border-radius:50%;border:1px solid transparent;background:transparent;color:var(--text);cursor:pointer}
 .mini-pop:hover{background:color-mix(in srgb,var(--accent) 45%,transparent)}
 .mini-pop:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.mini-pin{display:none;place-items:center;width:26px;height:26px;padding:0;border-radius:50%;border:1px solid transparent;background:transparent;color:var(--text-muted,var(--text));cursor:pointer}
+.mini-win:not(.mini-os) .mini-pin{display:none!important}
+.mini-win.mini-os .mini-pin{display:grid}
+.mini-pin:hover{background:color-mix(in srgb,var(--accent) 35%,transparent);color:var(--text)}
+.mini-pin.on{background:linear-gradient(135deg,var(--accent),var(--accent-2,var(--accent)));color:#fff;border-color:var(--accent-line,transparent)}
+.mini-pin.on svg{transform:rotate(-30deg)}
+.mini-pin:focus-visible{outline:2px solid var(--accent-2,var(--accent));outline-offset:1px}
+@media (prefers-reduced-motion:no-preference){.mini-pin svg{transition:transform .18s}}
 .mini-win.mini-os{position:fixed;inset:0;left:0!important;top:0!important;width:100vw!important;height:100vh!important;border-radius:0;border:0;box-shadow:none;animation:none}
 .mini-win.mini-os .mini-rs,.mini-win.mini-os .mini-close{display:none}
 .mini-win.mini-os .mini-bar{cursor:default}

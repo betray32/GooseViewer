@@ -1757,6 +1757,18 @@ function miniLoad(w,entry){
   spinWhileLoading(tile,media);
 }
 const MINI_SVG=d=>'<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
+// "always on top": only for the detached window of its own, off unless the user turns it on (remembered)
+function miniPaintPin(w){
+  if(!w.pin)return;
+  const on=!!w.pinned,label=on?loaderText('Siempre encima: activado (clic para quitar)','Always on top: on (click to turn off)','Sempre por cima: ativado (clique para desativar)'):loaderText('Mantener siempre encima de otras ventanas','Keep above other windows','Manter sempre acima das outras janelas');
+  w.pin.innerHTML=MINI_SVG('<path d="M12 17v5"/><path d="M9 3h6l-1 6 3 3v2H7v-2l3-3z"/>');
+  w.pin.title=label;w.pin.setAttribute('aria-label',label);w.pin.setAttribute('aria-pressed',on);w.pin.classList.toggle('on',on);
+}
+function miniSetPin(w,on){
+  w.pinned=!!on;localStorage.xMiniPin=on?'1':'0';
+  if(w.os)window.library.miniPin('gv-mini-'+w.id,w.pinned);
+  miniPaintPin(w);
+}
 function miniPaintPop(w){
   const out=!!w.os,label=out?loaderText('Volver a la app','Back into the app','Voltar ao app'):loaderText('Sacar a una ventana (para otra pantalla)','Pop out to a window (for another screen)','Abrir em janela (para outra tela)');
   w.pop.innerHTML=MINI_SVG(out?'<rect x="3" y="4" width="18" height="14" rx="2"/><path d="m9 10 3 3 3-3"/>':'<rect x="3" y="7" width="14" height="13" rx="2"/><path d="M13 3h8v8M21 3l-9 9"/>');
@@ -1791,6 +1803,8 @@ function miniPop(w){
   const video=w.body.querySelector('video');if(video&&entry)xSaveProgress(entry,video);
   if(w.release){w.release();w.release=null;}
   w.os=win;w.el.classList.add('mini-os');
+  w.pinned=localStorage.xMiniPin==='1';miniPaintPin(w);
+  if(w.pinned)setTimeout(()=>window.library.miniPin('gv-mini-'+w.id,true),400);
   doc.body.append(w.el);
   w.watch=setInterval(()=>{if(win.closed)miniClose(w);},600);
   miniPaintPop(w);
@@ -1848,7 +1862,10 @@ function openMini(entry){
   close.onclick=()=>miniClose(w);
   const pop=document.createElement('button');pop.type='button';pop.className='mini-pop';
   pop.onclick=()=>{if(w.os)miniDock(w);else miniPop(w);};
-  bar.append(grip,title,pop,close);
+  const pin=document.createElement('button');pin.type='button';pin.className='mini-pin';
+  pin.onclick=()=>miniSetPin(w,!w.pinned);
+  w.pin=pin;
+  bar.append(grip,title,pin,pop,close);
   const body=document.createElement('div');body.className='mini-body';
   el.append(bar,body);
   const g=miniGeometry();

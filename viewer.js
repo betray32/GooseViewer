@@ -1492,7 +1492,7 @@ function bindCtx(d){
   d.addEventListener('pointerdown',event=>{if(ctxMenu&&!ctxMenu.contains(event.target)){closeCtx();if(event.button===0)swallow=performance.now();}},true);
   // the click that closes the menu only closes it (it does not also pause, open or select what was under it)
   d.addEventListener('click',event=>{if(swallow&&performance.now()-swallow<600){swallow=0;event.stopPropagation();event.preventDefault();}},true);
-  d.addEventListener('contextmenu',event=>{if(ctxMenu&&!ctxMenu.contains(event.target))closeCtx();},true);
+  d.addEventListener('contextmenu',event=>{ctxDoc=d;if(ctxMenu&&!ctxMenu.contains(event.target))closeCtx();},true);
   win.addEventListener('blur',closeCtx);win.addEventListener('resize',closeCtx);d.addEventListener('fullscreenchange',closeCtx);
   d.addEventListener('scroll',closeCtx,true);
   d.addEventListener('keydown',event=>{
@@ -1536,6 +1536,9 @@ async function loadFolderOf(entry){
 function closeAllMinis(){if(typeof miniWins!=='undefined')for(const w of [...miniWins])miniClose(w);}
 function commonItems(entry){
   const detach=[{icon:'detach',label:loaderText('Desacoplar','Detach','Desacoplar'),run:()=>openMini(entry)}];
+  // inside a detached window of its own the menu also offers "always on top" (off by default)
+  const own=typeof miniWins!=='undefined'?[...miniWins].find(w=>w.os&&w.os.document===ctxDoc):null;
+  if(own)detach.push({icon:'detach',label:(own.pinned?'✓ ':'')+loaderText('Siempre encima','Always on top','Sempre por cima'),run:()=>miniSetPin(own,!own.pinned)});
   return ['-',...detach,
     {icon:'folder',label:loaderText('Cargar la carpeta de este video','Load this video\'s folder','Carregar a pasta deste vídeo'),run:()=>loadFolderOf(entry)},
     {icon:'folder',label:t('reveal'),run:()=>window.library.reveal(entry.id)},
