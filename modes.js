@@ -152,10 +152,17 @@ function xDragOut(event,id,always=true){
   if(always||event.shiftKey){event.preventDefault();xNativeId=id;window.library.dragOut(id);return true;}
   return false;
 }
-const xDragHas=event=>!!event.dataTransfer&&([...event.dataTransfer.types].includes('text/plain')||(xNativeId!==''&&[...event.dataTransfer.types].includes('Files')));
-const xDragText=event=>{const d=event.dataTransfer?event.dataTransfer.getData('text/plain'):'';return d||(xNativeId?'entry:'+xNativeId:'');};
+const xDragHas=event=>!!event.dataTransfer&&([...event.dataTransfer.types].includes('text/plain')||[...event.dataTransfer.types].includes('Files'));
+// the OS drag carries the file: its entry is the remembered one, or the one with that very name and size
+const xDragText=event=>{
+  const d=event.dataTransfer?event.dataTransfer.getData('text/plain'):'';if(d)return d;
+  const f=event.dataTransfer&&event.dataTransfer.files&&event.dataTransfer.files[0];
+  const hit=f&&entries.find(x=>x.name===f.name&&x.bytes===f.size);
+  if(hit)return 'entry:'+hit.id;
+  return xNativeId?'entry:'+xNativeId:'';
+};
 document.addEventListener('drop',()=>setTimeout(()=>{xNativeId='';},0),true);
-for(const ev of ['mousemove','pointerdown','keydown'])document.addEventListener(ev,()=>{xNativeId='';},true);
+for(const ev of ['pointerdown','keydown'])document.addEventListener(ev,()=>{xNativeId='';},true);
 // the progress of a video playing in the main window is the starting point of its detached copy, and the other way round
 function xGrabProgress(entry){if(!entry)return;for(const v of document.querySelectorAll('video'))if(v._entry===entry&&!v.closest('.mini-win')){xSaveProgress(entry,v);v.pause();break;}}   // the same video is not decoded twice: it plays in the detached player now
 function xPushProgress(entry,video){
