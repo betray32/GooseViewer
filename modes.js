@@ -410,7 +410,7 @@ function carouselMode(){
     });
   },{passive:true});
   // moving to another video only swaps the big player and the highlighted thumbnail: the strip, its loaded thumbnails and the animation stay as they are
-  window.xCarouselSwap=()=>{
+  window.xCarouselSwap=onlyStrip=>{
     const item=entries[index];
     if(!item||!root.isConnected)return false;
     const now=ordered(),nowKey=now.map(it=>it.id).join();
@@ -420,6 +420,7 @@ function carouselMode(){
     const was=strip.scrollLeft;
     if(changed||at<wStart||at>=wEnd)showWindow(at);
     const cell=cells.get(item.id);if(!cell)return false;
+    if(onlyStrip){strip.querySelector('.x-cell.current')?.classList.remove('current');cell.classList.add('current');return true;}   // a filter or the order changed: the strip follows, the video keeps playing
     mountPlayer(item);
     strip.querySelector('.x-cell.current')?.classList.remove('current');cell.classList.add('current');
     const target=OFF+at*SLOT+42-strip.clientWidth/2;

@@ -1325,13 +1325,15 @@ $('deleteDialog').addEventListener('close',async()=>{
   finally{$('deleteSelected').disabled=!selectedIds.size;}
 });
 $('top').onclick=()=>$('list').scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
-for(const id of ['size','date','type'])$(id).onchange=()=>{saveFilterPreference(id);syncSizeRange();renderList();};
+// filters and the order also refresh the Carousel strip (only the strip: the video that is playing is left alone)
+function refreshStage(){if(!browsing&&!mosaic&&extraMode==='carousel'&&typeof window.xCarouselSwap==='function')window.xCarouselSwap(true);}
+for(const id of ['size','date','type'])$(id).onchange=()=>{saveFilterPreference(id);syncSizeRange();renderList();refreshStage();};
 let sizeTimer=0;
-for(const id of ['sizeMin','sizeMax'])$(id).oninput=()=>{saveFilterPreference(id);clearTimeout(sizeTimer);sizeTimer=setTimeout(renderList,300);};
+for(const id of ['sizeMin','sizeMax'])$(id).oninput=()=>{saveFilterPreference(id);clearTimeout(sizeTimer);sizeTimer=setTimeout(()=>{renderList();refreshStage();},300);};
 $('sort').onchange=()=>{
   saveFilterPreference('sort');
   if($('sort').value==='shuffle'&&!gridOrder.size){shuffleLibrary();return;}
-  renderList();
+  renderList();refreshStage();
 };
 
 
@@ -2156,7 +2158,7 @@ $('count').onchange=()=>{for(let i=0;i<Number($('count').value);i++) if(!slots[i
 $('previous').onclick=()=>advance(-1);
 $('next').onclick=()=>advance(1);
 let searchTimer=0;
-$('preview').onchange=renderList;$('search').oninput=()=>{saveFilterPreference('search');clearTimeout(searchTimer);searchTimer=setTimeout(renderList,140);};
+$('preview').onchange=renderList;$('search').oninput=()=>{saveFilterPreference('search');clearTimeout(searchTimer);searchTimer=setTimeout(()=>{renderList();refreshStage();},140);};
 function setResolution(){document.documentElement.style.setProperty('--res',resolutionScale());}
 addEventListener('resize',setResolution);setResolution();
 function setZoom(value,manual=true){
