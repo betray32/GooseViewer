@@ -2067,7 +2067,7 @@ function setPath(target){
   $('dockHandle').hidden=!target;
   if(!target)setDock(false);
   box.title=target||'';
-  {const name=String(target||'').replace(/[\\/]+$/,'').split(/[\\/]/).pop()||String(target||'');document.title=target?name+' — '+target+' — GooseViewer':'GooseViewer';}   // the window shows the selected folder
+  {const name=String(target||'').replace(/[\\/]+$/,'').split(/[\\/]/).pop()||String(target||'');document.title=target?target+' — GooseViewer':'GooseViewer';}   // the window shows the selected folder
   if(!target)return;
   box.setAttribute('role','button');box.tabIndex=0;
   box.onclick=()=>window.library.openFolder();
