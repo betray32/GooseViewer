@@ -1361,7 +1361,8 @@ function thumbGrid(root,list,hover,kind){
   xCleanup.push(()=>observer.disconnect());
   more();
   if(kind==='masonry'&&xLbResume){
-    const again=xLbResume.entry;xLbResume=null;
+    // it comes back showing the video that is selected now (Individual or the Library may have changed it meanwhile), not the one it was left on
+    const now=entries.find(e=>e.id===activeId),again=now&&list.includes(now)?now:xLbResume.entry;xLbResume=null;
     if(list.includes(again))requestAnimationFrame(()=>requestAnimationFrame(()=>{if(root.isConnected&&!lb)openLightbox(again);}));
   }
   if(xRestore){
