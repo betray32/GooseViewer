@@ -326,6 +326,12 @@ else app.whenReady().then(() => {
     return library.target;
   });
   // a card taken out of the app: the real file is dragged (to the desktop, a chat, a folder...)
+  // A new video that arrives after a wait (the dice looking for a tall one...) has lost the click that allowed full screen: a harmless
+  // key press that nothing listens to gives the page a fresh one, so the player can carry full screen to the new video
+  ipcMain.handle('activate',event=>{
+    try{event.sender.sendInputEvent({type:'keyDown',keyCode:'F24'});event.sender.sendInputEvent({type:'keyUp',keyCode:'F24'});}catch{}
+    return true;
+  });
   ipcMain.on('drag-out',(event,id)=>{
     const entry=ownedEntry(event,id);if(!entry)return;
     try{event.sender.startDrag({file:entry.path,icon:nativeImage.createFromPath(join(__dirname,'build','icon.png')).resize({width:48,height:48})});}catch{}

@@ -870,7 +870,22 @@ function sideCell(name){const c=SIDE_CELL[name],v=Number(localStorage.getItem('x
 function applySideView(){
   for(const name of SIDE_VIEWS)document.body.classList.toggle('side-'+name,!browsing&&sideView===name);
 }
+// full screen of a player follows the video: it is asked again for the new player, and when the click that allowed it is long gone
+// (the new video came after a wait) a fresh one is asked from the app first
+function xFullscreen(el){
+  const again=()=>window.library.activate().then(()=>el.isConnected&&el.requestFullscreen()).catch(()=>{});
+  try{return el.requestFullscreen().catch(again);}catch{return again();}
+}
 function render(){
+  const was=document.fullscreenElement,carry=Boolean(was&&$('stage').contains(was)&&was.classList&&was.classList.contains('individual-player'));
+  renderCore();
+  if(carry)setTimeout(()=>{
+    if(document.fullscreenElement)return;
+    const next=$('stage').querySelector('.individual-player');
+    if(next)xFullscreen(next);
+  },90);
+}
+function renderCore(){
   // Individual player in fullscreen: hand fullscreen to the next tile instead of leaving it.
   const fsTile=document.fullscreenElement;
   const carryFs=Boolean(fsTile&&!mosaic&&!browsing&&fsTile.parentNode===$('stage'));
@@ -923,7 +938,7 @@ function render(){
   if(mosaic)mountMosaicSplit(stage,count);
   if(oldNodes){
     const next=stage.lastElementChild;
-    if(next)next.requestFullscreen().catch(()=>{});
+    if(next)xFullscreen(next);
     oldNodes.forEach(node=>node.remove());
   }
   fitColumns();

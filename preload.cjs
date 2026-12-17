@@ -9,6 +9,7 @@ contextBridge.exposeInMainWorld('library',{
   clear:()=>ipcRenderer.invoke('clear-folder'),
   reveal:id=>ipcRenderer.invoke('reveal',id),
   dragOut:id=>ipcRenderer.send('drag-out',id),
+  activate:()=>ipcRenderer.invoke('activate'),
   miniPin:(name,on)=>ipcRenderer.invoke('mini-pin',name,on),
   folderOf:id=>ipcRenderer.invoke('folder-of',id),
   useFolderOf:id=>ipcRenderer.invoke('use-folder-of',id),
