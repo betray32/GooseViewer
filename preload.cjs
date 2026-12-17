@@ -8,6 +8,8 @@ contextBridge.exposeInMainWorld('library',{
   scan:(nested,images,token)=>ipcRenderer.invoke('scan',nested,images,token),
   clear:()=>ipcRenderer.invoke('clear-folder'),
   reveal:id=>ipcRenderer.invoke('reveal',id),
+  folderOf:id=>ipcRenderer.invoke('folder-of',id),
+  useFolderOf:id=>ipcRenderer.invoke('use-folder-of',id),
   openFolder:()=>ipcRenderer.invoke('open-folder'),
   trashFile:id=>ipcRenderer.invoke('trash-file',id),
   deleteFiles:ids=>ipcRenderer.invoke('delete-files',ids),

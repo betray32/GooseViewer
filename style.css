@@ -1212,6 +1212,40 @@ html div.control-dock .window-controls>#langBtn{width:auto;min-width:4.6rem;heig
 .mini-body{position:relative;min-height:0;display:grid}
 .mini-body .tile.individual-player{width:100%;height:100%;min-height:0;border:0;border-radius:0;box-shadow:none}
 .x-mix[hidden]{display:none!important}
+#mosaicOrient[hidden],#topOrient[hidden]{display:none!important}
+div.control-dock nav #mosaicOrient,div.control-dock nav #topOrient{order:2;flex:none}
+/* mosaic: the big video keeps the app's controls and the panel of small ones moves with the hand */
+#stage.splitting{user-select:none}
+#stage.splitting *{cursor:grabbing!important}
+@media(orientation:landscape){
+ #stage[data-mosaic=focus],#stage[data-mosaic=split],#stage[data-mosaic=stage]{position:relative}
+ #stage[data-mosaic=focus]:is([data-count="2"],[data-count="3"],[data-count="4"],[data-count="5"],[data-count="6"],[data-count="7"],[data-count="8"]){grid-template-columns:minmax(0,var(--msplit,75%)) minmax(0,1fr)}
+ #stage[data-mosaic=split]{grid-template-columns:minmax(0,var(--msplit,50%)) minmax(0,1fr)}
+ #stage[data-mosaic=stage]{grid-template-rows:minmax(0,var(--msplit,75%)) minmax(0,1fr)}
+}
+.mosaic-split{position:absolute;z-index:12;display:grid;place-items:center;touch-action:none;outline:0}
+.mosaic-split i{display:block;border-radius:999px;background:color-mix(in srgb,var(--panel,#14101f) 80%,transparent);border:1px solid var(--accent-line,color-mix(in srgb,var(--accent) 50%,transparent));box-shadow:0 4px 14px #0009;transition:background .15s,transform .15s,box-shadow .15s;backdrop-filter:blur(8px)}
+.mosaic-split-col{top:10px;bottom:10px;left:calc(10px + (100% - 20px) * var(--msf,.75) - 5px);width:20px;cursor:grab}
+.mosaic-split-col i{width:6px;height:56px}
+.mosaic-split-row{left:10px;right:10px;top:calc(10px + (100% - 20px) * var(--msf,.75) - 5px);height:20px;cursor:grab}
+.mosaic-split-row i{height:6px;width:56px}
+.mosaic-split:hover i,.mosaic-split.dragging i{background:var(--accent);transform:scale(1.12);box-shadow:0 0 16px color-mix(in srgb,var(--accent) 60%,transparent)}
+.mosaic-split:focus-visible i{outline:2px solid var(--accent-2,var(--accent));outline-offset:3px}
+.mosaic-split.dragging{cursor:grabbing}
+@media (prefers-reduced-motion:reduce){.mosaic-split i{transition:none}}
+#stage.stage-drop{outline:2px dashed var(--accent-2,var(--accent));outline-offset:-8px}
+.x-item.x-drop{outline:3px dashed var(--accent-2,var(--accent));outline-offset:-3px}
+/* confirmation dialog */
+.gv-confirm{border:1px solid var(--accent-line,color-mix(in srgb,var(--accent) 45%,transparent));border-radius:18px;padding:0;background:var(--panel,#14101f);color:var(--text);width:min(92vw,28rem);box-shadow:0 24px 70px #000c,0 0 32px color-mix(in srgb,var(--accent) 22%,transparent)}
+.gv-confirm::backdrop{background:#0009;backdrop-filter:blur(4px)}
+.gv-confirm form{display:grid;gap:.7rem;padding:1.2rem 1.3rem 1.1rem}
+.gv-confirm h3{margin:0;font-size:1.1rem}
+.gv-confirm .gc-body{margin:0;color:var(--text-muted);line-height:1.45}
+.gv-confirm .gc-path{display:block;padding:.5rem .7rem;border-radius:10px;background:var(--panel-2);border:1px solid var(--line-card,#ffffff22);font-size:.82rem;word-break:break-all;color:var(--text)}
+.gv-confirm .gc-actions{display:flex;justify-content:flex-end;gap:.6rem;margin-top:.2rem}
+.gv-confirm .gc-actions button{padding:.5rem 1rem;border-radius:11px;border:1px solid var(--line-card,#ffffff22);background:var(--panel-2);color:var(--text);cursor:pointer;font:inherit}
+.gv-confirm .gc-actions .gc-ok{background:linear-gradient(135deg,var(--accent),var(--accent-2,var(--accent)));border-color:transparent;color:#fff;font-weight:600}
+.gv-confirm .gc-actions button:focus-visible{outline:2px solid var(--accent-2,var(--accent));outline-offset:2px}
 /* the floating Masonry panel is only as tall as its content (the base rule's bottom offset used to stretch it down the screen) */
 .xmode-masonry .x-zoomwrap .x-zoombar.x-bar-floating{bottom:auto;right:auto;height:auto;align-self:flex-start}
 /* full screen: after 10 s without moving the mouse the player's controls fade out too (they come back with the mouse) */

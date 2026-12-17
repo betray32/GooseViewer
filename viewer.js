@@ -230,6 +230,22 @@ function control(tag,label,text){
 
 const fmt=n=>String(+Number(n).toFixed(2));
 const playerKeyActions={Space:'playPause',KeyK:'playPause',MediaPlayPause:'playPause',KeyJ:'back10',KeyL:'fwd10',KeyM:'mute',KeyN:'next',PageDown:'next',MediaTrackNext:'next',KeyP:'prev',PageUp:'prev',MediaTrackPrevious:'prev',Home:'toStart',End:'toEnd',Comma:'framePrev',Period:'frameNext',KeyR:'rotate',KeyT:'loop',KeyH:'help',BracketLeft:'slower',BracketRight:'faster',Backslash:'resetSpeed',Equal:'zoomIn',NumpadAdd:'zoomIn',Minus:'zoomOut',NumpadSubtract:'zoomOut',Digit0:'resetZoom',Numpad0:'resetZoom',KeyF:'fullscreen',KeyI:'info'};
+// a card dropped on the player area (Individual, Carousel, Feed...) plays there; Masonry cards and Mosaic tiles take drops on their own
+{
+  const st=$('stage');
+  const droppable=event=>!mosaic&&!browsing&&extraMode!=='masonry'&&extraMode!=='wall'&&event.dataTransfer&&[...event.dataTransfer.types].includes('text/plain')&&!event.target.closest?.('.x-strip');
+  st.addEventListener('dragover',event=>{if(droppable(event)){event.preventDefault();event.dataTransfer.dropEffect='copy';st.classList.add('stage-drop');}});
+  st.addEventListener('dragleave',event=>{if(!event.relatedTarget||!st.contains(event.relatedTarget))st.classList.remove('stage-drop');});
+  st.addEventListener('drop',event=>{
+    st.classList.remove('stage-drop');
+    if(!droppable(event))return;
+    const d=event.dataTransfer.getData('text/plain');if(!d.startsWith('entry:'))return;
+    const e=entries.find(x=>x.id===d.slice(6));if(!e)return;
+    event.preventDefault();event.stopPropagation();
+    index=entries.indexOf(e);render();
+    try{markCurrent();}catch{}
+  });
+}
 document.addEventListener('keydown',event=>{
   if(event.ctrlKey||event.metaKey||event.altKey||event.defaultPrevented)return;
   const target=event.target,tag=target.tagName;
@@ -843,6 +859,7 @@ function render(){
   const inMosaic=mosaic&&!browsing;
   $('back').hidden=!returnView||browsing||mosaic;
   $('mosaicDice').hidden=!inMosaic;
+  try{topOrientMosaic.hidden=!inMosaic;topOrientModes.hidden=inMosaic||browsing||!extraMode;}catch{}
   $('dice').hidden=inMosaic;
   $('gridDice').hidden=false;   // the side panel keeps its dice in Mosaic too (it reshuffles the mosaic)
   $('mosaicDice').disabled=!entries.length;   // videos, or photos when the folder has nothing else
@@ -868,6 +885,7 @@ function render(){
     stage.dataset.mosaic='';renderExtra(extraMode,stage);return;
   }
   for(let i=0;i<count;i++)stage.append(buildTile(i));
+  if(mosaic)mountMosaicSplit(stage,count);
   if(oldNodes){
     const next=stage.lastElementChild;
     if(next)next.requestFullscreen().catch(()=>{});
@@ -937,6 +955,7 @@ function refillSlots(){
   const changed=next.some((entry,i)=>entry!==slots[i]);
   slots=next;return changed;
 }
+const MOSAIC_FEATURED=['focus','stage','hero','center','split','duo','pip'];
 function buildTile(i){
   const entry=mosaic?slots[i]:entries[index];
   const tile=document.createElement('div');tile.className='tile';
@@ -947,8 +966,10 @@ function buildTile(i){
       resumeTimes.delete(entry.id);
       if(media.tagName==='VIDEO')media.addEventListener('loadedmetadata',()=>{if(media.duration>resume+.5)media.currentTime=resume;},{once:true});
     }
-    const individual=!mosaic&&!entry.gif&&!entry.photo;
-    if(mosaic){
+    // a mosaic layout with one big video and smaller ones: the big one has the app's own controls
+    const featured=mosaic&&i===0&&MOSAIC_FEATURED.includes(mosaicLayout)&&Number($('count').value)>1&&media.tagName==='VIDEO';
+    const individual=(!mosaic&&!entry.gif&&!entry.photo)||featured;
+    if(mosaic&&!featured){
       media.controls=false;
       tile.classList.add('open-individual');
       tile.tabIndex=0;
@@ -961,14 +982,14 @@ function buildTile(i){
         openIndividual(entry,'mosaic',tile.querySelector('video')?.currentTime);
       };
     }
-    if(individual){tile.classList.add('individual-player');individualPlayer(media,entry,tile);}
+    if(individual){tile.classList.add('individual-player');if(featured)tile.classList.add('featured');individualPlayer(media,entry,tile,featured?{dice:()=>rerollSlot(0)}:{});}
     else tile.append(media);
     if(!mosaic&&(entry.gif||entry.photo)){tile.style.overflow='hidden';attachPhotoZoom(tile,media,entry);}
     spinWhileLoading(tile,media);
-    if(mosaic&&media.tagName==='VIDEO'){tile.append(progressBar(media,tile));tile.append(tileVolume(media));}
+    if(mosaic&&!featured&&media.tagName==='VIDEO'){tile.append(progressBar(media,tile));tile.append(tileVolume(media));}
     const caption=document.createElement('div');caption.className='caption';caption.textContent=entry.name;
-    if(mosaic&&media.tagName==='VIDEO')caption.append(infoOverlay(entry,media,true));
-    tile.append(caption);
+    if(mosaic&&!featured&&media.tagName==='VIDEO')caption.append(infoOverlay(entry,media,true));
+    if(!featured)tile.append(caption);
     tile.oncontextmenu=event=>tileMenu(event,tile,entry,i);
   }else tile.textContent=t('drop');
   if(mosaic){
@@ -1002,16 +1023,54 @@ function buildTile(i){
   return tile;
 }
 
+// the panel of small videos next to the big one: take its edge with the hand and move it (never below a quarter, never above 82%)
+const SPLIT_LAYOUTS={focus:'col',split:'col',stage:'row'};
+function mountMosaicSplit(stage,count){
+  stage.querySelector('.mosaic-split')?.remove();
+  const dir=SPLIT_LAYOUTS[mosaicLayout];
+  if(!dir||browsing||count<2||matchMedia('(orientation: portrait)').matches)return;
+  const cs=getComputedStyle(stage),tracks=(dir==='col'?cs.gridTemplateColumns:cs.gridTemplateRows).trim().split(/\s+/).length;
+  if(tracks!==2)return;
+  const MIN=25,MAX=82,def=mosaicLayout==='split'?50:75;
+  let v=Number(localStorage['mosaicSplit_'+mosaicLayout]);if(!Number.isFinite(v)||v<MIN||v>MAX)v=def;
+  const bar=document.createElement('div');bar.className='mosaic-split mosaic-split-'+dir;bar.tabIndex=0;bar.setAttribute('role','separator');
+  bar.setAttribute('aria-orientation',dir==='col'?'vertical':'horizontal');
+  const label=loaderText('Mover el panel de los videos pequeños (doble clic: restablecer)','Move the small videos panel (double click: reset)','Mover o painel dos vídeos pequenos (clique duplo: restaurar)');
+  bar.title=bar.ariaLabel=label;bar.setAttribute('aria-valuemin',MIN);bar.setAttribute('aria-valuemax',MAX);
+  bar.innerHTML='<i></i>';
+  const apply=()=>{stage.style.setProperty('--msplit',v+'%');stage.style.setProperty('--msf',v/100);bar.setAttribute('aria-valuenow',Math.round(v));};
+  const save=()=>localStorage.setItem('mosaicSplit_'+mosaicLayout,String(Math.round(v*10)/10));
+  bar.addEventListener('pointerdown',event=>{
+    if(event.button!==0)return;event.preventDefault();bar.setPointerCapture(event.pointerId);bar.classList.add('dragging');stage.classList.add('splitting');
+    const move=e=>{const r=stage.getBoundingClientRect();const f=dir==='col'?(e.clientX-r.left-10)/Math.max(1,r.width-20):(e.clientY-r.top-10)/Math.max(1,r.height-20);v=Math.max(MIN,Math.min(MAX,f*100));apply();};
+    const up=()=>{bar.removeEventListener('pointermove',move);bar.removeEventListener('pointerup',up);bar.removeEventListener('pointercancel',up);bar.classList.remove('dragging');stage.classList.remove('splitting');save();};
+    bar.addEventListener('pointermove',move);bar.addEventListener('pointerup',up);bar.addEventListener('pointercancel',up);
+  });
+  bar.addEventListener('keydown',event=>{
+    const back=dir==='col'?'ArrowLeft':'ArrowUp',fwd=dir==='col'?'ArrowRight':'ArrowDown';
+    if(event.key===back||event.key===fwd){event.preventDefault();event.stopPropagation();v=Math.max(MIN,Math.min(MAX,v+(event.key===fwd?2:-2)));apply();save();}
+  });
+  bar.addEventListener('dblclick',()=>{v=def;apply();save();});
+  apply();stage.append(bar);
+}
 // Re-roll ONE mosaic tile with a random video; the other tiles keep playing untouched.
-function rerollSlot(i){
+async function rerollSlot(i){
   const stage=$('stage'),old=stage.children[i];
   if(!mosaic||browsing||!old)return;
   const all=filteredEntries(),noVideos=!all.some(({entry})=>!entry.gif&&!entry.photo);   // a folder of photos only re-rolls with photos
   const pool=all.filter(({entry})=>(noVideos||(!entry.gif&&!entry.photo))&&!slots.includes(entry));
   if(!pool.length){toast(t('empty'));return;}
+  const orient=diceOrient();
+  let pick;
+  if(orient==='all')pick=pool[Math.floor(Math.random()*pool.length)];
+  else{
+    pick=await pickByOrient(pool,orient);
+    if(!mosaic||browsing||stage.children[i]!==old)return;
+    if(!pick){toast(orient==='tall'?loaderText('No encontré otro vertical','No other vertical video found','Não achei outro vertical'):loaderText('No encontré otro horizontal','No other horizontal video found','Não achei outro horizontal'));return;}
+  }
   for(const video of old.querySelectorAll('video')){video.removeAttribute('src');video.load();}
   const was=slots[i];
-  slots[i]=pool[Math.floor(Math.random()*pool.length)].entry;
+  slots[i]=pick.entry;
   if(was&&swapSlots(was.id,slots[i].id)){keepListScroll=true;renderList();}   // the library list swaps just that card too
   old.replaceWith(buildTile(i));
   fitColumns();
@@ -1120,6 +1179,10 @@ function shuffle(items){
 }
 const masonryPhotoWall=()=>!browsing&&!mosaic&&extraMode==='masonry'&&photoWallOn();
 const diceOrient=()=>localStorage.xDiceOrient||'all';
+// the same capsule next to the mosaic dice and next to the top dice of the full-screen modes
+const topOrientMosaic=buildDiceOrient(),topOrientModes=buildDiceOrient();
+topOrientMosaic.id='mosaicOrient';topOrientModes.id='topOrient';topOrientMosaic.hidden=topOrientModes.hidden=true;
+$('mosaicDice').after(topOrientMosaic);$('dice').after(topOrientModes);
 // orientation of the next random video: any / horizontal / vertical (remembered), shared by every dice that swaps a single video
 function buildDiceOrient(){
   const orientGroup=document.createElement('div');orientGroup.className='dice-orient';orientGroup.setAttribute('role','group');
@@ -1265,8 +1328,21 @@ $('gridDice').onclick=()=>{
   if(mosaic||browsing){shuffleLibrary();if(mosaic)render();return;}
   $('dice').onclick();   // same as the dice on top: everything is shuffled and a new video leads
 };
-$('mosaicDice').onclick=()=>{
+$('mosaicDice').onclick=async()=>{
   shuffleLibrary();
+  const orient=diceOrient();
+  if(orient!=='all'){
+    // every tile gets a video of the chosen shape (the first ones are the big ones)
+    const count=Number($('count').value),used=new Set();
+    syncMosaic();
+    const pool=filteredEntries().filter(({entry})=>!entry.gif&&!entry.photo);
+    for(let k=0;k<count;k++){
+      const left=pool.filter(({entry})=>!used.has(entry.id));
+      const pick=await pickByOrient(left,orient);
+      if(pick){slots[k]=pick.entry;used.add(pick.entry.id);}
+    }
+    if(!mosaic)return;
+  }
   render();
 };
 
@@ -1412,9 +1488,36 @@ function bindCtx(d){
 }
 bindCtx(document);
 const copyText=text=>navigator.clipboard.writeText(text).then(()=>toast(t('copied'))).catch(()=>{});
+function gvConfirm({title,body,path,ok,cancel}){
+  return new Promise(resolve=>{
+    const dlg=document.createElement('dialog');dlg.className='gv-confirm';
+    dlg.innerHTML='<form method="dialog"><h3></h3><p class="gc-body"></p><code class="gc-path"></code><div class="gc-actions"><button value="cancel" class="gc-cancel"></button><button value="ok" class="gc-ok"></button></div></form>';
+    dlg.querySelector('h3').textContent=title;dlg.querySelector('.gc-body').textContent=body;dlg.querySelector('.gc-path').textContent=path||'';
+    dlg.querySelector('.gc-path').hidden=!path;
+    dlg.querySelector('.gc-cancel').textContent=cancel;dlg.querySelector('.gc-ok').textContent=ok;
+    dlg.addEventListener('close',()=>{const yes=dlg.returnValue==='ok';dlg.remove();resolve(yes);});
+    document.body.append(dlg);dlg.showModal();dlg.querySelector('.gc-cancel').focus();   // Enter keeps the current library: the safe choice is the one under the cursor
+  });
+}
+async function loadFolderOf(entry){
+  const dir=await window.library.folderOf(entry.id);
+  if(!dir)return;
+  const same=($('path').dataset.full||'').replace(/[\\/]+$/,'')===dir.replace(/[\\/]+$/,'');
+  const yes=await gvConfirm({
+    title:loaderText('Cargar esta carpeta','Load this folder','Carregar esta pasta'),
+    body:same?loaderText('Esta ya es la carpeta abierta. Se volverá a leer desde cero.','This is already the open folder. It will be read again from scratch.','Esta já é a pasta aberta. Será lida de novo do zero.'):loaderText('La biblioteca actual se reemplaza por el contenido de esta carpeta ('+entries.length+' archivos ahora).','The current library is replaced by the contents of this folder ('+entries.length+' files now).','A biblioteca atual será substituída pelo conteúdo desta pasta ('+entries.length+' arquivos agora).'),
+    path:dir,ok:loaderText('Cargar carpeta','Load folder','Carregar pasta'),cancel:loaderText('Cancelar','Cancel','Cancelar')});
+  if(!yes)return;
+  const target=await window.library.useFolderOf(entry.id);
+  if(!target)return;
+  closeAllMinis();
+  setPath(target);$('clear').disabled=false;await scan();
+}
+function closeAllMinis(){if(typeof miniWins!=='undefined')for(const w of [...miniWins])miniClose(w);}
 function commonItems(entry){
   const detach=[{icon:'detach',label:loaderText('Desacoplar','Detach','Desacoplar'),run:()=>openMini(entry)}];
   return ['-',...detach,
+    {icon:'folder',label:loaderText('Cargar la carpeta de este video','Load this video\'s folder','Carregar a pasta deste vídeo'),run:()=>loadFolderOf(entry)},
     {icon:'folder',label:t('reveal'),run:()=>window.library.reveal(entry.id)},
     {icon:'copy',label:t('ctxCopyName'),run:()=>copyText(entry.name)},
     {icon:'copy',label:t('ctxCopyPath'),run:()=>copyText(entry.path)}];

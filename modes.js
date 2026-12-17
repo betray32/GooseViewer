@@ -1143,6 +1143,19 @@ function thumbGrid(root,list,hover,kind){
       const thumb=xThumb(entry,hover,schedule);cell.append(thumb);cell._thumb=thumb;
       // any card can be taken with the mouse and dropped on a detached player (or another drop target)
       cell.draggable=true;if(thumb.tagName==='IMG')thumb.draggable=false;
+      cell.addEventListener('dragover',event=>{if(kind==='masonry'&&event.dataTransfer&&[...event.dataTransfer.types].includes('text/plain')){event.preventDefault();event.dataTransfer.dropEffect='move';cell.classList.add('x-drop');}});
+      cell.addEventListener('dragleave',()=>cell.classList.remove('x-drop'));
+      cell.addEventListener('drop',event=>{
+        cell.classList.remove('x-drop');
+        if(kind!=='masonry')return;
+        const d=event.dataTransfer.getData('text/plain');if(!d.startsWith('entry:'))return;
+        const dropped=entries.find(x=>x.id===d.slice(6));if(!dropped||dropped===entry)return;
+        event.preventDefault();event.stopPropagation();
+        if(list.indexOf(dropped)<0)return;
+        const swapped=swapSlots(entry.id,dropped.id);
+        wallSwap(entry,dropped);markCell(dropped,false);
+        if(swapped){keepListScroll=true;renderList();}
+      });
       cell.ondragstart=event=>{if(!event.altKey&&!event.ctrlKey){event.preventDefault();return;}event.dataTransfer.setData('text/plain','entry:'+entry.id);event.dataTransfer.effectAllowed='copyMove';};   // a plain drag moves the wall; Alt (or Ctrl) takes the card
       if(thumb.tagName==='VIDEO')lazyVideos.observe(thumb);
       if(kind==='masonry'){

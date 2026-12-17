@@ -289,6 +289,15 @@ else app.whenReady().then(() => {
     const entry=ownedEntry(event,id);
     if(entry)shell.showItemInFolder(entry.path);
   });
+  // the folder a video lives in (to offer loading it) and making it the library's folder
+  ipcMain.handle('folder-of',(event,id)=>{const entry=ownedEntry(event,id);return entry?require('node:path').dirname(entry.path):null;});
+  ipcMain.handle('use-folder-of',(event,id)=>{
+    const library=libraries.get(event.sender.id),entry=ownedEntry(event,id);
+    if(!library||!entry)return null;
+    library.generation++;
+    library.target=require('node:path').dirname(entry.path);
+    return library.target;
+  });
   ipcMain.handle('open-folder',async event=>{
     const target=libraries.get(event.sender.id)?.target;
     if(target)await shell.openPath(target);
