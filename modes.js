@@ -218,7 +218,7 @@ function pumpVideos(){
     const timer=setTimeout(finish,3000);
     el.src=url;
     // a preview that has not produced a frame after a few seconds is loaded again (up to 3 times)
-    const watch=setTimeout(()=>{if(el.readyState>=2||!el.isConnected||(el._tries||0)>=3)return;el._tries=(el._tries||0)+1;el.removeAttribute('src');el.load();vidQueue.pending.push([el,url,ready]);pumpVideos();},6000);
+    const watch=setTimeout(()=>{if(el.readyState>=2||!el.paused||!el.isConnected||(el._tries||0)>=3)return;el._tries=(el._tries||0)+1;el.removeAttribute('src');el.load();vidQueue.pending.push([el,url,ready]);pumpVideos();},6000);
     el.addEventListener('loadeddata',()=>clearTimeout(watch),{once:true});
   }
 }
@@ -304,12 +304,25 @@ function carouselMode(){
   const strip=document.createElement('div');strip.className='x-strip';
   const list=ordered(),pos=Math.max(0,list.indexOf(entry));
   // every video is in the strip; the thumbnails are only made (through the load queue) while their cell is near the visible part
+  // the thumbnails in view play (muted) while the strip toggle is on; the ones scrolled out of view stop
+  let anim=localStorage.xCarouselAnim!=='0';
+  const playing=new IntersectionObserver(items=>{
+    for(const e of items){const v=e.target;v._vis=e.isIntersecting;if(v._vis&&anim)v.play().catch(()=>{});else v.pause();}
+  },{root:strip,rootMargin:'0px'});
+  const watch=thumb=>{
+    if(thumb.tagName!=='VIDEO')return;
+    for(const ev of ['loadeddata','loadedmetadata','canplay'])thumb.addEventListener(ev,()=>{if(anim&&thumb._vis&&thumb.paused)thumb.play().catch(()=>{});});
+    playing.observe(thumb);
+  };
+  // a thumbnail that was reloaded (the load queue retries slow ones) picks the animation up again by itself
+  const sweep=setInterval(()=>{if(!anim)return;for(const v of strip.querySelectorAll('video'))if(v._vis&&v.paused&&v.readyState>=1)v.play().catch(()=>{});},1500);
+  xCleanup.push(()=>{playing.disconnect();clearInterval(sweep);});
   const near=new IntersectionObserver(items=>{
     for(const e of items){
       if(!e.isIntersecting)continue;
       near.unobserve(e.target);
       const cell=e.target,thumb=xThumb(cell._item,false,()=>{});
-      cell.append(thumb);if(thumb._load)thumb._load();
+      cell.append(thumb);if(thumb._load)thumb._load();watch(thumb);
     }
   },{root:strip,rootMargin:'0px 600px'});
   for(let at=0;at<list.length;at++){
@@ -318,9 +331,20 @@ function carouselMode(){
     cell.onclick=()=>{index=entries.indexOf(item);render();};
     cell.ondblclick=()=>openSingle(item);
     strip.append(cell);
-    if(item===entry){const thumb=xThumb(item);cell.append(thumb);}else near.observe(cell);
+    if(item===entry){const thumb=xThumb(item);cell.append(thumb);watch(thumb);}else near.observe(cell);
   }
   xCleanup.push(()=>near.disconnect());
+  // switch for the thumbnails' animation (this mode only; remembered)
+  const toggle=document.createElement('button');toggle.type='button';toggle.className='x-anim-toggle';
+  const paint=()=>{
+    toggle.setAttribute('aria-pressed',anim);toggle.innerHTML=window.icon(anim?'pause':'play',14)+'<span>'+xt('Miniaturas animadas','Animated thumbnails','Miniaturas animadas')+'</span>';
+    toggle.title=anim?xt('Detener las miniaturas','Stop the thumbnails','Parar as miniaturas'):xt('Animar las miniaturas','Animate the thumbnails','Animar as miniaturas');
+  };
+  toggle.onclick=event=>{
+    event.stopPropagation();anim=!anim;localStorage.xCarouselAnim=anim?'1':'0';paint();
+    for(const v of strip.querySelectorAll('video')){if(anim&&v._vis)v.play().catch(()=>{});else v.pause();}
+  };
+  paint();stageBox.append(toggle);
   root.append(stageBox,strip);
   // mouse wheel moves through the videos: down = next, up = previous
   let lock=0;
