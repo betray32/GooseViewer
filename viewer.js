@@ -1995,19 +1995,23 @@ function setPath(target){
 }
 
 const LAYOUTS=[
- ['classic',{es:['Clásico','Tarjetas verticales y biblioteca a la derecha. Pensado para videos verticales.'],en:['Classic','Portrait cards with the library on the right. Made for vertical videos.'],pt:['Clássico','Cartões verticais e biblioteca à direita. Ideal para vídeos verticais.']}],
- ['landscape',{es:['Panorámico','Tarjetas 16:9 y mosaico en filas anchas. Para videos horizontales.'],en:['Widescreen','16:9 cards and wide mosaic rows. For horizontal videos.'],pt:['Panorâmico','Cartões 16:9 e mosaico em linhas largas. Para vídeos horizontais.']}],
- ['compact',{es:['Compacto','Tarjetas pequeñas y panel mínimo: muestra más a la vez, en fila.'],en:['Compact','Small cards and a slim panel: shows more at once, side by side.'],pt:['Compacto','Cartões pequenos e painel mínimo: mostra mais de uma vez, lado a lado.']}],
- ['cinema',{es:['Cine','Escenario a todo el ancho con la biblioteca como tira inferior.'],en:['Cinema','Full-width stage with the library as a bottom strip.'],pt:['Cinema','Palco em largura total com a biblioteca numa faixa inferior.']}]
+ ['classic',{es:['Biblioteca','La lista a un lado y el reproductor grande. El equilibrio de siempre.'],en:['Library','The list on one side and a big player. The everyday balance.'],pt:['Biblioteca','A lista de um lado e o reprodutor grande. O equilíbrio de sempre.']}],
+ ['cinema',{es:['Cine','El reproductor a todo el ancho y la lista como tira inferior.'],en:['Cinema','The player at full width and the list as a bottom strip.'],pt:['Cinema','O reprodutor em largura total e a lista numa faixa inferior.']}],
+ ['focus',{es:['Enfoque','Sin lista a la vista: el reproductor ocupa todo y la biblioteca sale al acercar el mouse al borde.'],en:['Focus','No list in sight: the player fills everything and the library slides out when the mouse reaches the edge.'],pt:['Foco','Sem lista à vista: o reprodutor ocupa tudo e a biblioteca surge ao aproximar o mouse da borda.']}],
+ ['gallery',{es:['Galería','Un panel ancho con tarjetas grandes junto al reproductor: para explorar y elegir con calma.'],en:['Gallery','A wide panel with big cards next to the player: for browsing and choosing calmly.'],pt:['Galeria','Um painel largo com cartões grandes ao lado do reprodutor: para explorar e escolher com calma.']}]
 ];
 const LAYOUT_CFG={
  classic:{minCard:150,ratio:1.48,maxHeight:330,cols:[6,4],map:{3:2,4:2,5:3,6:3,7:4,8:4,9:3,10:5,12:4,16:4},bottom:false,aspect:.5625},
- landscape:{minCard:230,ratio:.5625,maxHeight:330,cols:[5,2],bottom:false,aspect:1.7778,spanLast:true},
- compact:{minCard:105,ratio:1,maxHeight:330,cols:[10,4],bottom:false,aspect:.5625},
+ focus:{minCard:150,ratio:1.48,maxHeight:330,cols:[6,4],map:{3:2,4:2,5:3,6:3,7:4,8:4,9:3,10:5,12:4,16:4},bottom:false,aspect:.5625},
+ gallery:{minCard:210,ratio:.9,maxHeight:360,cols:[5,3],bottom:false,aspect:.5625},
  cinema:{minCard:210,ratio:.5625,maxHeight:330,cols:[6,2],bottom:true,aspect:1.7778,spanLast:true}
 };
-let layout=LAYOUT_CFG[localStorage.layout]?localStorage.layout:'classic';
+let layout=LAYOUT_CFG[localStorage.layout]?localStorage.layout:'classic';   // the old Widescreen and Compact layouts became the Library one
 document.documentElement.dataset.layout=layout;
+document.documentElement.dataset.mirror=localStorage.layoutMirror==='1'?'1':'0';
+// the side panel is on the other side (only where it is a side panel)
+const mirrorOn=()=>document.documentElement.dataset.mirror==='1'&&layout!=='focus'&&!layoutCfg().bottom&&!portraitWindow.matches;
+const sideCols=px=>mirrorOn()?px+'px minmax(0,1fr)':'minmax(0,1fr) '+px+'px';
 const layoutCfg=()=>LAYOUT_CFG[layout]||LAYOUT_CFG.classic;
 const portraitWindow=matchMedia('(orientation: portrait)');
 function layoutPreview(id){
@@ -2019,10 +2023,22 @@ function layoutPreview(id){
     return out;
   };
   if(id==='classic')body+=grid(6,18,78,52,2,2)+r('lib',88,18,26,52)+[0,1,2,3,4].map(i=>r('card',91,21+i*9.6,20,7)).join('');
-  if(id==='landscape')body+=grid(6,18,72,52,2,2)+r('lib',82,18,32,52)+[0,1,2].map(i=>r('card',85,21+i*16,26,13)).join('');
-  if(id==='compact')body+=grid(6,18,92,52,4,1)+r('lib',102,18,12,52)+[0,1,2,3,4,5].map(i=>r('card',104,21+i*8,8,6)).join('');
+  if(id==='focus')body+=grid(6,18,108,52,2,2)+r('lib',106,18,8,52);
+  if(id==='gallery')body+=grid(6,18,56,52,1,2)+r('lib',66,18,48,52)+[0,1,2,3].map(i=>r('card',69+(i%2)*22,21+Math.floor(i/2)*24,20,21)).join('');
   if(id==='cinema')body+=grid(6,18,108,34,2,1)+r('lib',6,56,108,14)+[0,1,2,3,4].map(i=>r('card',9+i*21,58.5,18,9)).join('');
   return '<svg class="lp" viewBox="0 0 120 76" aria-hidden="true"><rect class="frame" x=".5" y=".5" width="119" height="75" rx="6" stroke-width="1"/>'+body+'</svg>';
+}
+// the library on the left or on the right
+{
+  const label=document.createElement('label');label.className='info-setting set-toggle layout-mirror';
+  const box=document.createElement('input');box.type='checkbox';box.id='layoutMirror';box.checked=localStorage.layoutMirror==='1';
+  const text=document.createElement('span');text.textContent=loaderText('Biblioteca a la izquierda','Library on the left','Biblioteca à esquerda');
+  label.append(box,text);
+  $('layoutGrid').after(label);
+  box.onchange=()=>{
+    localStorage.layoutMirror=box.checked?'1':'0';document.documentElement.dataset.mirror=box.checked?'1':'0';
+    localStorage.removeItem('sideWidth');applyStrip();fitColumns();renderList();
+  };
 }
 function buildLayoutGrid(){
   const column=Math.max(0,['es','en','pt'].indexOf($('language').value));
@@ -2066,12 +2082,12 @@ function applyStrip(){
     const {min,max}=stripBounds();
     main.style.gridTemplateRows='minmax(0,1fr) '+Math.max(min,Math.min(max,saved))+'px';
   }else main.style.gridTemplateRows='';
-  const sideActive=!browsing&&!(layoutCfg().bottom||portraitWindow.matches);
+  const sideActive=!browsing&&layout!=='focus'&&!(layoutCfg().bottom||portraitWindow.matches);
   $('sideSplit').hidden=!sideActive;
   const savedWidth=Number(localStorage.sideWidth)||0;
   if(sideActive&&savedWidth){
     const {min,max}=sideBounds();
-    main.style.gridTemplateColumns='minmax(0,1fr) '+Math.max(min,Math.min(max,savedWidth))+'px';
+    main.style.gridTemplateColumns=sideCols(Math.max(min,Math.min(max,savedWidth)));
   }else main.style.gridTemplateColumns='';
 }
 const sideBounds=()=>({min:150,max:Math.max(200,$('main').clientWidth-260)});
@@ -2079,7 +2095,7 @@ function setSide(width){
   const {min,max}=sideBounds();
   const value=Math.round(Math.max(min,Math.min(max,width)));
   localStorage.sideWidth=value;
-  $('main').style.gridTemplateColumns='minmax(0,1fr) '+value+'px';
+  $('main').style.gridTemplateColumns=sideCols(value);
 }
 function setStrip(height,save=true){
   const {min,max}=stripBounds();
@@ -2115,15 +2131,16 @@ function setStrip(height,save=true){
     try{side.setPointerCapture(event.pointerId);}catch{}
     side.classList.add('dragging');event.preventDefault();
   });
-  side.addEventListener('pointermove',event=>{if(dragSide)setSide(startW-(event.clientX-startX));});
+  side.addEventListener('pointermove',event=>{if(dragSide)setSide(mirrorOn()?startW+(event.clientX-startX):startW-(event.clientX-startX));});
   const endSide=()=>{dragSide=false;side.classList.remove('dragging');};
   side.addEventListener('pointerup',endSide);side.addEventListener('pointercancel',endSide);
   side.addEventListener('dblclick',()=>{localStorage.removeItem('sideWidth');applyStrip();});
   side.addEventListener('keydown',event=>{
     const step=event.shiftKey?96:32;
     const current=document.querySelector('aside').getBoundingClientRect().width;
-    if(event.key==='ArrowLeft'){setSide(current+step);event.preventDefault();}
-    else if(event.key==='ArrowRight'){setSide(current-step);event.preventDefault();}
+    const dir=mirrorOn()?-1:1;
+    if(event.key==='ArrowLeft'){setSide(current+step*dir);event.preventDefault();}
+    else if(event.key==='ArrowRight'){setSide(current-step*dir);event.preventDefault();}
     else if(event.key==='Home'||event.key==='Escape'){localStorage.removeItem('sideWidth');applyStrip();}
   });
   addEventListener('resize',applyStrip);
@@ -2132,6 +2149,8 @@ function setStrip(height,save=true){
 function setLayout(id){
   if(!LAYOUT_CFG[id])return;
   layout=id;document.documentElement.dataset.layout=id;localStorage.layout=id;
+  // a workspace starts clean: the widths you dragged and a hidden panel are forgotten, so the change is what you see
+  localStorage.removeItem('sideWidth');localStorage.removeItem('stripHeight');localStorage.asideOff='0';
   buildLayoutGrid();applyStrip();fitColumns();renderList();
 }
 const MOSAIC_LAYOUTS=['grid','wall','focus','stage','duo','center','hero','split','pip','cols2','cols3','cols4','rows','columns'];
