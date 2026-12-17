@@ -299,8 +299,16 @@ function feedMode(){
 /* ---------- 2. carousel ---------- */
 function carouselMode(){
   const entry=entries[index],root=xRoot('carousel');
-  const media=xPlayer(entry);
-  const stageBox=document.createElement('div');stageBox.className='x-main';stageBox.append(media,xCaption(entry));
+  const stageBox=document.createElement('div');stageBox.className='x-main';
+  let media;
+  if(entry.gif||entry.photo){media=xPlayer(entry);stageBox.append(media,xCaption(entry));}
+  else{
+    // the very same player as Individual: seek bar, speed, zoom, frame step, rotate, dice, volume memory and shortcuts
+    media=makeMedia(entry);media._entry=entry;
+    const tile=document.createElement('div');tile.className='tile individual-player';
+    stageBox.append(tile);
+    individualPlayer(media,entry,tile);
+  }
   const strip=document.createElement('div');strip.className='x-strip';
   const list=ordered(),pos=Math.max(0,list.indexOf(entry));
   // every video is in the strip; the thumbnails are only made (through the load queue) while their cell is near the visible part
@@ -344,7 +352,7 @@ function carouselMode(){
     event.stopPropagation();anim=!anim;localStorage.xCarouselAnim=anim?'1':'0';paint();
     for(const v of strip.querySelectorAll('video')){if(anim&&v._vis)v.play().catch(()=>{});else v.pause();}
   };
-  paint();stageBox.append(toggle);
+  paint();strip.prepend(toggle);
   root.append(stageBox,strip);
   // mouse wheel moves through the videos: down = next, up = previous
   let lock=0;
@@ -354,7 +362,7 @@ function carouselMode(){
     const now=performance.now();if(now-lock<380||Math.abs(event.deltaY)<8)return;
     lock=now;advance(event.deltaY>0?1:-1);
   },{passive:false});
-  xAutoNext(media,entry);
+  if(entry.gif||entry.photo)xAutoNext(media,entry);   // videos advance through their own player
   requestAnimationFrame(()=>strip.querySelector('.current')?.scrollIntoView({inline:'center',block:'nearest'}));
   return root;
 }
