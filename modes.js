@@ -301,6 +301,14 @@ function carouselMode(){
   const entry=entries[index],root=xRoot('carousel');
   const stageBox=document.createElement('div');stageBox.className='x-main';
   // the big player: a photo gets the simple viewer, a video the very same player as Individual (seek bar, speed, zoom, frame step, rotate, dice, volume memory, shortcuts)
+  // while the big video is still loading, the strip steps aside (thumbnails stop and the one for this very video waits): nothing competes for the disk
+  let anim=localStorage.xCarouselAnim!=='0';
+  let hold=false,held=[],holdTimer=0,strip=null;
+  const endHold=()=>{
+    if(!hold)return;hold=false;clearTimeout(holdTimer);
+    const todo=held;held=[];for(const run of todo)run();
+    if(strip&&anim)for(const v of strip.querySelectorAll('video'))if(v._vis)v.play().catch(()=>{});
+  };
   let releaseCurrent=()=>{};
   const mountPlayer=item=>{
     releaseCurrent();releaseCurrent=()=>{};
@@ -315,33 +323,35 @@ function carouselMode(){
       stageBox.append(tile);
       const keep=releasePlayer;individualPlayer(m,item,tile);
       releaseCurrent=releasePlayer;releasePlayer=keep;   // the player's own clean-up is ours to run, the mode keeps the global one
+      hold=true;clearTimeout(holdTimer);holdTimer=setTimeout(endHold,5000);
+      m.addEventListener('loadeddata',endHold,{once:true});
+      if(strip)for(const v of strip.querySelectorAll('video'))v.pause();
     }
   };
   mountPlayer(entry);
-  xCleanup.push(()=>{releaseCurrent();releaseCurrent=()=>{};});
-  const strip=document.createElement('div');strip.className='x-strip';
+  xCleanup.push(()=>{releaseCurrent();releaseCurrent=()=>{};clearTimeout(holdTimer);});
+  strip=document.createElement('div');strip.className='x-strip';
   const list=ordered(),pos=Math.max(0,list.indexOf(entry));
   let listKey=list.map(item=>item.id).join();
   // every video is in the strip; the thumbnails are only made (through the load queue) while their cell is near the visible part
   // the thumbnails in view play (muted) while the strip toggle is on; the ones scrolled out of view stop
-  let anim=localStorage.xCarouselAnim!=='0';
   const playing=new IntersectionObserver(items=>{
-    for(const e of items){const v=e.target;v._vis=e.isIntersecting;if(v._vis&&anim)v.play().catch(()=>{});else v.pause();}
+    for(const e of items){const v=e.target;v._vis=e.isIntersecting;if(v._vis&&anim&&!hold)v.play().catch(()=>{});else v.pause();}
   },{root:strip,rootMargin:'0px'});
   const watch=thumb=>{
     if(thumb.tagName!=='VIDEO')return;
-    for(const ev of ['loadeddata','loadedmetadata','canplay'])thumb.addEventListener(ev,()=>{if(anim&&thumb._vis&&thumb.paused)thumb.play().catch(()=>{});});
+    for(const ev of ['loadeddata','loadedmetadata','canplay'])thumb.addEventListener(ev,()=>{if(anim&&!hold&&thumb._vis&&thumb.paused)thumb.play().catch(()=>{});});
     playing.observe(thumb);
   };
   // a thumbnail that was reloaded (the load queue retries slow ones) picks the animation up again by itself
-  const sweep=setInterval(()=>{if(!anim)return;for(const v of strip.querySelectorAll('video'))if(v._vis&&v.paused&&v.readyState>=1)v.play().catch(()=>{});},1500);
+  const sweep=setInterval(()=>{if(!anim||hold)return;for(const v of strip.querySelectorAll('video'))if(v._vis&&v.paused&&v.readyState>=1)v.play().catch(()=>{});},1500);
   xCleanup.push(()=>{playing.disconnect();clearInterval(sweep);});
   const near=new IntersectionObserver(items=>{
     for(const e of items){
       if(!e.isIntersecting)continue;
       near.unobserve(e.target);
-      const cell=e.target,thumb=xThumb(cell._item,false,()=>{});
-      cell.append(thumb);if(thumb._load)thumb._load();watch(thumb);
+      const cell=e.target,make=()=>{const thumb=xThumb(cell._item,false,()=>{});cell.append(thumb);if(thumb._load)thumb._load();watch(thumb);};
+      if(hold&&cell.classList.contains('current'))held.push(make);else make();
     }
   },{root:strip,rootMargin:'0px 600px'});
   for(let at=0;at<list.length;at++){
@@ -350,7 +360,7 @@ function carouselMode(){
     cell.onclick=()=>{index=entries.indexOf(item);render();};
     cell.ondblclick=()=>openSingle(item);
     strip.append(cell);
-    if(item===entry){const thumb=xThumb(item);cell.append(thumb);watch(thumb);}else near.observe(cell);
+    if(item===entry){const thumb=xThumb(item);cell.append(thumb);watch(thumb);}else near.observe(cell);   // (this one starts with the page, before the big player exists)
   }
   xCleanup.push(()=>near.disconnect());
   // switch for the thumbnails' animation (this mode only; remembered)
@@ -361,7 +371,7 @@ function carouselMode(){
   };
   toggle.onclick=event=>{
     event.stopPropagation();anim=!anim;localStorage.xCarouselAnim=anim?'1':'0';paint();
-    for(const v of strip.querySelectorAll('video')){if(anim&&v._vis)v.play().catch(()=>{});else v.pause();}
+    for(const v of strip.querySelectorAll('video')){if(anim&&v._vis&&!hold)v.play().catch(()=>{});else v.pause();}
   };
   paint();strip.prepend(toggle);
   root.append(stageBox,strip);
