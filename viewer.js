@@ -92,6 +92,13 @@ let zoom=localStorage.zoomSet?Number(localStorage.zoom)||autoZoom():autoZoom();
 const resolutionScale=()=>Math.max(1,Math.min(2.4,innerWidth/1600));
 
 function source(entry){return 'goose://'+entry.id+'/media';}
+// A card whose video the browser cannot decode (DVD .VOB, Blu-ray .m2ts...) would stay black: it shows a frame ffmpeg grabs instead
+document.addEventListener('error',event=>{
+  const v=event.target;
+  if(!v||v.tagName!=='VIDEO'||v.poster)return;
+  const m=/^goose:\/\/([^/]+)\/media/.exec(v.getAttribute('src')||'');
+  if(m&&v.preload!=='auto'&&!v.controls)v.poster='goose://'+m[1]+'/frame';
+},true);
 // Photos and GIFs: wheel = zoom toward the pointer (1x-8x), drag to pan while zoomed. Used by the Masonry viewer and Individual.
 const photoZooms=new Map();   // id -> {z,nx,ny}: the zoom of a photo follows it between the Masonry viewer and Individual (pan stored as a fraction of the picture)
 function attachPhotoZoom(host,img,entry){
@@ -1978,7 +1985,7 @@ function setPath(target){
   $('dockHandle').hidden=!target;
   if(!target)setDock(false);
   box.title=target||'';
-  {const name=String(target||'').replace(/[\\/]+$/,'').split(/[\\/]/).pop()||String(target||'');document.title=target?name+' — GooseViewer':'GooseViewer';}   // the window shows the selected folder
+  {const name=String(target||'').replace(/[\\/]+$/,'').split(/[\\/]/).pop()||String(target||'');document.title=target?name+' — '+target+' — GooseViewer':'GooseViewer';}   // the window shows the selected folder
   if(!target)return;
   box.setAttribute('role','button');box.tabIndex=0;
   box.onclick=()=>window.library.openFolder();

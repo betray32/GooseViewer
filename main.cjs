@@ -64,7 +64,9 @@ async function scan(folder, nested, includeImages, output, progress, isCurrent, 
         const {path,photo} = queue.pop();
         statting++;
         stat(path).catch(() => null).then(info => {
-          if (info && isCurrent()) {
+          // DVD/Blu-ray menu stubs (a few KB of .VOB / .m2ts, under a second) are not videos: skipped
+          const stub = info && !photo && info.size < 2*1024*1024 && /\.(vob|m2ts)$/i.test(path);
+          if (info && !stub && isCurrent()) {
             const entry = {id:randomUUID(),path,name:basename(path),photo,bytes:info.size,modified:info.mtimeMs,gif:/\.gif$/i.test(path)};
             output.push(entry);onEntry(entry);batch.push(entry);flush(false);
           }
@@ -106,6 +108,30 @@ let thumbActive = 0;
 const thumbWaiting = [];
 const thumbSlot = () => new Promise(resolve => { if (thumbActive < 3){ thumbActive++; resolve(); } else thumbWaiting.push(resolve); });
 const thumbDone = () => { const next = thumbWaiting.shift(); if (next) next(); else thumbActive--; };
+// A still frame for formats the browser cannot decode (VOB, m2ts, ...): ffmpeg grabs one, kept in memory
+const frameCache=new Map();let frameBusy=0;const frameWait=[];
+async function frameResponse(entry, request){
+  let data=frameCache.get(entry.id);
+  if(!data){
+    if(frameBusy>=3)await new Promise(r=>frameWait.push(r));
+    frameBusy++;
+    try{
+      for(const at of ['2','0']){
+        if(request.signal.aborted)return new Response(null,{status:499});
+        data=await new Promise(res=>{
+          const chunks=[];const c=spawn(ffmpeg,['-nostdin','-loglevel','error','-ss',at,'-i',entry.path,'-an','-frames:v','1','-vf','scale=480:-2','-f','mjpeg','pipe:1'],{windowsHide:true,stdio:['ignore','pipe','ignore']});
+          const kill=setTimeout(()=>c.kill(),20000);
+          c.stdout.on('data',d=>chunks.push(d));c.on('error',()=>{clearTimeout(kill);res(null);});c.on('close',()=>{clearTimeout(kill);const b=Buffer.concat(chunks);res(b.length>200?b:null);});
+        });
+        if(data)break;
+      }
+    }finally{frameBusy--;const n=frameWait.shift();n&&n();}
+    if(!data)return new Response(null,{status:404});
+    frameCache.set(entry.id,data);
+    if(frameCache.size>600)frameCache.delete(frameCache.keys().next().value);
+  }
+  return new Response(data,{headers:{'Content-Type':'image/jpeg','Cache-Control':'max-age=3600'}});
+}
 async function thumbResponse(entry, request){
   let data = thumbCache.get(entry.id);
   if (!data){
@@ -232,6 +258,7 @@ else app.whenReady().then(() => {
     const entry = media.get(url.hostname);
     if (!entry) return new Response(null,{status:404});
     if (url.pathname === '/thumb' && entry.photo) return thumbResponse(entry,request);
+    if (url.pathname === '/frame') return frameResponse(entry,request);
     if (url.pathname !== '/convert') return fileResponse(entry,request);
     const offset=Math.max(0,Number(url.searchParams.get('start'))||0);
     const child = spawn(ffmpeg,
