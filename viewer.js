@@ -240,13 +240,13 @@ const playerKeyActions={Space:'playPause',KeyK:'playPause',MediaPlayPause:'playP
 // a card dropped on the player area (Individual, Carousel, Feed...) plays there; Masonry cards and Mosaic tiles take drops on their own
 {
   const st=$('stage');
-  const droppable=event=>!mosaic&&!browsing&&extraMode!=='masonry'&&extraMode!=='wall'&&event.dataTransfer&&[...event.dataTransfer.types].includes('text/plain')&&!event.target.closest?.('.x-strip');
+  const droppable=event=>!mosaic&&!browsing&&extraMode!=='masonry'&&extraMode!=='wall'&&xDragHas(event)&&!event.target.closest?.('.x-strip');
   st.addEventListener('dragover',event=>{if(droppable(event)){event.preventDefault();event.dataTransfer.dropEffect='copy';st.classList.add('stage-drop');}});
   st.addEventListener('dragleave',event=>{if(!event.relatedTarget||!st.contains(event.relatedTarget))st.classList.remove('stage-drop');});
   st.addEventListener('drop',event=>{
     st.classList.remove('stage-drop');
     if(!droppable(event))return;
-    const d=event.dataTransfer.getData('text/plain');if(!d.startsWith('entry:'))return;
+    const d=xDragText(event);if(!d.startsWith('entry:'))return;
     const e=entries.find(x=>x.id===d.slice(6));if(!e)return;
     event.preventDefault();event.stopPropagation();
     index=entries.indexOf(e);render();
@@ -360,7 +360,7 @@ function individualPlayer(video,entry,tile,opts={}){
       if(event.target!==tile)return;
       if(!down||!down.closest||down.closest('input,button,select,textarea,.player-controls,.tile-progress,.player-pop,.ctl-fold,.info-panel')||(typeof keysObj!=='undefined'&&keysObj.zoomed&&keysObj.zoomed())){event.preventDefault();return;}
       xSaveProgress(entry,video);
-      event.dataTransfer.setData('text/plain','entry:'+entry.id);event.dataTransfer.effectAllowed='copyMove';
+      xDragOut(event,entry.id);   // the real file: it also goes out of the app
     });
   }
   // full screen: a small tab folds the controls away at once (and brings them back); it follows the skin colours

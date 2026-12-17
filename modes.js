@@ -145,7 +145,17 @@ function xSaveProgress(entry,video){
 // How much decoding a preview costs (a 4K clip is several times a small one): previews share a budget instead of all playing at once
 const xPreviewCost=v=>{const w=v.videoWidth||0;return w>=3000?5:w>=1900?2:1;};
 const X_PREVIEW_BUDGET=8;
-function xDragOut(event,id){if(event.shiftKey){event.preventDefault();window.library.dragOut(id);return true;}return false;}
+// A video taken with the hand is the real file: it can go to other apps (desktop, a chat, a folder) and, inside the app, still lands on
+// the player, the mosaic, the wall or a detached window. The OS drag carries the file; xNativeId remembers which entry it is.
+let xNativeId='';
+function xDragOut(event,id,always=true){
+  if(always||event.shiftKey){event.preventDefault();xNativeId=id;window.library.dragOut(id);return true;}
+  return false;
+}
+const xDragHas=event=>!!event.dataTransfer&&([...event.dataTransfer.types].includes('text/plain')||(xNativeId!==''&&[...event.dataTransfer.types].includes('Files')));
+const xDragText=event=>{const d=event.dataTransfer?event.dataTransfer.getData('text/plain'):'';return d||(xNativeId?'entry:'+xNativeId:'');};
+document.addEventListener('drop',()=>setTimeout(()=>{xNativeId='';},0),true);
+for(const ev of ['mousemove','pointerdown','keydown'])document.addEventListener(ev,()=>{xNativeId='';},true);
 // the progress of a video playing in the main window is the starting point of its detached copy, and the other way round
 function xGrabProgress(entry){if(!entry)return;for(const v of document.querySelectorAll('video'))if(v._entry===entry&&!v.closest('.mini-win')){xSaveProgress(entry,v);v.pause();break;}}   // the same video is not decoded twice: it plays in the detached player now
 function xPushProgress(entry,video){
@@ -703,11 +713,11 @@ function thumbGrid(root,list,hover,kind){
       el._unfollow=()=>{follow.disconnect();window.removeEventListener('resize',place);};
       el.addEventListener('click',event=>{if(event.target===el||event.target.classList.contains('x-lb-stage'))closeLightbox();});
       // a card from the side list, the carousel or the wall dropped on the viewer plays here
-      el.addEventListener('dragover',event=>{if(event.dataTransfer&&[...event.dataTransfer.types].includes('text/plain')){event.preventDefault();event.dataTransfer.dropEffect='copy';el.classList.add('x-drop');}});
+      el.addEventListener('dragover',event=>{if(xDragHas(event)){event.preventDefault();event.dataTransfer.dropEffect='copy';el.classList.add('x-drop');}});
       el.addEventListener('dragleave',event=>{if(!event.relatedTarget||!el.contains(event.relatedTarget))el.classList.remove('x-drop');});
       el.addEventListener('drop',event=>{
         el.classList.remove('x-drop');
-        const d=event.dataTransfer.getData('text/plain');if(!d.startsWith('entry:'))return;
+        const d=xDragText(event);if(!d.startsWith('entry:'))return;
         const dropped=entries.find(x=>x.id===d.slice(6));if(!dropped||!list.includes(dropped)||(lb&&lb.entry===dropped))return;
         event.preventDefault();event.stopPropagation();lbSwapTo(dropped);
       });
@@ -1188,12 +1198,12 @@ function thumbGrid(root,list,hover,kind){
       const thumb=xThumb(entry,hover,schedule);cell.append(thumb);cell._thumb=thumb;
       // any card can be taken with the mouse and dropped on a detached player (or another drop target)
       cell.draggable=true;if(thumb.tagName==='IMG')thumb.draggable=false;
-      cell.addEventListener('dragover',event=>{if(kind==='masonry'&&event.dataTransfer&&[...event.dataTransfer.types].includes('text/plain')){event.preventDefault();event.dataTransfer.dropEffect='move';cell.classList.add('x-drop');}});
+      cell.addEventListener('dragover',event=>{if(kind==='masonry'&&xDragHas(event)){event.preventDefault();event.dataTransfer.dropEffect='move';cell.classList.add('x-drop');}});
       cell.addEventListener('dragleave',()=>cell.classList.remove('x-drop'));
       cell.addEventListener('drop',event=>{
         cell.classList.remove('x-drop');
         if(kind!=='masonry')return;
-        const d=event.dataTransfer.getData('text/plain');if(!d.startsWith('entry:'))return;
+        const d=xDragText(event);if(!d.startsWith('entry:'))return;
         const dropped=entries.find(x=>x.id===d.slice(6));if(!dropped||dropped===entry)return;
         event.preventDefault();event.stopPropagation();
         if(list.indexOf(dropped)<0)return;
@@ -1201,7 +1211,7 @@ function thumbGrid(root,list,hover,kind){
         wallSwap(entry,dropped);markCell(dropped,false);
         if(swapped){keepListScroll=true;renderList();}
       });
-      cell.ondragstart=event=>{if(xDragOut(event,entry.id))return;if(!event.altKey&&!event.ctrlKey){event.preventDefault();return;}event.dataTransfer.setData('text/plain','entry:'+entry.id);event.dataTransfer.effectAllowed='copyMove';};   // a plain drag moves the wall; Alt (or Ctrl) takes the card
+      cell.ondragstart=event=>{if(xDragOut(event,entry.id,event.altKey||event.ctrlKey||event.shiftKey))return;if(!event.altKey&&!event.ctrlKey){event.preventDefault();return;}event.dataTransfer.setData('text/plain','entry:'+entry.id);event.dataTransfer.effectAllowed='copyMove';};   // a plain drag moves the wall; Alt (or Ctrl) takes the card
       if(thumb.tagName==='VIDEO')lazyVideos.observe(thumb);
       if(kind==='masonry'){
         cell._wide=at===0||[...entry.id].reduce((n,c)=>n+c.charCodeAt(0),0)%6===0;cell._entry=entry;
@@ -1859,8 +1869,8 @@ function miniGeometry(){
 // a card (library, wall, carousel, mosaic tile...) dropped on a detached player plays in it; it works in the window of its own too
 function miniDropTarget(w){
   const el=w.el;
-  const pick=event=>{const d=event.dataTransfer?event.dataTransfer.getData('text/plain'):'';if(d.startsWith('entry:'))return entries.find(x=>x.id===d.slice(6));if(d.startsWith('slot:'))return slots[Number(d.slice(5))];return null;};
-  el.addEventListener('dragover',event=>{if(event.dataTransfer&&[...event.dataTransfer.types].includes('text/plain')){event.preventDefault();event.dataTransfer.dropEffect='copy';el.classList.add('mini-drop');}});
+  const pick=event=>{const d=xDragText(event);if(d.startsWith('entry:'))return entries.find(x=>x.id===d.slice(6));if(d.startsWith('slot:'))return slots[Number(d.slice(5))];return null;};
+  el.addEventListener('dragover',event=>{if(xDragHas(event)){event.preventDefault();event.dataTransfer.dropEffect='copy';el.classList.add('mini-drop');}});
   el.addEventListener('dragleave',event=>{if(!event.relatedTarget||!el.contains(event.relatedTarget))el.classList.remove('mini-drop');});
   el.addEventListener('drop',event=>{event.preventDefault();event.stopPropagation();el.classList.remove('mini-drop');const e=pick(event);if(e)miniLoad(w,e);});
 }

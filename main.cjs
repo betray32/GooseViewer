@@ -442,7 +442,7 @@ else app.whenReady().then(() => {
       :{action:'deny'});
     // the detached player is a window of its own: its full screen is the window's (the page API does not work well in a popup)
     const miniWindows=new Set();
-    win.webContents.on('did-create-window',(child,details)=>{child._gvName=details&&details.frameName;miniWindows.add(child);
+    win.webContents.on('did-create-window',(child,details)=>{child._gvName=details&&details.frameName;miniWindows.add(child);child.webContents.on('will-navigate',event=>event.preventDefault());
       // in full screen the window covers the taskbar only while you are in it: click any other window and that one can go over it (unless it is pinned)
       child.on('blur',()=>{if(!child.isDestroyed()&&child.isFullScreen()&&!child._gvPin){try{child.setAlwaysOnTop(false);}catch{}}});
       child.on('focus',()=>{if(!child.isDestroyed()&&child.isFullScreen()){try{child.setAlwaysOnTop(true,'screen-saver');}catch{}}});child.on('closed',()=>miniWindows.delete(child));});
