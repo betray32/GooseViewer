@@ -1836,6 +1836,8 @@ function renderList(){
           mPos[i]={x:c*(cardWidth+gap),y,h,w};
           for(let k=c;k<c+span;k++){H[k]=y+h+gap;last[k]=i;}
         }
+        // the end of the list: the last card of each short column stretches to end level with the tallest one
+        {const top=Math.max(...H);for(let k=0;k<columns;k++){const i=last[k];if(i<0)continue;const p=mPos[i],extra=top-H[k];if(extra>0&&Math.abs(p.w-cardWidth)<1&&extra<=p.h*.9){p.h+=extra;H[k]=top;}}}
         mTotal=Math.max(0,Math.max(...H)-gap);
       }
     }

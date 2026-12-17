@@ -1209,6 +1209,7 @@ function thumbGrid(root,list,hover,kind){
     document.addEventListener('pointermove',onMove);document.addEventListener('pointerup',onUp);document.addEventListener('pointercancel',onUp);
     xCleanup.push(()=>{document.removeEventListener('pointermove',onMove);document.removeEventListener('pointerup',onUp);document.removeEventListener('pointercancel',onUp);stopGlide();});
   }
+  let tailGrown=[];
   const layout=()=>{
     layoutFrame=0;
     if(kind!=='masonry'||!grid.clientWidth)return;
@@ -1224,7 +1225,8 @@ function thumbGrid(root,list,hover,kind){
     const w=(W-gap*(cols-1))/cols;
     // explicit packing, so a hole can never appear: every card goes in the shortest column (or the best pair of columns for a wide one),
     // and when the two columns of a wide card end at different heights, the card above the lower one stretches (cropped) to close the gap
-    const H=new Array(cols).fill(0),last=new Array(cols).fill(null);
+    const H=new Array(cols).fill(0),last=new Array(cols).fill(null),tails=Array.from({length:cols},()=>[]);
+    for(const c of tailGrown)c._place=null;tailGrown=[];   // a card stretched to level the end of the wall is laid out again from scratch
     for(const cell of cells){
       if(cell.hidden)continue;
       // sizes: most cards take one column, a good share two, a few three (when the wall is wide enough); a horizontal card also gets a
@@ -1239,7 +1241,10 @@ function thumbGrid(root,list,hover,kind){
         for(let c=0;c<=cols-span;c++){let lo=1e9,hi=0;for(let k=c;k<c+span;k++){lo=Math.min(lo,H[k]);hi=Math.max(hi,H[k]);}let d=hi-lo;
           // a card that would have to stretch must lie wholly inside this window (it never pushes into a neighbour column)
           for(let k=c;k<c+span&&d<1e8;k++){const l=last[k];if(H[k]<hi&&l&&(l._c0<c||l._c1>=c+span))d=1e9;}
-          if(d<=tol&&(hi<bestHi||(hi===bestHi&&d<diff))){diff=d;bestHi=hi;best=c;}}
+          // a little stretch is a fair price for a much lower spot: the score is how high the card would sit plus twice how much it has to stretch
+          if(d<=tol*3){const score=hi+2*d;if(score<bestHi){diff=d;bestHi=score;best=c;}}}
+        // a spot far above the shortest column would leave that column behind: the card gives up a column and goes lower
+        if(best>=0){let lowest=1e9;for(const h of H)if(h<lowest)lowest=h;if(bestHi-lowest>Math.round(w*1.4/8))best=-1;}
         if(best<0){span--;continue;}
         col=best;start=0;for(let k=col;k<col+span;k++)start=Math.max(start,H[k]);
         const grown=new Set();
@@ -1256,8 +1261,27 @@ function thumbGrid(root,list,hover,kind){
         cell.style.gridRowStart=start+1;
         cell.style.gridRowEnd='span '+rows;
       }
-      cell._c0=col;cell._c1=col+span-1;
-      for(let c=col;c<col+span;c++){H[c]=start+rows;last[c]=cell;}
+      cell._c0=col;cell._c1=col+span-1;cell._start=start;
+      for(let c=col;c<col+span;c++){H[c]=start+rows;last[c]=cell;if(span>1)tails[c]=[];}
+      if(span===1)tails[col].push(cell);
+    }
+    // the end of the wall: once every card is in, the cards that close each short column stretch a little each (cropped) so every column ends
+    // level, instead of the wall ending in one lonely column. The gap is shared between the last cards of the column (each at most doubling).
+    if(shown>=list.length){
+      let top=0;for(const h of H)if(h>top)top=h;
+      for(let c=0;c<cols;c++){
+        let gapRows=top-H[c];const tail=tails[c].slice(-4);
+        if(gapRows<=0||!tail.length)continue;
+        const sum=tail.reduce((a,x)=>a+x._rows,0),give=Math.min(gapRows,sum);
+        let shift=0,left=give;
+        tail.forEach((x,i)=>{
+          const extra=i===tail.length-1?Math.min(left,x._rows):Math.min(left,x._rows,Math.round(give*x._rows/sum));
+          x._start+=shift;x._top=x._start*8;x._rows+=extra;x._bot=(x._start+x._rows)*8;
+          x.style.gridRowStart=x._start+1;x.style.gridRowEnd='span '+x._rows;
+          shift+=extra;left-=extra;tailGrown.push(x);
+        });
+        H[c]+=give;
+      }
     }
     {let tall=0;for(const h of H)if(h>tall)tall=h;grid.style.minHeight=(tall*8)+'px';}   // the wall keeps its full height even though far cards are out of the page
     // the wall fills by its SHORTEST column: while one column still ends above the bottom of the screen, more cards are brought in (the end sentinel only sees the tallest one, which left holes)
