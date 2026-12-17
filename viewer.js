@@ -1029,9 +1029,9 @@ function filteredEntries(){
   const type=$('type').value;
   const order=$('sort').value;
   // photos found on demand only show in the modes that ask for them: the wall, and Masonry while its "Fotos" toggle is on
-  const hidePhotos=extraPhotos&&!$('images').checked&&!(!browsing&&!mosaic&&(extraMode==='wall'||(extraMode==='masonry'&&localStorage.xMasonryPhotos==='1')));
+  const hidePhotos=extraPhotos&&!$('images').checked&&!(!browsing&&!mosaic&&(extraMode==='wall'||(extraMode==='masonry'&&photoWallOn())));
   // Masonry's photo mode (and Individual opened from it) lists and steps through the photos only, the same set the wall shows; the side Library list follows
-  const photoOnly=!browsing&&!mosaic&&localStorage.xMasonryPhotos==='1'&&(extraMode==='masonry'||(!extraMode&&!!returnView&&returnView.view==='masonry'));
+  const photoOnly=!browsing&&!mosaic&&photoWallOn()&&(extraMode==='masonry'||(!extraMode&&!!returnView&&returnView.view==='masonry'));
   const key=[query,days,days?Math.floor(Date.now()/60000):0,size,minBytes,maxBytes,type,order,gridOrder.size,hidePhotos,photoOnly].join('|');
   if(key===memoKey&&gridOrder===memoGrid)return memoResult;
   const band=size===''||custom?-1:Number(size);
@@ -1085,7 +1085,7 @@ function shuffle(items){
   }
   return items;
 }
-const masonryPhotoWall=()=>!browsing&&!mosaic&&extraMode==='masonry'&&localStorage.xMasonryPhotos==='1';
+const masonryPhotoWall=()=>!browsing&&!mosaic&&extraMode==='masonry'&&photoWallOn();
 const diceOrient=()=>localStorage.xDiceOrient||'all';
 // orientation of the next random video: any / horizontal / vertical (remembered), shared by every dice that swaps a single video
 function buildDiceOrient(){
@@ -1712,6 +1712,27 @@ function loaderHide(){
   loader.el.classList.add('out');
   setTimeout(()=>{if(loader.el.classList.contains('out')){loader.el.hidden=true;loader.el.classList.remove('out');}},260);
 }
+// a folder with photos and no videos opens in photos mode by itself (only for that folder: the saved preference stays "videos only")
+let sessionPhotos='',autoSwitched=false;
+const photoWallOn=()=>localStorage.xMasonryPhotos==='1'||(sessionPhotos!==''&&sessionPhotos===($('path').dataset.full||''));
+async function adaptToFolder(token){
+  sessionPhotos='';
+  if(autoSwitched){autoSwitched=false;if(typeof setMode==='function')setMode(localStorage.viewMode||'library',false);}   // the previous folder switched the mode for itself
+  if(entries.some(entry=>!entry.gif&&!entry.photo))return;   // there are videos: everything stays as usual
+  let photos=entries.filter(entry=>entry.gif||entry.photo);
+  if(!photos.length&&!$('images').checked){
+    const found=await window.library.scanPhotos($('nested').checked).catch(()=>[]);
+    if(token!==scanToken||!found||!found.length)return;
+    extraPhotos=true;entries=entries.concat(found);photos=found;
+  }
+  if(!photos.length)return;
+  sessionPhotos=$('path').dataset.full||'';autoSwitched=true;
+  if(typeof masonryShuffledToken!=='undefined')masonryShuffledToken=scanToken;
+  shuffleLibrary(undefined,false);
+  $('status').textContent=entries.length+' '+t('files');
+  if(typeof setMode==='function')setMode('masonry',false);else{render();}
+  renderList();
+}
 async function scan(){
   const token=++scanToken;
   loaderShow();
@@ -1734,6 +1755,7 @@ async function scan(){
       startLoaded(found);
       $('status').textContent=entries.length+' '+t('files');render();renderList();if(typeof applySavedMode==='function')applySavedMode();
     }
+    await adaptToFolder(token);
   }
   catch(error){$('status').textContent=error.message;}
   finally{if(token===scanToken){scanning=false;streamed=false;scanControls(true);loaderHide();}}
@@ -2273,6 +2295,27 @@ function attachRail(el,{mount=document.body,label=null,bounce=false}={}){
 attachRail($('list'),{bounce:true,label:ratio=>Math.min(libraryTotal,Math.round(ratio*Math.max(0,libraryTotal-1))+1)+' / '+libraryTotal});
 attachRail($('settingsDialog'),{mount:$('settingsDialog')});
 attachRail($('mosaicLayoutDialog'),{mount:$('mosaicLayoutDialog')});
+
+// compact scan options: three square toggles (subfolders, images, shuffle on load) instead of the Options popup
+(function(){
+  const wrap=$('scanWrap');if(!wrap)return;
+  const L=(es,en,pt)=>({es,en,pt})[$('language').value]||es;
+  const svg=d=>'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
+  const items=[
+    ['nested',svg('<path d="M3 7a2 2 0 0 1 2-2h3l2 2h5a2 2 0 0 1 2 2v1"/><path d="M7 12a2 2 0 0 1 2-2h3l2 2h5a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2z"/>'),()=>t('nested')],
+    ['images',window.icon('photo',18),()=>t('images')],
+    ['shuffleLoad',svg('<path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/>'),()=>$('shuffleLoadText').textContent]];
+  const box=document.createElement('div');box.className='scan-ticks';box.setAttribute('role','group');box.setAttribute('aria-label',L('Opciones de escaneo','Scan options','Opções de varredura'));
+  const buttons=items.map(([id,ico,label])=>{
+    const b=document.createElement('button');b.type='button';b.className='scan-tick';
+    b.innerHTML=ico+'<i class="st-check" aria-hidden="true"><svg viewBox="0 0 12 12" width="9" height="9"><path d="m2.5 6.2 2.2 2.2 4.8-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></i>';
+    b.onclick=()=>{const input=$(id);input.checked=!input.checked;input.dispatchEvent(new Event('change',{bubbles:true}));paint();};
+    box.append(b);return [b,id,label];
+  });
+  function paint(){for(const [b,id,label] of buttons){const on=$(id).checked;b.setAttribute('aria-pressed',on);const tip=label()+(on?' ✓':'');if(b.title!==tip){b.title=tip;b.setAttribute('aria-label',tip);}}}
+  wrap.prepend(box);$('scanOpts').hidden=true;
+  paint();setInterval(paint,500);
+})();
 
 // Opened from Explorer ("Abrir con GooseViewer") or with a folder on the command line.
 window.library.initialFolder?.().then(folder=>{

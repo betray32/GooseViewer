@@ -422,7 +422,7 @@ function thumbGrid(root,list,hover,kind){
     };
     paintPhotos();
     photoBtn.onclick=()=>{
-      localStorage.xMasonryPhotos=masonryPhotos()?'0':'1';
+      {const was=masonryPhotos();sessionPhotos='';localStorage.xMasonryPhotos=was?'0':'1';}
       if(masonryPhotos()){   // turned on: always shuffle first, like the videos
         if(extraPhotos||$('images').checked){masonryShuffledToken=scanToken;shuffleLibrary(undefined,false);}else masonryShuffleNext=true;
       }else masonryShuffleNext=false;
@@ -977,7 +977,7 @@ function thumbGrid(root,list,hover,kind){
 }
 let xBloom=false;
 // Masonry shows only videos unless its "Fotos" toggle is on; photos of the selected folder are then found on demand
-const masonryPhotos=()=>localStorage.xMasonryPhotos==='1';
+const masonryPhotos=()=>photoWallOn();
 let masonryShuffledToken=-1;   // the folder load (scanToken) whose photo wall has already been shuffled once
 let masonryLoading=false,masonryAnnounce=false,masonryShuffleNext=false;   // masonryShuffleNext: the photo mode was just turned on, so the wall is shuffled as soon as the photos are in
 function masonryMode(){
