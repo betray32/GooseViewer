@@ -1028,7 +1028,7 @@ const SPLIT_LAYOUTS={focus:'col',split:'col',stage:'row'};
 function mountMosaicSplit(stage,count){
   stage.querySelector('.mosaic-split')?.remove();
   const dir=SPLIT_LAYOUTS[mosaicLayout];
-  if(!dir||browsing||count<2||matchMedia('(orientation: portrait)').matches)return;
+  if(!dir||browsing||count<2||(mosaicLayout==='focus'&&count>8)||matchMedia('(orientation: portrait)').matches)return;
   const cs=getComputedStyle(stage),tracks=(dir==='col'?cs.gridTemplateColumns:cs.gridTemplateRows).trim().split(/\s+/).length;
   if(tracks!==2)return;
   const MIN=25,MAX=82,def=mosaicLayout==='split'?50:75;

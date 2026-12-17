@@ -991,7 +991,7 @@ function thumbGrid(root,list,hover,kind){
   root.style.setProperty('--cell',size+'px');
   // masonry is a dense grid on an 8px row unit: each cell spans the rows its real proportions need, and some span two columns,
   // so big and small, wide and tall videos mix and the screen fills up
-  const cells=[];let layoutFrame=0,curCell=null,winRaf=0,anchor=null,anchorOff=0,anchorTimer=0;
+  const cells=[];let layoutFrame=0,curCell=null,winRaf=0,anchor=null,anchorOff=0,anchorTimer=0,trackCell=null,trackFrac=0,trackFreeze=0;
   // Only the cards near the screen are in the page: the rest keep their place (position and size are already worked out) but are not
   // rendered, and their video is released. A wall of thousands of cards costs the same as one of a few hundred.
   const gridTop=()=>grid.getBoundingClientRect().top-root.getBoundingClientRect().top+root.scrollTop;
@@ -1011,12 +1011,15 @@ function thumbGrid(root,list,hover,kind){
   function winSync(){
     if(kind!=='masonry')return;
     const h=root.clientHeight||innerHeight,top=root.scrollTop-gridTop(),lo=top-h*1.2,hi=top+h*2.2,keepLo=top-h*2.4,keepHi=top+h*3.4;
+    const midY=top+h/2;let bestD=1e12,best=null;
     for(const cell of cells){
       if(cell._top===undefined)continue;
       if(cell.hidden){detach(cell);continue;}
+      if(!anchor&&performance.now()>trackFreeze){const d=Math.abs((cell._top+cell._bot)/2-midY);if(d<bestD){bestD=d;best=cell;}}
       if(cell._on){if(cell._bot<keepLo||cell._top>keepHi)detach(cell);}
       else if(cell._bot>=lo&&cell._top<=hi)attach(cell);
     }
+    if(best){trackCell=best;trackFrac=((best._top+best._bot)/2-midY)/h;}
   }
   const winSoon=()=>{if(!winRaf)winRaf=requestAnimationFrame(()=>{winRaf=0;winSync();});};
   const setCurrent=cell=>{if(curCell&&curCell!==cell)curCell.classList.remove('current');grid.querySelector('.x-item.current')?.classList.remove('current');curCell=cell||null;if(cell)cell.classList.add('current');};
@@ -1028,7 +1031,13 @@ function thumbGrid(root,list,hover,kind){
     if(behavior==='smooth'&&Math.abs(y-root.scrollTop)<root.clientHeight*2){attach(cell);root.scrollTo({top:y,behavior:'smooth'});}
     else{root.scrollTop=y;winSync();}
   };
-  if(kind==='masonry'){root.addEventListener('scroll',winSoon,{passive:true});xCleanup.push(()=>cancelAnimationFrame(winRaf));}
+  if(kind==='masonry'){
+    root.addEventListener('scroll',winSoon,{passive:true});xCleanup.push(()=>cancelAnimationFrame(winRaf));
+    // the window changing size (full screen on or off) comes before anything else: the card in the middle is remembered from then on
+    const onWinResize=()=>{trackFreeze=performance.now()+3000;};
+    addEventListener('resize',onWinResize,true);xCleanup.push(()=>removeEventListener('resize',onWinResize,true));
+    root._track=()=>({t:trackCell&&trackCell._entry.name,f:trackFrac,a:anchor&&anchor._entry.name});
+  }
   // keyboard: arrows scroll the wall (Page Up/Down a full screen, Home/End jump to the ends); it never steals keys from a field, a menu or the viewer
   if(kind==='masonry'){
     const wallKey=event=>{
@@ -1126,8 +1135,8 @@ function thumbGrid(root,list,hover,kind){
       const full=document.fullscreenElement===document.documentElement;
       if(full){holdCols=lastCols||0;}else if(holdCols){holdCols=0;}else return;
       // the card in the middle of the view stays in the middle: the wall keeps its columns and the same cards in view
-      {const rb=root.getBoundingClientRect(),midY=rb.top+rb.height/2;let best=null,bd=1e9;for(const c of cells){if(!c._on)continue;const r=c.getBoundingClientRect(),d=Math.abs(r.top+r.height/2-midY);if(d<bd){bd=d;best=c;}}
-       if(best){const r=best.getBoundingClientRect();anchor=best;anchorOff=(r.top+r.height/2-midY)/Math.max(1,rb.height);clearTimeout(anchorTimer);anchorTimer=setTimeout(()=>{if(anchor===best){anchor=null;anchorOff=0;}},2600);}}
+      // the card that was in the middle just before the change (tracked while scrolling; the window has already been resized by now)
+      if(trackCell){const best=trackCell;anchor=best;anchorOff=trackFrac;clearTimeout(anchorTimer);anchorTimer=setTimeout(()=>{if(anchor===best){anchor=null;anchorOff=0;}},2600);}
       fsW0=0;clearTimeout(fsTimer);
       layoutSoon();
     };
