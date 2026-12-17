@@ -394,7 +394,16 @@ function individualPlayer(video,entry,tile,opts={}){
     fold.ondblclick=event=>event.stopPropagation();fold.onkeydown=event=>event.stopPropagation();
     paintFold();tile.append(fold);
     // the tab sits right above the controls, whatever their height
-    if(typeof ResizeObserver==='function'){const ro=new ResizeObserver(()=>{if(tile.classList.contains('ctl-hidden')||!bar.offsetHeight)return;tile.style.setProperty('--ctl-h',bar.offsetHeight+'px');});ro.observe(bar);}
+    // measured from the top of whatever sits at the bottom (progress bar, controls, name strip), so it never rests on the progress line
+    const measure=()=>{
+      if(tile.classList.contains('ctl-hidden')||!bar.offsetHeight)return;
+      const tb=tile.getBoundingClientRect().bottom;let top=tb;
+      for(const el of tile.querySelectorAll(':scope .player-controls,:scope .tile-progress,:scope > .caption')){const r=el.getBoundingClientRect();if(r.height>0&&r.bottom>tb-200)top=Math.min(top,r.top);}
+      tile.style.setProperty('--ctl-h',Math.round(tb-top)+'px');
+    };
+    if(typeof ResizeObserver==='function'){const ro=new ResizeObserver(measure);ro.observe(bar);ro.observe(tile);}
+    for(const ev of ['fullscreenchange','gv-pfull'])doc.addEventListener(ev,()=>requestAnimationFrame(measure));
+    fold.addEventListener('pointerenter',measure);
   }
   let fallback=false,offset=0,total=null,closed=false,wanted=null;
   function duration(){return fallback?total:video.duration;}
@@ -928,6 +937,8 @@ function render(){
     if(next)xFullscreen(next);
   },90);
 }
+const xFolderCache=new Map();   // id -> folder path (asked once to the app)
+function xFolderOf(id){if(!xFolderCache.has(id))xFolderCache.set(id,window.library.folderOf(id).catch(()=>null));return xFolderCache.get(id);}
 function renderCore(){
   // Individual player in fullscreen: hand fullscreen to the next tile instead of leaving it.
   const fsTile=document.fullscreenElement;
@@ -1081,6 +1092,7 @@ function buildTile(i){
     spinWhileLoading(tile,media);
     if(mosaic&&!featured&&media.tagName==='VIDEO'){tile.append(progressBar(media,tile));tile.append(tileVolume(media));}
     const caption=document.createElement('div');caption.className='caption';caption.textContent=entry.name;
+    if(!mosaic)xFolderOf(entry.id).then(dir=>{if(!dir||!caption.isConnected&&!tile.isConnected)return;const p=document.createElement('small');p.className='cap-path';p.textContent=dir;caption.append(p);caption.title=dir;});   // the folder it lives in, next to the name
     if(mosaic&&!featured&&media.tagName==='VIDEO')caption.append(infoOverlay(entry,media,true));
     if(!featured)tile.append(caption);
     tile.oncontextmenu=event=>tileMenu(event,tile,entry,i);

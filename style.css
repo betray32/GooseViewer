@@ -1442,3 +1442,5 @@ html.os-full #stage>.tile:only-child:not(.individual-player){position:fixed;inse
 html.os-full body::after{content:'';position:fixed;inset:0;z-index:2999;background:#000;pointer-events:none}
 /* folded controls in full screen: the file name strip goes too, and the tab rests on the very edge */
 .individual-player:fullscreen.ctl-hidden .caption,html.os-full .individual-player.ctl-hidden .caption{display:none}
+
+.caption .cap-path{margin-left:.9em;color:var(--text-muted,#ffffff99);opacity:.8;font-size:.92em}
