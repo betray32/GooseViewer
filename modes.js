@@ -484,6 +484,8 @@ function thumbGrid(root,list,hover,kind){
   slider.setAttribute('aria-label',xt('Tamaño de tarjetas','Card size','Tamanho dos cartões'));
   slider.title=xt('Más videos ← → menos videos (Ctrl + rueda)','More videos ← → fewer videos (Ctrl + wheel)','Mais vídeos ← → menos vídeos (Ctrl + roda)');
   slider.oninput=()=>setTarget(Number(slider.value));
+  // whatever happened while it glided, letting go of the slider leaves the wall exactly at the size it shows
+  slider.onchange=()=>{const v=Math.max(range[0],Math.min(range[1],Number(slider.value)));target=size=v;holdCols=0;apply();localStorage['xCell_'+kind]=Math.round(v);};
   const few=document.createElement('span'),many=document.createElement('span');few.className=many.className='x-dens';few.innerHTML=window.icon('sGrid',13);many.innerHTML=window.icon('sGrid',17);
   const sizeGroup=document.createElement('div');sizeGroup.className='x-group';sizeGroup.append(few,slider,many);
   bar.append(sizeGroup);
