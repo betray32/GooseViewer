@@ -1441,6 +1441,7 @@ function toast(text){
   const el=document.createElement('div');el.className='toast';el.textContent=text;document.body.append(el);
   setTimeout(()=>el.classList.add('out'),1400);setTimeout(()=>el.remove(),1800);
 }
+let ctxDoc=document;   // the window the last menu was opened in (a detached player is its own window)
 function showCtx(event,title,items){
   event.preventDefault();event.stopPropagation();closeCtx();
   const menu=document.createElement('div');
@@ -1456,9 +1457,11 @@ function showCtx(event,title,items){
     menu.append(button);
   }
   // inside a full-screen element only that element is drawn, so the menu has to live there
-  {const d=(event&&event.target&&event.target.ownerDocument)||document;(d.fullscreenElement||d.body).append(menu);}
+  const d=(event&&event.target&&event.target.ownerDocument)||document;ctxDoc=d;
+  (d.fullscreenElement||d.body).append(menu);
   menu.style.visibility='hidden';
-  const vw=document.documentElement.clientWidth||innerWidth,vh=document.documentElement.clientHeight||innerHeight;
+  const dw=d.defaultView||window;
+  const vw=d.documentElement.clientWidth||dw.innerWidth,vh=d.documentElement.clientHeight||dw.innerHeight;
   const w=menu.offsetWidth,h=menu.offsetHeight;
   let x=event.clientX,y=event.clientY;
   if(x+w>vw-6)x=Math.max(6,x-w);           // flips to the left of the pointer when it would not fit
@@ -1488,25 +1491,26 @@ function bindCtx(d){
 }
 bindCtx(document);
 const copyText=text=>navigator.clipboard.writeText(text).then(()=>toast(t('copied'))).catch(()=>{});
-function gvConfirm({title,body,path,ok,cancel}){
+function gvConfirm({title,body,path,ok,cancel,doc=document}){
   return new Promise(resolve=>{
-    const dlg=document.createElement('dialog');dlg.className='gv-confirm';
+    const dlg=doc.createElement('dialog');dlg.className='gv-confirm';
     dlg.innerHTML='<form method="dialog"><h3></h3><p class="gc-body"></p><code class="gc-path"></code><div class="gc-actions"><button value="cancel" class="gc-cancel"></button><button value="ok" class="gc-ok"></button></div></form>';
     dlg.querySelector('h3').textContent=title;dlg.querySelector('.gc-body').textContent=body;dlg.querySelector('.gc-path').textContent=path||'';
     dlg.querySelector('.gc-path').hidden=!path;
     dlg.querySelector('.gc-cancel').textContent=cancel;dlg.querySelector('.gc-ok').textContent=ok;
     dlg.addEventListener('close',()=>{const yes=dlg.returnValue==='ok';dlg.remove();resolve(yes);});
-    document.body.append(dlg);dlg.showModal();dlg.querySelector('.gc-cancel').focus();   // Enter keeps the current library: the safe choice is the one under the cursor
+    (doc.fullscreenElement||doc.body).append(dlg);dlg.showModal();dlg.querySelector('.gc-cancel').focus();   // Enter keeps the current library: the safe choice is the one under the cursor
   });
 }
 async function loadFolderOf(entry){
+  const doc=ctxDoc&&ctxDoc.defaultView&&!ctxDoc.defaultView.closed?ctxDoc:document;
   const dir=await window.library.folderOf(entry.id);
   if(!dir)return;
   const same=($('path').dataset.full||'').replace(/[\\/]+$/,'')===dir.replace(/[\\/]+$/,'');
   const yes=await gvConfirm({
     title:loaderText('Cargar esta carpeta','Load this folder','Carregar esta pasta'),
     body:same?loaderText('Esta ya es la carpeta abierta. Se volverá a leer desde cero.','This is already the open folder. It will be read again from scratch.','Esta já é a pasta aberta. Será lida de novo do zero.'):loaderText('La biblioteca actual se reemplaza por el contenido de esta carpeta ('+entries.length+' archivos ahora).','The current library is replaced by the contents of this folder ('+entries.length+' files now).','A biblioteca atual será substituída pelo conteúdo desta pasta ('+entries.length+' arquivos agora).'),
-    path:dir,ok:loaderText('Cargar carpeta','Load folder','Carregar pasta'),cancel:loaderText('Cancelar','Cancel','Cancelar')});
+    path:dir,ok:loaderText('Cargar carpeta','Load folder','Carregar pasta'),cancel:loaderText('Cancelar','Cancel','Cancelar'),doc});
   if(!yes)return;
   const target=await window.library.useFolderOf(entry.id);
   if(!target)return;

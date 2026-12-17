@@ -991,7 +991,7 @@ function thumbGrid(root,list,hover,kind){
   root.style.setProperty('--cell',size+'px');
   // masonry is a dense grid on an 8px row unit: each cell spans the rows its real proportions need, and some span two columns,
   // so big and small, wide and tall videos mix and the screen fills up
-  const cells=[];let layoutFrame=0,curCell=null,winRaf=0,anchor=null,anchorOff=0,anchorTimer=0,trackCell=null,trackFrac=0,trackFreeze=0;
+  const cells=[];let layoutFrame=0,curCell=null,winRaf=0,anchor=null,anchorOff=0,anchorTimer=0,trackCell=null,trackFrac=0,trackFreeze=0,lastH=0;
   // Only the cards near the screen are in the page: the rest keep their place (position and size are already worked out) but are not
   // rendered, and their video is released. A wall of thousands of cards costs the same as one of a few hundred.
   const gridTop=()=>grid.getBoundingClientRect().top-root.getBoundingClientRect().top+root.scrollTop;
@@ -1011,15 +1011,13 @@ function thumbGrid(root,list,hover,kind){
   function winSync(){
     if(kind!=='masonry')return;
     const h=root.clientHeight||innerHeight,top=root.scrollTop-gridTop(),lo=top-h*1.2,hi=top+h*2.2,keepLo=top-h*2.4,keepHi=top+h*3.4;
-    const midY=top+h/2;let bestD=1e12,best=null;
+    if(performance.now()>trackFreeze)lastH=h;
     for(const cell of cells){
       if(cell._top===undefined)continue;
       if(cell.hidden){detach(cell);continue;}
-      if(!anchor&&performance.now()>trackFreeze){const d=Math.abs((cell._top+cell._bot)/2-midY);if(d<bestD){bestD=d;best=cell;}}
       if(cell._on){if(cell._bot<keepLo||cell._top>keepHi)detach(cell);}
       else if(cell._bot>=lo&&cell._top<=hi)attach(cell);
     }
-    if(best){trackCell=best;trackFrac=((best._top+best._bot)/2-midY)/h;}
   }
   const winSoon=()=>{if(!winRaf)winRaf=requestAnimationFrame(()=>{winRaf=0;winSync();});};
   const setCurrent=cell=>{if(curCell&&curCell!==cell)curCell.classList.remove('current');grid.querySelector('.x-item.current')?.classList.remove('current');curCell=cell||null;if(cell)cell.classList.add('current');};
@@ -1034,7 +1032,15 @@ function thumbGrid(root,list,hover,kind){
   if(kind==='masonry'){
     root.addEventListener('scroll',winSoon,{passive:true});xCleanup.push(()=>cancelAnimationFrame(winRaf));
     // the window changing size (full screen on or off) comes before anything else: the card in the middle is remembered from then on
-    const onWinResize=()=>{trackFreeze=performance.now()+3000;};
+    // remembers the card in the middle of what was on screen the instant before the window changes size (once per change)
+    const captureMid=()=>{
+      if(performance.now()<trackFreeze||!lastH)return;
+      trackFreeze=performance.now()+3000;
+      const mid=root.scrollTop-gridTop()+lastH/2;let bd=1e12,best=null;
+      for(const c of cells){if(c.hidden||c._top===undefined)continue;const d=Math.abs((c._top+c._bot)/2-mid);if(d<bd){bd=d;best=c;}}
+      trackCell=best;trackFrac=best?((best._top+best._bot)/2-mid)/lastH:0;
+    };
+    const onWinResize=captureMid;root._capture=captureMid;
     addEventListener('resize',onWinResize,true);xCleanup.push(()=>removeEventListener('resize',onWinResize,true));
     root._track=()=>({t:trackCell&&trackCell._entry.name,f:trackFrac,a:anchor&&anchor._entry.name});
   }
@@ -1131,7 +1137,11 @@ function thumbGrid(root,list,hover,kind){
       lastW=grid.clientWidth;clearTimeout(settle);settle=setTimeout(layoutSoon,70);
     });resize.observe(grid);
     const onFullscreen=()=>{
-      if(!root.isConnected||ambient)return;
+      if(!root.isConnected)return;
+      root._capture&&root._capture();
+      // full screen allows bigger cards (less density) than the window
+      {const fsOn=document.fullscreenElement===document.documentElement;range[1]=fsOn?820:480;slider.max=range[1];if(ambDens)ambDens.max=range[1];if(size>range[1])setTarget(range[1]);}
+      if(ambient)return;
       const full=document.fullscreenElement===document.documentElement;
       if(full){holdCols=lastCols||0;}else if(holdCols){holdCols=0;}else return;
       // the card in the middle of the view stays in the middle: the wall keeps its columns and the same cards in view
