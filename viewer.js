@@ -387,6 +387,9 @@ function individualPlayer(video,entry,tile,opts={}){
       fold.innerHTML='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+(hidden?'m6 15 6-6 6 6':'m6 9 6 6 6-6')+'"/></svg>';
       fold.title=fold.ariaLabel=hidden?loaderText('Mostrar los controles','Show the controls','Mostrar os controles'):loaderText('Ocultar los controles','Hide the controls','Ocultar os controles');
       fold.setAttribute('aria-pressed',hidden);
+      // folded: the tab sits right on the edge of whatever is still at the bottom (the file name strip), not over it
+      const cap=tile.querySelector('.caption');
+      fold.style.bottom=hidden?Math.max(0,(cap&&cap.offsetHeight?cap.offsetHeight:0)-1)+'px':'';
     };
     fold.onclick=event=>{event.stopPropagation();tile.classList.toggle('ctl-hidden');paintFold();};
     for(const target of [doc,document])target.addEventListener('fullscreenchange',()=>{if(!target.fullscreenElement&&tile.classList.contains('ctl-hidden')){tile.classList.remove('ctl-hidden');paintFold();}});   // leaving full screen brings the controls back
@@ -618,6 +621,21 @@ function individualPlayer(video,entry,tile,opts={}){
     zoomed:()=>view.z>1.001,
     escape:()=>{if(!popKind)return false;closePop();return true;}
   };
+  // the zoom as a number: how much of the video's real size is on screen (100 % = one video pixel per screen pixel)
+  const pctBadge=document.createElement('div');pctBadge.className='photo-pct video-pct';pctBadge.setAttribute('aria-hidden','true');
+  pctBadge.innerHTML='<b></b><i>%</i><em>1:1</em>';tile.append(pctBadge);
+  let pctShown=0,pctGoal=0,pctRaf=0,pctHide=0,pctLastZ=1;
+  const pctTick=()=>{pctRaf=0;pctShown+=(pctGoal-pctShown)*.35;if(Math.abs(pctGoal-pctShown)<.5)pctShown=pctGoal;pctBadge.firstChild.textContent=Math.round(pctShown);if(pctShown!==pctGoal)pctRaf=requestAnimationFrame(pctTick);};
+  const pctShow=()=>{
+    const vw=video.videoWidth,vh=video.videoHeight,bw=viewport.clientWidth,bh=viewport.clientHeight;
+    if(!vw||!vh||!bw||!bh)return;
+    const sideways=(rotations.get(entry.id)??0)%180!==0,ew=sideways?bh:bw,eh=sideways?bw:bh;
+    const p=Math.min(ew/vw,eh/vh)*view.z*100;
+    pctGoal=p;if(!pctRaf)pctRaf=requestAnimationFrame(pctTick);
+    pctBadge.classList.toggle('exact',Math.abs(p-100)<1.5);
+    pctBadge.classList.add('on');clearTimeout(pctHide);
+    if(view.z<=1.001)pctHide=setTimeout(()=>pctBadge.classList.remove('on'),1100);
+  };
   function fit(){
     const angle=rotations.get(entry.id)??0;
     const sideways=angle%180!==0;
@@ -627,6 +645,8 @@ function individualPlayer(video,entry,tile,opts={}){
     video.style.transform='translate(-50%,-50%) translate('+view.x+'px,'+view.y+'px) scale('+view.z+') rotate('+angle+'deg)';
     viewport.classList.toggle('zoomed',view.z>1.001);
     updateMap();
+    if(view.z!==pctLastZ){pctLastZ=view.z;pctShow();}
+    else if(pctBadge.classList.contains('on'))pctShow();
   }
   const resize=new ResizeObserver(fit);
   resize.observe(viewport);
@@ -899,13 +919,13 @@ function xFullscreen(el){
   try{return el.requestFullscreen().catch(again);}catch{return again();}
 }
 function render(){
-  const was=document.fullscreenElement,carry=Boolean(was&&$('stage').contains(was)&&was.classList&&was.classList.contains('individual-player'));
+  const was=document.fullscreenElement,carry=Boolean(was&&was!==document.documentElement&&$('stage').contains(was));
   renderCore();
   // full screen of a player ends when no player is left on screen (another mode)
   setTimeout(()=>{if(document.documentElement.classList.contains('os-full')&&!document.querySelector('.individual-player'))xPlayerFullscreen(false);},400);
   if(carry)setTimeout(()=>{
     if(document.fullscreenElement)return;
-    const next=$('stage').querySelector('.individual-player');
+    const next=$('stage').querySelector('.individual-player,.tile');
     if(next)xFullscreen(next);
   },90);
 }
@@ -1636,7 +1656,7 @@ function tileMenu(event,tile,entry,slot){
     items.push({icon:'dice',label:t('ctxSwap'),run:()=>rerollSlot(slot)});
     items.push({icon:'close',label:t('ctxRemove'),run:()=>{slots[slot]=undefined;render();}});
   }
-  items.push({icon:'expand',label:t('fullscreen'),run:()=>tile.requestFullscreen().catch(()=>{})});
+  items.push({icon:'expand',label:t('fullscreen'),run:()=>tile.classList.contains('individual-player')?xPlayerFullscreen(true):tile.requestFullscreen().catch(()=>{})});
   showCtx(event,entry.name,[...items,...commonItems(entry)]);
 }
 let releaseList = () => {};

@@ -1275,7 +1275,9 @@ html.ui-idle .individual-player:fullscreen .player-controls,html.ui-idle .indivi
 .ctl-fold:focus-visible{outline:2px solid var(--accent-2,var(--accent));outline-offset:2px}
 .individual-player:fullscreen .ctl-fold,html.os-full .individual-player .ctl-fold{display:grid}
 .individual-player:fullscreen.ctl-hidden .player-controls,.individual-player:fullscreen.ctl-hidden .tile-progress,html.os-full .individual-player.ctl-hidden .player-controls,html.os-full .individual-player.ctl-hidden .tile-progress{display:none}
-.individual-player:fullscreen.ctl-hidden .ctl-fold,html.os-full .individual-player.ctl-hidden .ctl-fold{bottom:6px}
+.individual-player:fullscreen.ctl-hidden .ctl-fold,html.os-full .individual-player.ctl-hidden .ctl-fold{bottom:0;left:calc(50% - 20px);width:40px;height:14px;border-radius:999px 999px 0 0;opacity:.4}
+.individual-player:fullscreen.ctl-hidden .ctl-fold:hover,html.os-full .individual-player.ctl-hidden .ctl-fold:hover,.individual-player.ctl-hidden .ctl-fold:focus-visible{opacity:1}
+.individual-player.ctl-hidden .ctl-fold svg{width:13px;height:13px}
 html.ui-idle .individual-player:fullscreen .ctl-fold,html.ui-idle.os-full .individual-player .ctl-fold{opacity:0;pointer-events:none}
 @media (prefers-reduced-motion:reduce){.ctl-fold{transition:none}}
 @media (prefers-reduced-motion:reduce){.individual-player .player-controls{transition:none}}
@@ -1429,3 +1431,5 @@ html.os-full .x-lightbox .x-lb-stage{padding:0}
 /* the viewer's own dice, shape capsules and arrows come inside the player controls while it is full screen */
 html.os-full .x-lightbox .player-controls .dice-btn{display:inline-grid}
 html.os-full .x-lightbox .player-controls .dice-orient{display:inline-flex}
+
+.photo-pct.video-pct{top:14px;bottom:auto;right:16px}   /* videos: top right, clear of the controls bar */
