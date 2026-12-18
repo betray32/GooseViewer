@@ -273,8 +273,15 @@ function xThumb(entry,hover,lazy){
   if(gif){
     el.decoding='async';
     const url=entry.photo?'goose://'+entry.id+'/thumb':source(entry);
-    // in a big wall a photo is only requested when its card is near the screen (and given up again if it leaves before it arrives)
-    if(lazy&&entry.photo)el._load=()=>{if(el._queued)return;el._queued=true;queueImage(el,url);};
+    // in a big wall a photo is only requested when its card is near the screen (and given up again if it leaves before it arrives);
+    // by then its card has a real size, so the preview is asked at the resolution that card needs (sharp on big cards, small on small ones)
+    if(lazy&&entry.photo){
+      // a preview about twice the card's size, so scaling it down keeps it crisp (420 px for small cards, 840 or 1280 px for big ones)
+      const tierNow=()=>{const need=Math.max(el.getBoundingClientRect().width,el.parentElement?el.parentElement.getBoundingClientRect().width:0)*(window.devicePixelRatio||1);return need>560?1280:need>280?840:420;};
+      el._load=()=>{if(el._queued)return;el._queued=true;el._tier=tierNow();queueImage(el,el._tier>420?url+'?w='+el._tier:url);};
+      // the card grew (zoom): a sharper preview replaces the soft one (the old picture stays until the new one is ready)
+      el._sharpen=()=>{if(!el._queued||!el.complete||!el.naturalWidth)return;const t=tierNow();if(t>el._tier){el._tier=t;queueImage(el,url+'?w='+t);}};
+    }
     else queueImage(el,url);
   }
   else if(lazy){el._load=()=>{if(el._queued)return;el._queued=true;queueVideo(el,source(entry),lazy);};}
@@ -1311,10 +1318,12 @@ function thumbGrid(root,list,hover,kind){
     // the wall fills by its SHORTEST column: while one column still ends above the bottom of the screen, more cards are brought in (the end sentinel only sees the tallest one, which left holes)
     if(kind==='masonry'&&shown<list.length){let low=Infinity;for(const h of H)if(h<low)low=h;if(root.scrollTop+root.clientHeight+700>gridTop()+low*8)more();}
     if(anchor&&anchor._top!==undefined){const y=Math.max(0,gridTop()+(anchor._top+anchor._bot)/2-root.clientHeight*(.5+anchorOff));if(Math.abs(y-root.scrollTop)>2)root.scrollTop=y;}   // the card you came back to stays in the middle while the cards around it are measured
-    winSync();
+    winSync();sharpenSoon();
     if(fsW0){const f=W/fsW0;if(Math.abs(f-1)>.02){fsW0=0;clearTimeout(fsTimer);root.scrollTop*=f;}}
   };
-  const layoutSoon=()=>{if(!layoutFrame)layoutFrame=requestAnimationFrame(layout);};
+  const layoutSoon=()=>{if(!layoutFrame)layoutFrame=requestAnimationFrame(layout);sharpenSoon();};
+  let sharpenTimer=0;
+  const sharpenSoon=()=>{clearTimeout(sharpenTimer);sharpenTimer=setTimeout(()=>{if(!root.isConnected)return;for(const c of cells)if(c._on&&c._thumb&&c._thumb._sharpen)c._thumb._sharpen();},400);};
   if(kind==='masonry'){
     // while the window is being dragged larger or smaller, lay out once it settles a moment instead of on every frame
     let settle=0,lastW=grid.clientWidth;

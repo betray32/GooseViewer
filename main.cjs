@@ -139,8 +139,13 @@ async function frameResponse(entry, request){
   }
   return new Response(data,{headers:{'Content-Type':'image/jpeg','Cache-Control':'max-age=3600'}});
 }
+let thumbBytes = 0;
 async function thumbResponse(entry, request){
-  let data = thumbCache.get(entry.id);
+  // the card tells how wide it really is: 420 px previews are right for small cards but look soft on a big one, so larger sizes are made on demand
+  const asked = Number(new URL(request.url).searchParams.get('w')) || 420;
+  const size = asked <= 420 ? 420 : asked <= 840 ? 840 : 1280;
+  const key = entry.id+':'+size;
+  let data = thumbCache.get(key);
   if (!data){
     if (!(await thumbSlot(request.signal))) return new Response(null,{status:499});
     try{
@@ -149,21 +154,21 @@ async function thumbResponse(entry, request){
       // Linux has no such API in Electron: decode + downscale ourselves (GOOSE_FORCE_LINUX_THUMBS=1 simulates it for testing).
       const linux = process.platform === 'linux' || process.env.GOOSE_FORCE_LINUX_THUMBS === '1';
       if (!linux){
-        const image = await nativeImage.createThumbnailFromPath(entry.path,{width:420,height:420});
-        if (!image.isEmpty()) data = image.toJPEG(82);
+        const image = await nativeImage.createThumbnailFromPath(entry.path,{width:size,height:size});
+        if (!image.isEmpty()) data = image.toJPEG(size > 420 ? 88 : 82);
       }else{
         const full = nativeImage.createFromPath(entry.path);
         if (!full.isEmpty()){
           const {width,height} = full.getSize();
-          const scale = Math.min(1,420/Math.max(width,height));
+          const scale = Math.min(1,size/Math.max(width,height));
           data = (scale < 1 ? full.resize({width:Math.max(1,Math.round(width*scale)),height:Math.max(1,Math.round(height*scale)),quality:'good'}) : full).toJPEG(82);
         }
       }
     }catch{}
     finally{ thumbDone(); }
     if (!data) return fileResponse(entry,request);
-    thumbCache.set(entry.id,data);
-    if (thumbCache.size > 600) thumbCache.delete(thumbCache.keys().next().value);
+    thumbCache.set(key,data);thumbBytes += data.length;
+    while (thumbCache.size > 600 || thumbBytes > 180*1024*1024){ const oldest = thumbCache.keys().next().value; thumbBytes -= thumbCache.get(oldest).length; thumbCache.delete(oldest); }
   }
   return new Response(data,{headers:{'Content-Type':'image/jpeg','Content-Length':String(data.length),'Access-Control-Allow-Origin':'*'}});
 }
