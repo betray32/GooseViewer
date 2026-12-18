@@ -202,7 +202,7 @@ document.addEventListener('keyup',event=>{if(playerKeys&&event.code==='Space'&&e
 let releasePlayer=()=>{};
 if(localStorage.masterVolumeScale!=='10'){
   const oldMaster=Number(localStorage.masterVolume);
-  localStorage.masterVolume=Number.isFinite(oldMaster)?String(Math.min(10,oldMaster*10)):'10';
+  localStorage.masterVolume=Number.isFinite(oldMaster)?String(Math.min(12.5,oldMaster*10)):'10';
   localStorage.masterVolumeScale='10';
 }
 $('master').value=localStorage.masterVolume??'10';
@@ -210,7 +210,7 @@ let masterMuted=localStorage.masterMuted==='true';
 const masterLevel=()=>masterMuted?0:Number($('master').value)/10;
 function paintMaster(){
   const value=Number($('master').value),shown=masterMuted?0:value;
-  $('master').style.setProperty('--fill',(value/10*100)+'%');
+  $('master').style.setProperty('--fill',(value/12.5*100)+'%');   // the slider runs 0 - 12.5 (0 - 125 %)
   $('masterPct').textContent=Math.round(shown*10)+'%';
   $('masterLabel').classList.toggle('muted',masterMuted||value===0);
   $('masterMute').innerHTML=icon(masterMuted||value===0?'mute':'volume',18);
@@ -219,6 +219,7 @@ function paintMaster(){
   $('master').ariaLabel=t('master');
   if(masterGain)masterGain.gain.value=masterLevel();
 }
+$('master').ondblclick=()=>{$('master').value='10';$('master').oninput();};   // double click: back to 100 %
 $('master').oninput=()=>{
   localStorage.masterVolume=$('master').value;
   if(masterMuted&&Number($('master').value)>0){masterMuted=false;localStorage.masterMuted='false';}
@@ -500,6 +501,7 @@ function individualPlayer(video,entry,tile,opts={}){
   play.onclick=()=>{audio.resume().catch(()=>{});if(video.paused)video.play().catch(()=>{});else video.pause();};
   mute.onclick=()=>{video.muted=!video.muted;};
   volume.oninput=()=>setLevel(Number(volume.value));
+  volume.ondblclick=event=>{event.stopPropagation();if(video.muted)video.muted=false;setLevel(1);say('🔊 100 %');};   // double click: back to 100 %
   video.addEventListener('volumechange',()=>{
     if(Math.abs(video.volume-Math.min(1,level))>.001){level=video.volume;disconnect.boost(1);volume.value=level;volume.classList.remove('boost');}   // changed from outside: follows it
     playerVolume=level;playerMuted=video.muted;
