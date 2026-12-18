@@ -31,6 +31,21 @@ const MODES=[
   {id:'triage',icon:'triage',name:()=>xt('Revisión rápida','Quick review','Revisão rápida'),hint:()=>xt('Conservar / eliminar con una tecla','Keep / delete with one key','Manter / excluir com uma tecla')}
 ];
 const modeById=id=>MODES.find(mode=>mode.id===id);
+// controls that are written once (tooltips of the dice, the orientation group, the thumbnail size bar) are re-labelled when the language changes
+const RELABEL=[
+  ['Orientación del próximo video','Orientation of the next video','Orientação do próximo vídeo'],
+  ['Cualquiera','Any','Qualquer'],
+  ['Cambiar solo esta tarjeta','Swap just this card','Trocar só este cartão'],
+  ['Tamaño de las miniaturas (Ctrl + rueda)','Thumbnail size (Ctrl + wheel)','Tamanho das miniaturas (Ctrl + roda)'],
+  ['Otro video al azar (R)','Another random video (R)','Outro vídeo aleatório (R)']
+];
+function relabelStatic(){
+  const at=({es:0,en:1,pt:2})[$('language').value]??0;
+  const known=new Map();for(const row of RELABEL)for(const text of row)known.set(text,row[at]);
+  for(const el of document.querySelectorAll('[title],[aria-label]')){
+    for(const attr of ['title','aria-label']){const v=el.getAttribute(attr),to=v&&known.get(v);if(to&&to!==v)el.setAttribute(attr,to);}
+  }
+}
 // Alt + number: 1 Library, 2 Single, 3 Mosaic, then the modes of the menu in order (4 Masonry, 5 Carousel ... 0 for the tenth)
 const X_MODE_KEYS=['4','5','6','7','8','9','0'];
 const currentMode=()=>browsing?'library':mosaic?'mosaic':(extraMode||'single');
