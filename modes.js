@@ -145,9 +145,6 @@ function xSaveProgress(entry,video){
   return false;
 }
 // Shift + drag takes the real file out of the app (desktop, a chat, a folder)
-// How much decoding a preview costs (a 4K clip is several times a small one): previews share a budget instead of all playing at once
-const xPreviewCost=v=>{const w=v.videoWidth||0;return w>=3000?5:w>=1900?2:1;};
-const X_PREVIEW_BUDGET=8;
 // A video taken with the hand is the real file: it can go to other apps (desktop, a chat, a folder) and, inside the app, still lands on
 // the player, the mosaic, the wall or a detached window. The OS drag carries the file; xNativeId remembers which entry it is.
 let xNativeId='';
