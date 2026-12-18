@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-blue">
+  <img alt="License: PolyForm Noncommercial" src="https://img.shields.io/badge/license-PolyForm%20Noncommercial-blue">
   <img alt="Platforms: Windows, Linux, macOS" src="https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey">
   <img alt="Built with Electron" src="https://img.shields.io/badge/built%20with-Electron-f6b25c">
 </p>
@@ -98,7 +98,7 @@ Everything runs locally: the media server, the interface and FFmpeg. Nothing is 
 
 ## Credits and license
 
-Released under the MIT License.
+Released under the [PolyForm Noncommercial License 1.0.0](LICENSE): free for noncommercial use.
 
 | Tool | Used for | License |
 |---|---|---|
