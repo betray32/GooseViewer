@@ -203,9 +203,9 @@ function xPlayer(entry,{controls=true,loop=false}={}){
   const media=makeMedia(entry);media._entry=entry;
   if(media.tagName==='VIDEO'){
     media.controls=controls;
-    media.volume=playerVolume;media.muted=playerMuted;
+    media.volume=Math.min(1,playerVolume);media.muted=playerMuted;
     media.loop=loop||repeatVideo;
-    media.addEventListener('volumechange',()=>{playerVolume=media.volume;playerMuted=media.muted;localStorage.playerVolume=playerVolume;localStorage.playerMuted=playerMuted;});
+    media.addEventListener('volumechange',()=>{if(!(playerVolume>1&&media.volume>=1))playerVolume=media.volume;playerMuted=media.muted;localStorage.playerVolume=playerVolume;localStorage.playerMuted=playerMuted;});
   }
   queueMicrotask(()=>{if(media.parentElement)spinWhileLoading(media.parentElement,media);});
   return media;

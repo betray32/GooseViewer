@@ -182,8 +182,8 @@ function advance(step,manual=true){
   render();
 }
 
-let audio,masterGain,compressor;
-let playerVolume=Number(localStorage.playerVolume??1);
+let audio,masterGain,compressor,limiter;
+let playerVolume=Math.max(0,Math.min(1.25,Number(localStorage.playerVolume??1)||0));   // 0 to 125 %: above 100 % the sound is boosted through the audio graph (video.volume itself stops at 1)
 let playerMuted=localStorage.playerMuted==='true';
 let repeatVideo=localStorage.repeatVideo==='true';
 const rotations=new Map();
@@ -238,12 +238,17 @@ function audioFor(video){
     compressor.ratio.value=4;
     masterGain=audio.createGain();
     masterGain.gain.value=masterLevel();
-    compressor.connect(masterGain).connect(audio.destination);
+    limiter=audio.createDynamicsCompressor();   // a fast brick-wall at the end so the boost never clips
+    limiter.threshold.value=-2;limiter.knee.value=0;limiter.ratio.value=20;limiter.attack.value=.003;limiter.release.value=.12;
+    compressor.connect(masterGain).connect(limiter).connect(audio.destination);
   }
   const node=audio.createMediaElementSource(video);
-  node.connect(compressor);
+  const boost=audio.createGain();
+  node.connect(boost).connect(compressor);
   audio.resume().catch(()=>{});
-  return ()=>node.disconnect();
+  const off=()=>{node.disconnect();boost.disconnect();};
+  off.boost=gain=>{boost.gain.value=gain;};
+  return off;
 }
 
 function control(tag,label,text){
@@ -330,11 +335,13 @@ function runPlayerKey(event,keys,tag){
 function individualPlayer(video,entry,tile,opts={}){
   const doc=tile.ownerDocument;   // the detached player lives in a window of its own: its full screen, clicks and listeners belong to that document
   video.controls=false;
-  video.volume=playerVolume;
+  video.volume=Math.min(1,playerVolume);
+  let level=playerVolume;   // 0 - 1.25: the part above 1 is gain
   video.muted=playerMuted;
   video.loop=repeatVideo;
   video.defaultPlaybackRate=video.playbackRate=playerSpeed;
   const disconnect=audioFor(video);
+  disconnect.boost(Math.max(1,level));
   const viewport=document.createElement('div');
   viewport.className='video-viewport';
   viewport.append(video);
@@ -374,7 +381,13 @@ function individualPlayer(video,entry,tile,opts={}){
   position.type=volume.type='range';
   position.min=volume.min='0';
   position.step='.1';position.max='0';position.value='0';position.disabled=true;
-  volume.step='.01';volume.max='1';volume.value=playerVolume;
+  volume.step='.01';volume.max='1.25';volume.value=level;volume.classList.toggle('boost',level>1);
+  function setLevel(v){
+    level=Math.max(0,Math.min(1.25,Math.round(v*100)/100));
+    video.volume=Math.min(1,level);disconnect.boost(Math.max(1,level));
+    volume.value=level;volume.classList.toggle('boost',level>1);
+    playerVolume=level;localStorage.playerVolume=level;
+  }
   position.className='position';volume.className='volume';
   const tools=document.createElement('div');tools.className='player-tools';
   tools.append(speedBtn,speedReset,zoomBtn,zoomReset,mute,volume,repeat,rotate,diceBtn,orientGroup,reveal,trash,infoBtn,fsBtn);
@@ -486,9 +499,10 @@ function individualPlayer(video,entry,tile,opts={}){
   });
   play.onclick=()=>{audio.resume().catch(()=>{});if(video.paused)video.play().catch(()=>{});else video.pause();};
   mute.onclick=()=>{video.muted=!video.muted;};
-  volume.oninput=()=>{video.volume=Number(volume.value);};
+  volume.oninput=()=>setLevel(Number(volume.value));
   video.addEventListener('volumechange',()=>{
-    playerVolume=video.volume;playerMuted=video.muted;
+    if(Math.abs(video.volume-Math.min(1,level))>.001){level=video.volume;disconnect.boost(1);volume.value=level;volume.classList.remove('boost');}   // changed from outside: follows it
+    playerVolume=level;playerMuted=video.muted;
     localStorage.playerVolume=playerVolume;localStorage.playerMuted=playerMuted;
     refresh();
   });
@@ -711,10 +725,10 @@ function individualPlayer(video,entry,tile,opts={}){
     frameNext:()=>{if(!video.paused)video.pause();if(jump(elapsed()+1/30))say('1 ▸');},
     volumeBy:delta=>{
       if(video.muted&&delta>0)video.muted=false;
-      video.volume=Math.max(0,Math.min(1,Math.round((video.volume+delta)*100)/100));
-      volume.value=video.volume;say('🔊 '+Math.round(video.volume*100)+' %');
+      setLevel(level+delta);
+      say('🔊 '+Math.round(level*100)+' %');
     },
-    mute:()=>{mute.click();say(video.muted?'🔇':'🔊 '+Math.round(video.volume*100)+' %');},
+    mute:()=>{mute.click();say(video.muted?'🔇':'🔊 '+Math.round(level*100)+' %');},
     next:()=>(opts.step||advance)(1,true),prev:()=>(opts.step||advance)(-1,true),
     dice:()=>tile.querySelector('.dice-btn')?.click(),
     rotate:()=>rotate.click(),loop:()=>{repeat.click();say(repeatVideo?'🔁 ON':'🔁 OFF');},
@@ -2722,7 +2736,9 @@ attachRail($('mosaicLayoutDialog'),{mount:$('mosaicLayoutDialog')});
   };
   const hasFiles=event=>{const dt=event.dataTransfer;return dt&&[...(dt.types||[])].includes('Files');};
   const dlg=document.createElement('dialog');dlg.id='dropFolderDialog';dlg.setAttribute('aria-labelledby','dropFolderTitle');
-  dlg.innerHTML='<form method="dialog"><h2 id="dropFolderTitle"></h2><p id="dropFolderText"></p><div class="dialog-actions"><button value="cancel" autofocus></button><button class="danger" value="open"></button></div></form>';
+  dlg.innerHTML='<form method="dialog"><div class="df-head"><span class="df-glyph" aria-hidden="true"><i class="b"></i><i class="f"></i></span><div><h2 id="dropFolderTitle"></h2><p id="dropFolderText"></p></div></div>'
+    +'<div class="df-path"><span class="df-from"><small></small><b></b></span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg><span class="df-to"><small></small><b></b></span></div>'
+    +'<div class="dialog-actions"><button value="cancel" class="df-cancel" autofocus></button><button value="open" class="df-go"></button></div></form>';
   document.body.append(dlg);
   // while a folder is held over the window: a veil with a folder that opens and lets its contents rise
   const veil=document.createElement('div');veil.id='dropVeil';veil.setAttribute('aria-hidden','true');
@@ -2764,7 +2780,11 @@ attachRail($('mosaicLayoutDialog'),{mount:$('mosaicLayoutDialog')});
     if(!(($('path').dataset.full||'')||entries.length)){openDropped(folder);return;}
     pending=folder;
     $('dropFolderTitle').textContent=loaderText('¿Abrir otra carpeta?','Open another folder?','Abrir outra pasta?');
-    $('dropFolderText').textContent=loaderText('Se limpiará la app y se abrirá «'+name+'».','The app will be cleared and «'+name+'» will open.','O app será limpo e «'+name+'» será aberta.');
+    $('dropFolderText').textContent=loaderText('Se limpiará lo que tienes abierto y se cargará la nueva carpeta.','What you have open will be cleared and the new folder will load.','O que está aberto será limpo e a nova pasta será carregada.');
+    const cur=($('path').dataset.full||'').split(/[\\/]/).filter(Boolean).pop()||'—';
+    const [fromSmall,toSmall]=dlg.querySelectorAll('.df-path small'),[fromName,toName]=dlg.querySelectorAll('.df-path b');
+    fromSmall.textContent=loaderText('Ahora','Now','Agora');toSmall.textContent=loaderText('Nueva','New','Nova');
+    fromName.textContent=cur;toName.textContent=name;fromName.title=$('path').dataset.full||'';toName.title=folder;
     const [cancel,open]=dlg.querySelectorAll('button');
     cancel.textContent=loaderText('Cancelar','Cancel','Cancelar');open.textContent=loaderText('Limpiar y abrir','Clear and open','Limpar e abrir');
     dlg.returnValue='';dlg.showModal();
