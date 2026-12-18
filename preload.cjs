@@ -1,6 +1,8 @@
-const { contextBridge, ipcRenderer } = require('electron');
+const { contextBridge, ipcRenderer, webUtils } = require('electron');
 contextBridge.exposeInMainWorld('library',{
   choose:()=>ipcRenderer.invoke('choose'),
+  pathOf:file=>{try{return webUtils.getPathForFile(file)||'';}catch{return '';}},   // a file or folder dropped from Windows Explorer
+  dropFolder:folder=>ipcRenderer.invoke('drop-folder',folder),
   appInfo:()=>ipcRenderer.invoke('app-info'),
   miniFullscreen:(want,name)=>ipcRenderer.invoke('mini-fullscreen',want,name),
   openExternal:url=>ipcRenderer.invoke('open-external',url),

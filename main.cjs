@@ -379,6 +379,15 @@ else app.whenReady().then(() => {
     library.target = result.filePaths[0];
     return library.target;
   });
+  // a folder dragged from Explorer onto the window: it becomes the library's folder, same as choosing it
+  ipcMain.handle('drop-folder',async (event,folder) => {
+    const library = libraries.get(event.sender.id);
+    if (!library || typeof folder !== 'string' || !isAbsolute(folder)) return null;
+    try { if (!(await stat(folder)).isDirectory()) return null; } catch { return null; }
+    library.generation++;
+    library.target = folder;
+    return folder;
+  });
   ipcMain.handle('initial-folder', event => {
     const library = libraries.get(event.sender.id);
     const folder = library?.pendingFolder;

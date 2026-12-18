@@ -1226,6 +1226,9 @@ function saveFilterPreference(id){
   localStorage.setItem('filter.'+id,control.type==='checkbox'?String(control.checked):control.value);
 }
 function restoreFilterPreferences(){
+  // the filters themselves start clean on every launch (so an old size or date limit never hides videos by surprise); the options (sort, subfolders, shuffle on load...) are remembered
+  for(const id of ['search','size','sizeMin','sizeMax','date','type'])localStorage.removeItem('filter.'+id);
+  localStorage.removeItem('xDiceOrient');localStorage.removeItem('xOrient');
   for(const id of FILTER_PREFS){
     const saved=localStorage.getItem('filter.'+id);
     if(saved===null)continue;
@@ -2707,6 +2710,67 @@ attachRail($('settingsDialog'),{mount:$('settingsDialog')});
 attachRail($('mosaicLayoutDialog'),{mount:$('mosaicLayoutDialog')});
 
 // Opened from Explorer ("Abrir con GooseViewer") or with a folder on the command line.
+// a folder dragged from Windows Explorer onto the app opens here; if another folder is already open, a dialog asks before clearing it
+(function(){
+  const folderDropped=event=>{
+    const dt=event.dataTransfer;if(!dt||![...(dt.types||[])].includes('Files'))return null;
+    for(const [i,item] of [...(dt.items||[])].entries()){
+      const entry=item.kind==='file'&&item.webkitGetAsEntry&&item.webkitGetAsEntry();
+      if(entry&&entry.isDirectory){const file=dt.files[i];const p=file&&window.library.pathOf(file);if(p)return p;}
+    }
+    return null;
+  };
+  const hasFiles=event=>{const dt=event.dataTransfer;return dt&&[...(dt.types||[])].includes('Files');};
+  const dlg=document.createElement('dialog');dlg.id='dropFolderDialog';dlg.setAttribute('aria-labelledby','dropFolderTitle');
+  dlg.innerHTML='<form method="dialog"><h2 id="dropFolderTitle"></h2><p id="dropFolderText"></p><div class="dialog-actions"><button value="cancel" autofocus></button><button class="danger" value="open"></button></div></form>';
+  document.body.append(dlg);
+  // while a folder is held over the window: a veil with a folder that opens and lets its contents rise
+  const veil=document.createElement('div');veil.id='dropVeil';veil.setAttribute('aria-hidden','true');
+  veil.innerHTML='<div class="dv-edge"></div><div class="dv-card"><div class="dv-folder"><i class="dv-back"></i><i class="dv-pic p1"></i><i class="dv-pic p2"></i><i class="dv-pic p3"></i><i class="dv-front"></i></div><strong class="dv-title"></strong><small class="dv-sub"></small></div>';
+  document.body.append(veil);
+  let veilTimer=0;
+  const showVeil=()=>{
+    if(!document.body.classList.contains('folder-drop')){
+      const has=($('path').dataset.full||'')||entries.length;
+      veil.querySelector('.dv-title').textContent=loaderText('Suelta la carpeta para abrirla','Drop the folder to open it','Solte a pasta para abri-la');
+      veil.querySelector('.dv-sub').textContent=has?loaderText('Reemplazará la carpeta actual','It will replace the current folder','Substituirá a pasta atual'):loaderText('Se cargarán todos sus videos y fotos','All its videos and photos will load','Todos os vídeos e fotos serão carregados');
+      document.body.classList.add('folder-drop');
+    }
+    clearTimeout(veilTimer);veilTimer=setTimeout(hideVeil,260);   // dragover repeats while it is held; when it stops, the veil goes
+  };
+  const hideVeil=()=>{clearTimeout(veilTimer);document.body.classList.remove('folder-drop');};
+  let pending='';
+  async function openDropped(folder){
+    if(!folder)return;
+    if(($('path').dataset.full||'')||entries.length)await clearSelection(false);
+    const target=await window.library.dropFolder(folder);
+    if(target){setPath(target);$('clear').disabled=false;await scan();}
+  }
+  dlg.onclose=()=>{if(dlg.returnValue==='open')openDropped(pending);pending='';};
+  document.addEventListener('dragover',event=>{
+    if(!hasFiles(event))return;
+    event.preventDefault();event.dataTransfer.dropEffect='copy';showVeil();
+  },true);
+  document.addEventListener('dragleave',event=>{if(!event.relatedTarget)hideVeil();},true);
+  document.addEventListener('drop',event=>{
+    hideVeil();
+    if(!hasFiles(event))return;
+    const folder=folderDropped(event);
+    event.preventDefault();
+    if(!folder)return;
+    event.stopPropagation();
+    if(dlg.open)return;
+    const name=folder.split(/[\\/]/).filter(Boolean).pop()||folder;
+    if(!(($('path').dataset.full||'')||entries.length)){openDropped(folder);return;}
+    pending=folder;
+    $('dropFolderTitle').textContent=loaderText('¿Abrir otra carpeta?','Open another folder?','Abrir outra pasta?');
+    $('dropFolderText').textContent=loaderText('Se limpiará la app y se abrirá «'+name+'».','The app will be cleared and «'+name+'» will open.','O app será limpo e «'+name+'» será aberta.');
+    const [cancel,open]=dlg.querySelectorAll('button');
+    cancel.textContent=loaderText('Cancelar','Cancel','Cancelar');open.textContent=loaderText('Limpiar y abrir','Clear and open','Limpar e abrir');
+    dlg.returnValue='';dlg.showModal();
+  },true);
+})();
+
 window.library.initialFolder?.().then(folder=>{
   if(!folder)return;
   setPath(folder);$('clear').disabled=false;scan();
