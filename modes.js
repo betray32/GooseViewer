@@ -31,6 +31,8 @@ const MODES=[
   {id:'triage',icon:'triage',name:()=>xt('Revisión rápida','Quick review','Revisão rápida'),hint:()=>xt('Conservar / eliminar con una tecla','Keep / delete with one key','Manter / excluir com uma tecla')}
 ];
 const modeById=id=>MODES.find(mode=>mode.id===id);
+// Alt + number: 1 Library, 2 Single, 3 Mosaic, then the modes of the menu in order (4 Masonry, 5 Carousel ... 0 for the tenth)
+const X_MODE_KEYS=['4','5','6','7','8','9','0'];
 const currentMode=()=>browsing?'library':mosaic?'mosaic':(extraMode||'single');
 
 /* ---------- selector ---------- */
@@ -51,7 +53,7 @@ function paintModes(){
 function closeModeMenu(){$('modeMenu').hidden=true;$('modeMore').setAttribute('aria-expanded','false');}
 function buildModeMenu(){
   const now=currentMode();
-  $('modeMenu').replaceChildren(...MODES.map(mode=>{
+  $('modeMenu').replaceChildren(...MODES.map((mode,at)=>{
     const item=document.createElement('button');
     item.type='button';item.setAttribute('role','menuitemradio');item.setAttribute('aria-checked',mode.id===now);
     const icon=document.createElement('span');icon.className='mode-icon';icon.innerHTML=window.icon(mode.icon,20);
@@ -59,6 +61,7 @@ function buildModeMenu(){
     const name=document.createElement('strong');name.textContent=mode.name();
     const hint=document.createElement('small');hint.textContent=mode.hint();
     text.append(name,hint);item.append(icon,text);
+    {const k=document.createElement('kbd');k.className='mode-key';k.textContent='Alt+'+X_MODE_KEYS[at];item.append(k);}   // the shortcut, on the right
     item.onclick=()=>{closeModeMenu();setMode(mode.id);};
     return item;
   }));
