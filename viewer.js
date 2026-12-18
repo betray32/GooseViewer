@@ -378,20 +378,30 @@ function individualPlayer(video,entry,tile,opts={}){
   let view=stored?{...stored}:{z:1,x:0,y:0};
   const position=control('input','position');
   const volume=control('input','volume');
+  const volPct=document.createElement('output');volPct.className='vol-pct';volPct.setAttribute('aria-hidden','true');   // the volume as a number, next to the slider
   const time=document.createElement('output');
   position.type=volume.type='range';
   position.min=volume.min='0';
   position.step='.1';position.max='0';position.value='0';position.disabled=true;
   volume.step='.01';volume.max='1.25';volume.value=level;volume.classList.toggle('boost',level>1);
+  function paintVol(){
+    const muted=video.muted||level===0;
+    volPct.textContent=(muted?0:Math.round(level*100))+'%';
+    volPct.classList.toggle('boost',!muted&&level>1);volPct.classList.toggle('muted',muted);
+    volume.style.setProperty('--fill',(muted?0:level/1.25*100)+'%');
+    volume.title=volume.ariaLabel=t('volume')+': '+volPct.textContent;
+  }
   function setLevel(v){
     level=Math.max(0,Math.min(1.25,Math.round(v*100)/100));
     video.volume=Math.min(1,level);disconnect.boost(Math.max(1,level));
     volume.value=level;volume.classList.toggle('boost',level>1);
     playerVolume=level;localStorage.playerVolume=level;
+    paintVol();
   }
+  paintVol();
   position.className='position';volume.className='volume';
   const tools=document.createElement('div');tools.className='player-tools';
-  tools.append(speedBtn,speedReset,zoomBtn,zoomReset,mute,volume,repeat,rotate,diceBtn,orientGroup,reveal,trash,infoBtn,fsBtn);
+  tools.append(speedBtn,speedReset,zoomBtn,zoomReset,mute,volume,volPct,repeat,rotate,diceBtn,orientGroup,reveal,trash,infoBtn,fsBtn);
   bar.append(play,position,time,tools);
   const pop=document.createElement('div');pop.className='player-pop';pop.hidden=true;
   viewport.append(pop);
@@ -506,7 +516,7 @@ function individualPlayer(video,entry,tile,opts={}){
     if(Math.abs(video.volume-Math.min(1,level))>.001){level=video.volume;disconnect.boost(1);volume.value=level;volume.classList.remove('boost');}   // changed from outside: follows it
     playerVolume=level;playerMuted=video.muted;
     localStorage.playerVolume=playerVolume;localStorage.playerMuted=playerMuted;
-    refresh();
+    paintVol();refresh();
   });
   repeat.onclick=()=>{
     repeatVideo=!repeatVideo;localStorage.repeatVideo=repeatVideo;
@@ -1045,7 +1055,8 @@ function tileVolume(media){
   const button=document.createElement('button');button.type='button';
   const slider=document.createElement('input');slider.type='range';slider.min='0';slider.max='1';slider.step='.01';
   slider.title=slider.ariaLabel=t('volume');
-  box.append(button,slider);
+  const pct=document.createElement('output');pct.className='vol-pct';pct.setAttribute('aria-hidden','true');
+  box.append(button,slider,pct);
   let wired=false;
   const wire=()=>{if(wired)return;wired=true;try{audioFor(media);}catch{}};
   const sync=()=>{
@@ -1054,6 +1065,7 @@ function tileVolume(media){
     button.title=button.ariaLabel=t('mute');
     button.setAttribute('aria-pressed',silent);
     slider.value=silent?0:media.volume;slider.style.setProperty('--v',silent?0:media.volume);
+    pct.textContent=Math.round((silent?0:media.volume)*100)+'%';pct.classList.toggle('muted',silent);
     box.classList.toggle('on',!silent);
   };
   button.onclick=event=>{

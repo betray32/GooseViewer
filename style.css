@@ -1504,3 +1504,16 @@ body.folder-drop #dropVeil .dv-card{transform:none}
 @media (prefers-reduced-motion:reduce){#dropFolderDialog[open]{animation:none}}
 
 .player-controls .volume.boost{accent-color:var(--accent-2,var(--accent))}
+
+/* volume readouts: a number next to every volume slider, and a slider with a filled track so the level reads at a glance */
+.vol-pct{flex:none;min-width:4ch;text-align:right;font:700 .82rem/1 system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--text);letter-spacing:.01em}
+.vol-pct.muted{color:var(--text-muted);font-weight:600}
+.vol-pct.boost{color:var(--accent-2,var(--accent))}
+.player-controls .volume{-webkit-appearance:none;appearance:none;height:6px;border-radius:99px;outline:0;cursor:pointer;width:clamp(56px,7vw,110px);background:linear-gradient(90deg,var(--fill-color,var(--accent)) var(--fill,80%),color-mix(in srgb,var(--text) 18%,transparent) var(--fill,80%))}
+.player-controls .volume.boost{--fill-color:var(--accent-2,var(--accent))}
+.player-controls .volume::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;border-radius:50%;background:var(--panel-2);border:2px solid var(--fill-color,var(--accent));box-shadow:0 0 8px color-mix(in srgb,var(--fill-color,var(--accent)) 55%,transparent);transition:transform .12s}
+.player-controls .volume:hover::-webkit-slider-thumb{transform:scale(1.2)}
+.tile-vol .vol-pct{min-width:3.6ch;padding-right:6px;font-size:.78rem;display:none}
+.tile-vol:hover .vol-pct,.tile-vol:focus-within .vol-pct{display:block}
+.x-zoombar .x-voltext{min-width:3.6ch;font-size:.85rem;font-weight:700;color:var(--text)}
+#masterPct{min-width:4ch;font-size:13px;font-weight:700;color:var(--text)}
