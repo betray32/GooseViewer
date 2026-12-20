@@ -42,7 +42,7 @@ function setIcon(el,name,size){
   el.dataset.shown=key;el.innerHTML=icon(name,size);
 }
 for(const el of document.querySelectorAll('[data-icon]'))setIcon(el,el.dataset.icon);
-const skins=[['neon',['Neón', 'Neon', 'Neon'],'#a33bf3','#f72572'],['dark',['Oscuro', 'Dark', 'Escuro'],'#f97316','#ea580c'],['midnight',['Medianoche', 'Midnight', 'Meia-noite'],'#22d3ee','#6366f1'],['circuit',['Circuito', 'Circuit', 'Circuito'],'#facc15','#ca8a04'],['matrix',['Matrix', 'Matrix', 'Matrix'],'#00c030','#00ff41'],['vaporwave',['Vaporwave', 'Vaporwave', 'Vaporwave'],'#c026d3','#f472b6'],['teal',['Turquesa', 'Teal', 'Turquesa'],'#28bfb1','#2baab9'],['gold',['Dorado', 'Gold', 'Dourado'],'#e3bd52','#fae49b'],['light',['Claro', 'Light', 'Claro'],'#4f5fe6','#6f63ec'],['reddit',['Reddit','Reddit','Reddit'],'#ff4500','#ff8b3d']];
+const skins=[['neon',['Neón', 'Neon', 'Neon'],'#a33bf3','#f72572'],['dark',['Oscuro', 'Dark', 'Escuro'],'#f97316','#ea580c'],['midnight',['Medianoche', 'Midnight', 'Meia-noite'],'#9a8cff','#5fd0f5'],['circuit',['Circuito', 'Circuit', 'Circuito'],'#facc15','#ca8a04'],['matrix',['Matrix', 'Matrix', 'Matrix'],'#00c030','#00ff41'],['vaporwave',['Vaporwave', 'Vaporwave', 'Vaporwave'],'#c026d3','#f472b6'],['teal',['Turquesa', 'Teal', 'Turquesa'],'#28bfb1','#2baab9'],['gold',['Dorado', 'Gold', 'Dourado'],'#e3bd52','#fae49b'],['light',['Claro', 'Light', 'Claro'],'#4f5fe6','#6f63ec'],['reddit',['Reddit','Reddit','Reddit'],'#ff4500','#ff8b3d']];
 let skin=skins.some(item=>item[0]===localStorage.skin)?localStorage.skin:'neon';
 document.documentElement.dataset.skin=skin;
 function setSkin(id){
