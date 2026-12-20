@@ -1750,6 +1750,7 @@ function renderList(){
   $('deleteSelected').hidden=!selectionMode;
   paintSelection();
   $('total').textContent=matching.length;
+  if(/^\d+ \S+$/.test($('status').textContent))$('status').textContent=entries.filter(e=>!e.photo||$('images').checked).length+' '+t('files');   // keep the top counter in step when images are toggled without a rescan
   $('top').hidden=true;
   const photoWall=masonryPhotoWall();
   const noVideos=!matching.some(({entry})=>!entry.gif&&!entry.photo);

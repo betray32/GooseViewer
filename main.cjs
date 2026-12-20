@@ -447,6 +447,26 @@ else app.whenReady().then(() => {
     if (!current()) return [];
     return entries.sort((a,b)=>collator.compare(a.path,b.path)).map(({id,name,gif,photo,bytes,modified})=>({id,name,gif,photo,bytes,modified}));
   });
+  // detached players belong to the window that opened them; these answer whichever main window asks
+  const minisOf=new Map();
+  const livesOf=sender=>[...(minisOf.get(sender.id)||[])].filter(m=>!m.isDestroyed());
+  ipcMain.handle('mini-pin',(event,name,on)=>{
+    const m=livesOf(event.sender).find(x=>x._gvName===name);
+    if(!m)return false;
+    m._gvPin=!!on;
+    try{m.setAlwaysOnTop(!!on||m.isFullScreen(),m.isFullScreen()?'screen-saver':'floating');}catch{}
+    return !!on;
+  });
+  ipcMain.handle('mini-fullscreen',(event,want,name)=>{
+    // the window that asked (by its name), not whichever one happens to be focused: a double click on a player acts on that player's window
+    const live=livesOf(event.sender);
+    const miniWindow=(name&&live.find(m=>m._gvName===name))||live.find(m=>m.isFocused())||live[live.length-1];
+    if(!miniWindow)return false;
+    const on=typeof want==='boolean'?want:!miniWindow.isFullScreen();
+    miniWindow.setFullScreen(on);
+    try{if(on)miniWindow.setAlwaysOnTop(true,'screen-saver');else miniWindow.setAlwaysOnTop(!!miniWindow._gvPin,'floating');}catch{}   // above the Windows taskbar only while in full screen; otherwise it is a normal window
+    return on;
+  });
   const open = folder => {
     const others = BrowserWindow.getAllWindows().length;
     const saved = winState.remember && sane(winState.bounds) ? homeBounds(winState.bounds,winState.maximized?winState.area:undefined) : undefined;
@@ -468,32 +488,12 @@ else app.whenReady().then(() => {
       ?{action:'allow',overrideBrowserWindowOptions:{...(()=>{const f={};for(const part of String(features||'').split(',')){const [k,v]=part.split('=');if(k&&v!==undefined&&Number.isFinite(Number(v)))f[k.trim()]=Number(v);}return {width:f.width||640,height:f.height||520,...(f.left!==undefined?{x:f.left}:{}),...(f.top!==undefined?{y:f.top}:{})};})(),minWidth:440,minHeight:300,autoHideMenuBar:true,backgroundColor:'#0b0912',title:'GooseViewer',titleBarStyle:'hidden',titleBarOverlay:{color:'#14101f',symbolColor:'#ffffff',height:34},icon:join(__dirname,'build','icon.png')}}
       :{action:'deny'});
     // the detached player is a window of its own: its full screen is the window's (the page API does not work well in a popup)
-    const miniWindows=new Set();
+    const miniWindows=new Set();minisOf.set(id,miniWindows);win.on('closed',()=>minisOf.delete(id));
     win.webContents.on('did-create-window',(child,details)=>{child._gvName=details&&details.frameName;miniWindows.add(child);child.webContents.on('will-navigate',event=>event.preventDefault());
       // in full screen the window covers the taskbar only while you are in it: click any other window and that one can go over it (unless it is pinned)
       child.on('blur',()=>{if(!child.isDestroyed()&&child.isFullScreen()&&!child._gvPin){try{child.setAlwaysOnTop(false);}catch{}}});
       child.on('focus',()=>{if(!child.isDestroyed()&&child.isFullScreen()){try{child.setAlwaysOnTop(true,'screen-saver');}catch{}}});child.on('closed',()=>miniWindows.delete(child));});
-    const pickMini=()=>{const live=[...miniWindows].filter(m=>!m.isDestroyed());return live.find(m=>m.isFocused())||live[live.length-1]||null;};
     // "always on top" is the user's choice, window by window (off by default: other windows can go over it)
-    ipcMain.removeHandler('mini-pin');
-    ipcMain.handle('mini-pin',(event,name,on)=>{
-      if(event.sender!==win.webContents)return false;
-      const m=[...miniWindows].find(x=>!x.isDestroyed()&&x._gvName===name);
-      if(!m)return false;
-      m._gvPin=!!on;
-      try{m.setAlwaysOnTop(!!on||m.isFullScreen(),m.isFullScreen()?'screen-saver':'floating');}catch{}
-      return !!on;
-    });
-    ipcMain.removeHandler('mini-fullscreen');
-    ipcMain.handle('mini-fullscreen',(event,want,name)=>{
-      // the window that asked (by its name), not whichever one happens to be focused: a double click on a player acts on that player's window
-      const miniWindow=(name&&[...miniWindows].find(m=>!m.isDestroyed()&&m._gvName===name))||pickMini();
-      if(event.sender!==win.webContents||!miniWindow)return false;
-      const on=typeof want==='boolean'?want:!miniWindow.isFullScreen();
-      miniWindow.setFullScreen(on);
-      try{if(on)miniWindow.setAlwaysOnTop(true,'screen-saver');else miniWindow.setAlwaysOnTop(!!miniWindow._gvPin,'floating');}catch{}   // above the Windows taskbar only while in full screen; otherwise it is a normal window
-      return on;
-    });
     win.webContents.on('will-navigate',event=>event.preventDefault());
     win.loadFile(join(__dirname,'index.html'));
   };

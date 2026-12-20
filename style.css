@@ -1517,3 +1517,7 @@ body.folder-drop #dropVeil .dv-card{transform:none}
 .tile-vol:hover .vol-pct,.tile-vol:focus-within .vol-pct{display:block}
 .x-zoombar .x-voltext{min-width:3.6ch;font-size:.85rem;font-weight:700;color:var(--text)}
 #masterPct{min-width:4ch;font-size:13px;font-weight:700;color:var(--text)}
+
+/* the per-card dice is an overlay: it must not take the name's width in the library grid */
+html #list .entry .entry-dice{position:absolute;width:26px;padding:0;flex:none}
+html #list .entry>span:not(.entry-dice){min-width:0;flex:1 1 auto}
