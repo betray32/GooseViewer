@@ -1630,24 +1630,35 @@ function slideshowMode(){
 }
 
 /* ---------- 6. quick review (triage) ---------- */
-const triageKept=new Set();
+// "kept" survives restarts: saved per folder, by file name + size (ids change on every scan)
+const TRIAGE_KEY='triageKept';
+const triageKept={
+  _folder:null,_set:new Set(),
+  _key:entry=>entry.name+'|'+entry.bytes,
+  _load(){const folder=$('path').dataset.full||'';if(folder===this._folder)return;this._folder=folder;let all={};try{all=JSON.parse(localStorage[TRIAGE_KEY]||'{}')||{};}catch{}this._set=new Set(Array.isArray(all[folder])?all[folder]:[]);},
+  _save(){let all={};try{all=JSON.parse(localStorage[TRIAGE_KEY]||'{}')||{};}catch{}if(this._set.size)all[this._folder]=[...this._set];else delete all[this._folder];try{localStorage[TRIAGE_KEY]=JSON.stringify(all);}catch{}},
+  has(entry){this._load();return !!entry&&this._set.has(this._key(entry));},
+  add(entry){this._load();this._set.add(this._key(entry));this._save();},
+  clear(){this._load();this._set.clear();this._save();},
+  get size(){this._load();return this._set.size;}
+};
 function triageNext(step){
   const list=ordered();if(!list.length)return;
   let at=list.indexOf(entries[index]);
   for(let tries=0;tries<list.length;tries++){
     at=(at+step+list.length)%list.length;
-    if(!triageKept.has(list[at].id)){index=entries.indexOf(list[at]);render();return;}
+    if(!triageKept.has(list[at])){index=entries.indexOf(list[at]);render();return;}
   }
   $('status').textContent=xt('Todo revisado ✓','All reviewed ✓','Tudo revisado ✓');
 }
-function triageKeep(){const entry=entries[index];if(!entry)return;triageKept.add(entry.id);triageNext(1);}
+function triageKeep(){const entry=entries[index];if(!entry)return;triageKept.add(entry);triageNext(1);}
 function triageMode(){
   const entry=entries[index],root=xRoot('triage');
   const media=xPlayer(entry);
   xAutoNext(media,entry);
   if(media.tagName==='VIDEO')media.loop=false;
   const list=ordered();
-  const left=list.filter(item=>!triageKept.has(item.id)).length;
+  const left=list.filter(item=>!triageKept.has(item)).length;
   const bar=document.createElement('div');bar.className='x-toolbar x-bottom';
   const mk=(text,title,fn,cls)=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.title=title;if(cls)b.className=cls;b.onclick=fn;return b;};
   const counter=document.createElement('span');
@@ -1658,7 +1669,7 @@ function triageMode(){
     mk(xt('Eliminar','Delete','Excluir'),'Del / D',()=>askTrash(entry,media),'danger'),
     mk('↺',xt('Olvidar conservados','Forget kept','Esquecer mantidos'),()=>{triageKept.clear();render();}),
     counter);
-  root.append(media,xCaption(entry,triageKept.has(entry.id)?'✓':''),bar);
+  root.append(media,xCaption(entry,triageKept.has(entry)?'✓':''),bar);
   return root;
 }
 

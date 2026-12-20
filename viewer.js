@@ -171,7 +171,9 @@ function makeMedia(entry, preview=false){
 }
 function advance(step,manual=true){
   if(browsing||!entries.length)return;
-  const ordered=filteredEntries().map(match=>match.entry);
+  let ordered=filteredEntries().map(match=>match.entry);
+  // the mosaic holds videos only (as when it is filled or re-rolled); GIFs and photos come in only if the folder has no videos
+  if(mosaic){const videos=ordered.filter(entry=>!entry.gif&&!entry.photo);if(videos.length)ordered=videos;}
   if(!ordered.length)return;
   const current=ordered.indexOf(mosaic?slots[0]:entries[index]);
   const next=current<0?(step>0?0:ordered.length-1):current+step;
