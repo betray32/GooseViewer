@@ -1497,6 +1497,7 @@ function rollCard(entry){
 }
 $('gridDice').onclick=()=>{
   if(mosaic||browsing){shuffleLibrary();if(mosaic)render();return;}
+  if(document.querySelector('.x-lightbox')&&window.xLightboxReshuffle&&window.xLightboxReshuffle())return;
   $('dice').onclick();   // same as the dice on top: everything is shuffled and a new video leads
 };
 $('mosaicDice').onclick=async()=>{

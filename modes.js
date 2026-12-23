@@ -805,6 +805,21 @@ function thumbGrid(root,list,hover,kind){
     if(e)lbSwapTo(e);else toast(orient==='tall'?xt('No encontré otro vertical','No other vertical one found','Não achei outro vertical'):xt('No encontré otro horizontal','No other horizontal one found','Não achei outro horizontal'));
   }
   window.xLightboxDice=()=>{if(!lb)return false;lbRandom();return true;};   // the top dice swaps just the card being viewed
+  // the side panel's dice with the viewer open: the whole wall is reshuffled and the viewer comes back on another video
+  window.xLightboxReshuffle=()=>{
+    if(!lb||!grid.isConnected)return false;
+    const watching=lb.entry,still=!!(watching.gif||watching.photo),orient=diceOrient();
+    const pool=list.filter(e=>e!==watching&&(still?(e.gif||e.photo):(!e.gif&&!e.photo)));
+    const go=e=>{
+      if(!lb||lb.entry!==watching)return;
+      const next=e||watching;
+      closeLightbox(true,true);   // the rebuilt wall reopens the viewer on the selected video
+      index=entries.indexOf(next);activeId=next.id;
+      xBloom=true;shuffleLibrary(undefined,next.id);render();
+    };
+    if(orient==='all')go(pool[Math.floor(Math.random()*pool.length)]);else pickByOrient(pool,orient).then(go);
+    return true;
+  };
   function lbStep(dir){
     const hid=new Set(cells.filter(c=>c.hidden).map(c=>c._entry));
     const seq=list.filter(e=>!hid.has(e));
