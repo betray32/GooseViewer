@@ -1408,9 +1408,8 @@ async function playerDice(){
   }finally{diceBusy=false;document.querySelector('.dice-btn')?.classList.remove('busy');}
 }
 $('dice').onclick=()=>{
-  // viewing one card in the Masonry viewer, or one photo in Individual: only that one is swapped, in its place
-  if(!browsing&&!mosaic&&typeof window.xLightboxDice==='function'&&document.querySelector('.x-lightbox')&&window.xLightboxDice())return;
-  if(!browsing&&!mosaic&&!extraMode&&entries[index]&&(entries[index].gif||entries[index].photo)){playerDice();return;}
+  // the top dice shuffles everything, the video being watched included (a player's own dice swaps just that video)
+  if(!browsing&&!mosaic&&document.querySelector('.x-lightbox')&&window.xLightboxReshuffle&&window.xLightboxReshuffle())return;
   // in Masonry's photo mode the dice picks among the photos (there are no videos in that set)
   const photoWall=masonryPhotoWall();
   const all=filteredEntries(),noVideos=!all.some(({entry})=>!entry.gif&&!entry.photo);
@@ -1495,10 +1494,15 @@ function rollCard(entry){
   keepListScroll=true;renderList();
   if(mosaic&&!browsing)render();
 }
+// the side panel's dice shuffles the panel and the grid (wall, mosaic, strip); the video being watched is left alone
 $('gridDice').onclick=()=>{
   if(mosaic||browsing){shuffleLibrary();if(mosaic)render();return;}
-  if(document.querySelector('.x-lightbox')&&window.xLightboxReshuffle&&window.xLightboxReshuffle())return;
-  $('dice').onclick();   // same as the dice on top: everything is shuffled and a new video leads
+  const root=document.querySelector('#stage .xmode');
+  const viewing=Boolean(document.querySelector('.x-lightbox'));
+  const wholeWall=extraMode==='wall'||(extraMode==='masonry'&&!viewing);   // nothing is being watched there: no card has to lead
+  shuffleLibrary(undefined,wholeWall?false:entries[index]?.id);
+  masonryTopOnce=false;
+  if(root?._reorder)root._reorder();else refreshStage();
 };
 $('mosaicDice').onclick=async()=>{
   // the library (right panel) and the mosaic itself are both reshuffled: every tile gets a new video of the chosen shape

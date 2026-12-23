@@ -496,7 +496,7 @@ function carouselMode(){
     const was=strip.scrollLeft;
     if(changed||at<wStart||at>=wEnd)showWindow(at);
     const cell=cells.get(item.id);if(!cell)return false;
-    if(onlyStrip){strip.querySelector('.x-cell.current')?.classList.remove('current');cell.classList.add('current');return true;}   // a filter or the order changed: the strip follows, the video keeps playing
+    if(onlyStrip){strip.querySelector('.x-cell.current')?.classList.remove('current');cell.classList.add('current');if(changed)strip.scrollLeft=Math.max(0,OFF+at*SLOT+42-strip.clientWidth/2);return true;}   // a filter or the order changed: the strip follows, the video keeps playing
     mountPlayer(item);
     strip.querySelector('.x-cell.current')?.classList.remove('current');cell.classList.add('current');
     const target=OFF+at*SLOT+42-strip.clientWidth/2;
@@ -804,8 +804,7 @@ function thumbGrid(root,list,hover,kind){
     if(!lb||lb.entry!==watching)return;
     if(e)lbSwapTo(e);else toast(orient==='tall'?xt('No encontré otro vertical','No other vertical one found','Não achei outro vertical'):xt('No encontré otro horizontal','No other horizontal one found','Não achei outro horizontal'));
   }
-  window.xLightboxDice=()=>{if(!lb)return false;lbRandom();return true;};   // the top dice swaps just the card being viewed
-  // the side panel's dice with the viewer open: the whole wall is reshuffled and the viewer comes back on another video
+  // the top dice with the viewer open: the whole wall is reshuffled and the viewer comes back on another video
   window.xLightboxReshuffle=()=>{
     if(!lb||!grid.isConnected)return false;
     const watching=lb.entry,still=!!(watching.gif||watching.photo),orient=diceOrient();
@@ -1447,6 +1446,19 @@ function thumbGrid(root,list,hover,kind){
     if(!sentinel.hidden&&observer){observer.unobserve(sentinel);observer.observe(sentinel);}
   };
   root.append(zoomWrap,grid,sentinel);
+  // the side panel's dice: the cards are dealt again in the new order, in place (the viewer on top keeps playing untouched)
+  root._reorder=()=>{
+    const members=new Set(list),next=ordered().filter(entry=>members.has(entry));
+    if(next.length!==list.length)return;
+    list.splice(0,list.length,...next);
+    const videos=new Set([...grid.querySelectorAll('video'),...cells.map(c=>c.querySelector('video')).filter(Boolean)]);
+    for(const video of videos){
+      lazyVideos.unobserve(video);vo.unobserve(video);vis.delete(video);playing.delete(video);video.pause();video.removeAttribute('src');video.load();
+    }
+    imgQueue.pending.length=0;vidQueue.pending.length=0;
+    cells.length=0;curCell=null;anchor=null;trackCell=null;hoveredThumb=null;shown=0;
+    grid.replaceChildren();root.scrollTop=0;more();
+  };
   {const rail=attachRail(root);xCleanup.push(()=>rail.destroy());}
   observer=new IntersectionObserver(items=>{if(items.some(item=>item.isIntersecting))more();},{root,rootMargin:'600px'});
   observer.observe(sentinel);
