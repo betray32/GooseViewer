@@ -112,7 +112,7 @@ html[data-skin="light"]{--scheme:light;--bg:#eef0f8;--bg-glow:#dfe4ff;--panel:#f
 html[data-skin="reddit"]{--scheme:light;--bg:#dae0e6;--bg-glow:#ffe3d4;--panel:#ffffff;--panel-2:#ffffff;--panel-3:#f6f7f8;--field:#f6f7f8;--field-deep:#e9edf0;--card:#ffffff;--card-glow:#ffe9dc;--media-bg:#14171a;--line:#ccd0d4;--line-soft:#e1e4e8;--line-2:#c9ced3;--line-3:#dfe2e6;--line-card:#f0b79a;--text:#1c1c1c;--text-strong:#111111;--text-muted:#6b7075;--caption:#fff4ed;--caption-text:#3a3a3c;--tint:#ff4500;--hover:#fff0e8;--hover-line:#ff4500;--hover-2:#ff6a33;--focus:#ff6a33;--accent:#d93900;--accent-2:#c2410c;--accent-line:#ff7a45;--accent-soft:#ff4500;--glow:#ff6a33;--on-accent:#ffffff;--h1-a:#1c1c1c;--h1-b:#ff4500;--h1-c:#ff8b3d}
 body{background:radial-gradient(ellipse at 70% 0,var(--bg-glow) 0,transparent 48%),var(--bg)}
 #skinWrap{position:relative;display:inline-flex}
-#skinMenu{position:absolute;top:calc(100% + 8px);right:0;z-index:40;display:grid;gap:2px;min-width:12.5rem;padding:6px;border:1px solid var(--line-card);border-radius:13px;background:var(--panel);box-shadow:0 14px 34px #0008,0 0 18px color-mix(in srgb,var(--glow) 20%,transparent)}
+#skinMenu{position:absolute;top:calc(100% + 8px);right:0;z-index:90;display:grid;gap:2px;min-width:12.5rem;padding:6px;border:1px solid var(--line-card);border-radius:13px;background:var(--panel);box-shadow:0 14px 34px #0008,0 0 18px color-mix(in srgb,var(--glow) 20%,transparent)}
 #skinMenu[hidden]{display:none}
 #skinMenu button{display:flex;align-items:center;gap:.6rem;width:100%;text-align:left;border:1px solid transparent;background:none;box-shadow:none;padding:.4rem .55rem;color:var(--text)}
 #skinMenu button:hover:not(:disabled){background:var(--hover);border-color:var(--hover-line);transform:none}
