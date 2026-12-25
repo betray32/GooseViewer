@@ -2520,7 +2520,9 @@ function setZoom(value,manual=true){
   root.style.fontSize=zoom+'%';root.style.setProperty('--ui',zoom/120);
   $('zoom').textContent=Math.round(zoom/ZOOM_BASE)+'%';
 }
-$('minus').onclick=()=>setZoom(zoom-10*ZOOM_BASE);$('plus').onclick=()=>setZoom(zoom+10*ZOOM_BASE);$('zoom').onclick=()=>{localStorage.removeItem('zoomSet');setZoom(autoZoom(),false);};
+// steps land on multiples of 10 % (105 → 100, not 95), so 100 % is always reachable
+const stepZoom=dir=>{const p=Math.round(zoom/ZOOM_BASE)/10;setZoom((dir>0?Math.floor(p)+1:Math.ceil(p)-1)*10*ZOOM_BASE);};
+$('minus').onclick=()=>stepZoom(-1);$('plus').onclick=()=>stepZoom(1);$('zoom').onclick=()=>{localStorage.removeItem('zoomSet');setZoom(autoZoom(),false);};
 function language(){localStorage.language=$('language').value;$('shuffleLoadText').textContent=({es:'Barajar al cargar',en:'Shuffle on load',pt:'Embaralhar ao carregar'})[$('language').value]||'Barajar al cargar';if(entries.length)$('status').textContent=entries.length+' '+t('files');document.documentElement.lang=$('language').value;for(const id of ['dice','top']){$(id).title=t(id);$(id).setAttribute('aria-label',t(id));}$('gridDice').title=t('shuffleGrid');$('gridDice').setAttribute('aria-label',t('shuffleGrid'));$('mosaicDice').title=t('shuffleGrid');$('mosaicDice').setAttribute('aria-label',t('shuffleGrid'));for(const node of document.querySelectorAll('[data-t]'))node.textContent=t(node.dataset.t);$('search').placeholder=t('search');for(const id of ['asideHide','asideShow'])$(id).title=$(id).ariaLabel=t('hkPanel');buildSkinMenu();buildLayoutGrid();if($('settingsDialog').open)buildHotkeys();$('settings').title=$('settings').ariaLabel=t('settings');$('reset').title=$('reset').ariaLabel=t('reset');$('settingsClose').title=$('settingsClose').ariaLabel=t('close');$('skins').title=$('skins').ariaLabel=t('skins');$('fullscreen').title=$('fullscreen').ariaLabel=t('fullscreen');updateDock();paintMaster();render();if(typeof relabelStatic==='function')relabelStatic();}
 $('language').value=words[localStorage.language]?localStorage.language:'es';
 restoreFilterPreferences();syncSizeRange();
