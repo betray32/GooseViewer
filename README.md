@@ -98,7 +98,9 @@ Everything runs locally: the media server, the interface and FFmpeg. Nothing is 
 
 ## Credits and license
 
-Released under the [PolyForm Noncommercial License 1.0.0](LICENSE): free for noncommercial use.
+Released under the [PolyForm Noncommercial License 1.0.0](LICENSE): free for noncommercial use. If you copy, modify or share any part of this code, you must include the license (or its URL) and the credit line `Required Notice: Copyright (c) 2026 betray32 (https://github.com/betray32)`. Commercial use is not permitted.
+
+This repository does not accept pull requests or issues.
 
 | Tool | Used for | License |
 |---|---|---|
