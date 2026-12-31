@@ -301,8 +301,7 @@ function xThumb(entry,hover,lazy){
   }
   else if(lazy){el._load=()=>{if(el._queued)return;el._queued=true;queueVideo(el,source(entry),lazy);};}
   else el.src=source(entry);
-  if(false){}
-  else{
+  if(!gif){   // a photo has nothing to play
     el.muted=true;el.playsInline=true;el.preload='metadata';el.loop=true;
     const startAt=()=>Math.min(xStartAt(entry),Math.max(.1,el.duration-.2));
     const onMeta=()=>{if(el.duration>0.3)el.currentTime=startAt();};
@@ -1470,15 +1469,28 @@ function thumbGrid(root,list,hover,kind){
     const now=entries.find(e=>e.id===activeId),again=now&&list.includes(now)?now:xLbResume.entry;xLbResume=null;
     if(list.includes(again))requestAnimationFrame(()=>requestAnimationFrame(()=>{if(root.isConnected&&!lb)openLightbox(again);}));
   }
+  const holdCard=(cell,off)=>{
+    anchor=cell;anchorOff=off;
+    const halt=()=>{if(anchor===cell){anchor=null;anchorOff=0;}};
+    root.addEventListener('wheel',halt,{once:true,passive:true});root.addEventListener('pointerdown',halt,{once:true});root.addEventListener('keydown',halt,{once:true});
+    setTimeout(halt,7000);
+  };
   const listKey=()=>list.map(item=>item.id).join();
-  root._memo=()=>({kind,scroll:root.scrollTop,shown,sel:entries[index]?.id,key:listKey()});
+  root._memo=()=>{
+    // the card in the middle of the view and how far from the middle it is: pixels alone drift, the cards are measured as they load
+    const half=root.clientHeight/2,at=c=>gridTop()+(c._top+c._bot)/2-root.scrollTop-half;
+    let card=null;if(root.scrollTop>2&&half)for(const c of cells)if(!c.hidden&&c._top!==undefined&&(!card||Math.abs(at(c))<Math.abs(at(card))))card=c;
+    return {kind,scroll:root.scrollTop,shown,sel:entries[index]?.id,key:listKey(),card:card&&card._entry.id,off:card?at(card)/root.clientHeight:0};
+  };
   root._memo.kind=kind;
   // back from another mode with the same list and the same selection: the wall is where it was left
   const memo=xWallMemo[kind];
-  if(!xRestore&&memo&&!root.classList.contains('x-bloom')&&!masonryTopOnce&&memo.sel===entries[index]?.id&&memo.key===listKey())xRestore={scroll:memo.scroll,shown:memo.shown};
+  if(!xRestore&&memo&&!root.classList.contains('x-bloom')&&!masonryTopOnce&&memo.sel===entries[index]?.id&&memo.key===listKey())xRestore=memo;
   if(xRestore){
     const back=xRestore;xRestore=null;
     while(shown<Math.min(list.length,back.shown))more();
+    const held=back.card&&cells.find(c=>c._entry.id===back.card);
+    if(held)holdCard(held,back.off);
     requestAnimationFrame(()=>{root.scrollTop=back.scroll;});
   }else if(kind==='masonry'&&!root.classList.contains('x-bloom')){
     // coming back to the wall: bring the selected video into view (it keeps its highlight)
@@ -1490,10 +1502,7 @@ function thumbGrid(root,list,hover,kind){
       const cell=cells.find(c=>c._entry===chosen);
       if(cell){
         // the cards above are measured as they load and the wall shifts: keep the selected card centered for a moment, unless the user takes over
-        anchor=cell;anchorOff=0;
-        const halt=()=>{if(anchor===cell)anchor=null;};
-        root.addEventListener('wheel',halt,{once:true,passive:true});root.addEventListener('pointerdown',halt,{once:true});root.addEventListener('keydown',halt,{once:true});
-        setTimeout(halt,7000);
+        holdCard(cell,0);
       }
     }
   }
