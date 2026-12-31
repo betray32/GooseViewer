@@ -317,6 +317,7 @@ function xThumb(entry,hover,lazy){
 }
 // Opening a card in Individual remembers where we came from (mode, scroll, how many cards were loaded)
 let xRestore=null;
+const xWallMemo={};   // where each wall was left (scroll, cards built, selection, list)
 let xLbResume=null;   // the Masonry viewer that was open when the user went to another tab: it comes back with the wall
 function openSingle(entry){
   const at=entries.indexOf(entry);if(at<0)return;
@@ -1469,6 +1470,12 @@ function thumbGrid(root,list,hover,kind){
     const now=entries.find(e=>e.id===activeId),again=now&&list.includes(now)?now:xLbResume.entry;xLbResume=null;
     if(list.includes(again))requestAnimationFrame(()=>requestAnimationFrame(()=>{if(root.isConnected&&!lb)openLightbox(again);}));
   }
+  const listKey=()=>list.map(item=>item.id).join();
+  root._memo=()=>({kind,scroll:root.scrollTop,shown,sel:entries[index]?.id,key:listKey()});
+  root._memo.kind=kind;
+  // back from another mode with the same list and the same selection: the wall is where it was left
+  const memo=xWallMemo[kind];
+  if(!xRestore&&memo&&!root.classList.contains('x-bloom')&&!masonryTopOnce&&memo.sel===entries[index]?.id&&memo.key===listKey())xRestore={scroll:memo.scroll,shown:memo.shown};
   if(xRestore){
     const back=xRestore;xRestore=null;
     while(shown<Math.min(list.length,back.shown))more();
@@ -1711,13 +1718,20 @@ document.addEventListener('keydown',event=>{
   let handled=true;
   if(extraMode==='triage'&&event.code==='KeyK')triageKeep();
   else if(extraMode==='triage'&&event.code==='KeyS')triageNext(1);
-  else if(extraMode==='triage'&&(event.code==='Delete'||event.code==='KeyD')){const video=$('stage').querySelector('video');askTrash(entries[index],video);}
+  else if(extraMode==='triage'&&(event.code==='Delete'||event.code==='Backspace'||event.code==='KeyD')){const video=$('stage').querySelector('video');askTrash(entries[index],video);}
   else if(!grid&&event.code==='Space'){
     const media=$('stage').querySelector('video');
     if(media){if(media.paused)media.play().catch(()=>{});else media.pause();}
   }
   else if(!grid&&next.includes(event.code)&&!event.repeat){if(extraMode==='triage')triageNext(1);else advance(1);}
   else if(!grid&&prev.includes(event.code)&&!event.repeat){if(extraMode==='triage')triageNext(-1);else advance(-1);}
+  else if(!grid&&!playerKeys&&event.code==='KeyM'&&!event.repeat){const all=[...$('stage').querySelectorAll('video')],mute=!all.every(v=>v.muted);for(const v of all)v.muted=mute;}
+  else if(!grid&&!playerKeys&&event.code==='KeyF'&&!event.repeat){if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});else $('stage').requestFullscreen().catch(()=>{});}
+  else if(!grid&&event.code==='KeyR'&&event.shiftKey&&!event.repeat)$('dice').click();
+  else if(!grid&&extraMode!=='compare'&&event.code==='KeyR'&&!event.repeat){   // R: another one, only here
+    const others=ordered().filter(e=>e!==entries[index]);
+    if(others.length){index=entries.indexOf(others[Math.floor(Math.random()*others.length)]);render();try{markCurrent();}catch{}}
+  }
   else handled=false;
   if(handled)event.preventDefault();
 });
@@ -2018,7 +2032,7 @@ function miniPaintPop(w){
 function miniPop(w){
   if(!miniWins.has(w)||w.os)return;
   // opens in the middle of the app window (each new one a little lower and to the right of the one before)
-  const W=640,H=520,n=Math.max(0,[...miniWins].filter(x=>x.os).length),off=(n%6)*32;
+  const W=720,H=520,n=Math.max(0,[...miniWins].filter(x=>x.os).length),off=(n%6)*32;
   const left=Math.round(screenX+(outerWidth-W)/2+off),top=Math.round(screenY+(outerHeight-H)/2+off);
   const win=window.open('about:blank','gv-mini-'+w.id,'popup,width='+W+',height='+H+',left='+left+',top='+top);
   if(!win){toast(loaderText('No se pudo abrir la ventana','Could not open the window','Não foi possível abrir a janela'));return;}
@@ -2033,8 +2047,8 @@ function miniPop(w){
     const tg=event.target,tag=tg&&tg.tagName||'';
     if(w.keys&&!event.ctrlKey&&!event.altKey&&!event.metaKey&&!event.defaultPrevented&&!((tag==='INPUT'&&tg.type!=='range')||tag==='SELECT'||tag==='TEXTAREA')){runPlayerKey(event,w.keys,tag);return;}   // the detached video answers to the keyboard in its own window
     if(w.entry&&miniStill(w.entry)&&!event.ctrlKey&&!event.altKey&&!event.metaKey){
-      if(event.key==='ArrowRight'){event.preventDefault();miniStep(w,1,true);}
-      else if(event.key==='ArrowLeft'){event.preventDefault();miniStep(w,-1,true);}
+      if(event.key==='ArrowRight'||event.code==='KeyN'){event.preventDefault();miniStep(w,1,true);}
+      else if(event.key==='ArrowLeft'||event.code==='KeyP'){event.preventDefault();miniStep(w,-1,true);}
       else if(event.key==='r'||event.key==='R'){event.preventDefault();miniDice(w);}
     }
   });

@@ -1356,7 +1356,7 @@ html.cursor-idle,html.cursor-idle *{cursor:none!important}
 .x-lb-orient[hidden]{display:none}
 
 /* detached window: no second title bar, the strip on top is the window's own (native buttons overlay its right end) */
-.mini-win.mini-os .mini-bar{height:34px;padding:0 150px 0 .6rem;-webkit-app-region:drag;background:var(--panel-2)}
+.mini-win.mini-os .mini-bar{height:34px;padding:0 calc(100vw - env(titlebar-area-x,0px) - env(titlebar-area-width,calc(100vw - 150px)) + 6px) 0 calc(env(titlebar-area-x,0px) + .6rem);-webkit-app-region:drag;background:var(--panel-2)}
 .mini-win.mini-os .mini-bar button{-webkit-app-region:no-drag}
 .mini-win.mini-os .mini-body .tile.individual-player{padding:0;margin:0}
 

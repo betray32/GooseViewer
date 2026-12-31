@@ -196,6 +196,7 @@ const xPreviewCost=v=>{const w=v.videoWidth||0;return w>=3000?5:w>=1900?2:1;};
 const X_PREVIEW_BUDGET=8;
 let playerKeys=null;
 function showHotkeys(){
+  window.focus();
   $('settings').click();
   setTimeout(()=>$('hotkeysTitle').scrollIntoView({block:'start'}),60);
 }
@@ -304,6 +305,12 @@ document.addEventListener('keydown',event=>{
   if(!keys){
     if(typing||dialogOpen||browsing)return;
     if(event.key==='?'||event.code==='KeyH'){event.preventDefault();showHotkeys();return;}
+    if(!mosaic&&!extraMode){   // a photo or GIF in Individual has no video player: the same keys still move through the library
+      const other=()=>{const list=filteredEntries().map(m=>m.entry).filter(e=>e!==entries[index]);if(list.length){index=entries.indexOf(list[Math.floor(Math.random()*list.length)]);render();try{markCurrent();}catch{}}};
+      const step={ArrowRight:()=>advance(1),KeyN:()=>advance(1),PageDown:()=>advance(1),ArrowLeft:()=>advance(-1),KeyP:()=>advance(-1),PageUp:()=>advance(-1),KeyR:()=>event.shiftKey?$('dice').click():other(),KeyF:()=>xPlayerFullscreen()}[event.code];
+      if(step&&!event.repeat){event.preventDefault();step();}
+      return;
+    }
     if(!mosaic)return;
     const mosaicAction={KeyR:()=>{
       // R: the card under the mouse is swapped for another; Shift+R (or no card under the mouse): the whole mosaic
@@ -751,7 +758,7 @@ function individualPlayer(video,entry,tile,opts={}){
   const baseEscape=keysObj.escape;
   keysObj.escape=()=>{if(!panel.hidden){panel.toggle(false);return true;}return baseEscape();};
   tile._keys=keysObj;
-  releasePlayer=()=>{closed=true;try{resize.disconnect();viewWin.removeEventListener('resize',fit);viewWin.removeEventListener('gv-refit',fit);}catch{}doc.removeEventListener('fullscreenchange',fsChange);doc.removeEventListener('gv-pfull',fsChange);doc.removeEventListener('pointerdown',outsideInfo,true);if(!keepFullscreen&&doc.fullscreenElement===tile)doc.exitFullscreen().catch(()=>{});resize.disconnect();disconnect();doc.removeEventListener('pointerdown',outside,true);playerKeys=null;};
+  releasePlayer=()=>{closed=true;try{resize.disconnect();viewWin.removeEventListener('resize',fit);viewWin.removeEventListener('gv-refit',fit);}catch{}doc.removeEventListener('fullscreenchange',fsChange);doc.removeEventListener('gv-pfull',fsChange);doc.removeEventListener('pointerdown',outsideInfo,true);if(!keepFullscreen&&doc.fullscreenElement===tile)doc.exitFullscreen().catch(()=>{});resize.disconnect();disconnect();doc.removeEventListener('pointerdown',outside,true);if(playerKeys===keysObj)playerKeys=null;};
   refresh();
 }
 const resumeTimes=new Map();
@@ -981,8 +988,10 @@ function xFullscreen(el){
   try{return el.requestFullscreen().catch(again);}catch{return again();}
 }
 function render(){
-  const was=document.fullscreenElement,carry=Boolean(was&&was!==document.documentElement&&$('stage').contains(was));
+  const was=document.fullscreenElement,carry=Boolean(was&&was!==document.documentElement&&was!==$('stage')&&$('stage').contains(was));
   renderCore();
+  // the full screen of Feed, Slideshow, Compare and Triage (F) ends with the mode: the others have their own
+  if(document.fullscreenElement===$('stage')&&(browsing||mosaic||!extraMode||playerKeys))document.exitFullscreen().catch(()=>{});
   // full screen of a player ends when no player is left on screen (another mode)
   setTimeout(()=>{if(document.documentElement.classList.contains('os-full')&&!document.querySelector(XFS_HOLDERS))xPlayerFullscreen(false);},400);
   if(carry)setTimeout(()=>{
@@ -994,6 +1003,7 @@ function render(){
 const xFolderCache=new Map();   // id -> folder path (asked once to the app)
 function xFolderOf(id){if(!xFolderCache.has(id))xFolderCache.set(id,window.library.folderOf(id).catch(()=>null));return xFolderCache.get(id);}
 function renderCore(){
+  {const wall=$('stage').querySelector('.xmode');if(wall&&wall._memo)xWallMemo[wall._memo.kind]=wall._memo();}
   // Individual player in fullscreen: hand fullscreen to the next tile instead of leaving it.
   const fsTile=document.fullscreenElement;
   const carryFs=Boolean(fsTile&&!mosaic&&!browsing&&fsTile.parentNode===$('stage'));
@@ -2235,6 +2245,9 @@ const asideOff=()=>!browsing&&localStorage.asideOff==='1';
 function toggleAside(force){
   localStorage.asideOff=(force??!asideOff())?'1':'0';
   applyStrip();render();
+  // a hidden side panel decodes nothing; shown again, the list resumes by itself (or gets nudged)
+  if(asideOff())for(const video of $('list').querySelectorAll('video'))video.pause();
+  else $('list').dispatchEvent(new Event('scroll'));
 }
 function applyStrip(){
   const main=$('main'),split=$('stripSplit');
@@ -2436,21 +2449,19 @@ $('images').onchange=async event=>{
   if(!$('images').checked)sessionPhotos='';   // the user turned images off by hand: this folder follows that too
   imagesBefore=null;
   if(!$('path').dataset.full)return;
-  // photos already in memory (found with the option on, or by the photos wall): showing or hiding them is only a filter, no new scan
-  const have=entries.some(entry=>entry.gif||entry.photo);
+  // photos already in memory are only a filter; otherwise (GIFs do not count: they are always listed) only the photos are scanned
   const was=$('stage').querySelector('.xmode');
   const keep=()=>{if(was)xRestore={scroll:was.scrollTop,shown:was._shown?was._shown():0};};
-  if(have){
-    if(!$('images').checked)extraPhotos=true;   // keep them loaded, hidden wherever photos are not wanted
-    if(!$('images').checked||!slots.some(Boolean)){mosaicSource='';slots=[];syncMosaic();}   // photos leaving the mosaic: refill it from what is allowed now
-    keepListScroll=true;keep();render();renderList();
-    return;
+  let added=false;
+  if(!entries.some(entry=>entry.photo)){
+    const token=scanToken;
+    const found=await window.library.scanPhotos($('nested').checked).catch(()=>[]);   // only the photos, not the whole folder again
+    if(token!==scanToken)return;
+    if(found.length&&!entries.some(entry=>entry.photo)){entries=entries.concat(found);extraPhotos=true;added=true;}   // a quick second click may have brought them already
   }
-  if(!$('images').checked)return;
-  const token=scanToken;
-  const found=await window.library.scanPhotos($('nested').checked).catch(()=>[]);   // only the photos, not the whole folder again
-  if(token!==scanToken||!found.length)return;
-  entries=entries.concat(found);extraPhotos=true;
+  if(!entries.some(entry=>entry.gif||entry.photo))return;
+  if(!$('images').checked)extraPhotos=true;   // keep them loaded, hidden wherever photos are not wanted
+  if(!added&&(!$('images').checked||!slots.some(Boolean))){mosaicSource='';slots=[];syncMosaic();}   // photos leaving the mosaic: refill it from what is allowed now
   keepListScroll=true;keep();render();renderList();
 };
 async function clearSelection(reset){
