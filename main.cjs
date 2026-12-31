@@ -262,7 +262,8 @@ if (!app.requestSingleInstanceLock()) app.quit();
 
 else app.whenReady().then(() => {
   loadWinState();
-  if (process.platform !== 'darwin') Menu.setApplicationMenu(null);   // no File/Edit/View/Window bar
+  // no File/Edit/View/Window bar. macOS needs one for quit, copy/paste and the window keys; its stock View menu is left out: its Cmd + / − / 0 zoom the page behind the app's own zoom
+  Menu.setApplicationMenu(process.platform !== 'darwin' ? null : Menu.buildFromTemplate([{role:'appMenu'},{role:'editMenu'},{role:'windowMenu'}]));
   screen.on('display-removed',keepWindowsVisible);
   screen.on('display-metrics-changed',keepWindowsVisible);
   protocol.handle('goose', request => {

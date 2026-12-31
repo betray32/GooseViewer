@@ -1,8 +1,9 @@
 'use strict';
 /* Extra view modes (feed, carousel, masonry, compare, slideshow, triage, wall) and the "more modes" picker.
    Loaded after viewer.js: it shares its top-level state (entries, index, browsing, mosaic, extraMode…). */
-const xt=(es,en,pt)=>({es,en,pt})[$('language').value]||es;
-Object.assign(ICONS,{layers:'<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/><path d="M3 17.5l9 5 9-5" opacity=".55"/>',
+const xt=loaderText;
+Object.assign(ICONS,{palette:'<path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.9 1.8-1.8 0-.5-.2-.9-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1 .8-1.8 1.8-1.8H17a4 4 0 0 0 4-4c0-4.4-4-7.8-9-7.8z"/><circle cx="7.6" cy="11.2" r="1" fill="currentColor"/><circle cx="10.3" cy="7.2" r="1" fill="currentColor"/><circle cx="14.7" cy="7.2" r="1" fill="currentColor"/>',
+ layers:'<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/><path d="M3 17.5l9 5 9-5" opacity=".55"/>',
  feed:'<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M12 18h.01"/>',
  carousel:'<rect x="7" y="5" width="10" height="14" rx="2"/><path d="M3 8v8M21 8v8"/>',
  masonry:'<rect x="3" y="3" width="7" height="10" rx="1.5"/><rect x="14" y="3" width="7" height="6" rx="1.5"/><rect x="14" y="13" width="7" height="8" rx="1.5"/><rect x="3" y="17" width="7" height="4" rx="1.5"/>',
@@ -33,6 +34,7 @@ const MODES=[
 const modeById=id=>MODES.find(mode=>mode.id===id);
 // controls that are written once (tooltips of the dice, the orientation group, the thumbnail size bar) are re-labelled when the language changes
 const RELABEL=[
+  ['Personalizado…','Custom…','Personalizado…'],['0 seleccionados','0 selected','0 selecionados'],
   ['Orientación del próximo video','Orientation of the next video','Orientação do próximo vídeo'],
   ['Cualquiera','Any','Qualquer'],
   ['Cambiar solo esta tarjeta','Swap just this card','Trocar só este cartão'],
@@ -40,11 +42,8 @@ const RELABEL=[
   ['Otro video al azar (R)','Another random video (R)','Outro vídeo aleatório (R)']
 ];
 function relabelStatic(){
-  const at=({es:0,en:1,pt:2})[$('language').value]??0;
-  const known=new Map();for(const row of RELABEL)for(const text of row)known.set(text,row[at]);
-  for(const el of document.querySelectorAll('[title],[aria-label]')){
-    for(const attr of ['title','aria-label']){const v=el.getAttribute(attr),to=v&&known.get(v);if(to&&to!==v)el.setAttribute(attr,to);}
-  }
+  for(const row of RELABEL)learnText(...row);
+  paintModes();paintSideButton();if(!sideMenu.hidden)buildSideMenu();
 }
 // Alt + number: 1 Library, 2 Single, 3 Mosaic, then the modes of the menu in order (4 Masonry, 5 Carousel ... 0 for the tenth)
 const X_MODE_KEYS=['4','5','6','7','8','9','0'];
@@ -436,18 +435,19 @@ function carouselMode(){
     if(still&&auto)autoTimer=setTimeout(()=>{if(uiBusy())armAuto();else advance(1,false);},7000);   // never behind an open dialog
   };
   const paintAuto=()=>{
-    autoBtn.hidden=!still;autoBtn.innerHTML=window.icon(auto?'pause':'play',13)+'<span>'+(auto?xt('Pausar avance','Pause advance','Pausar avanço'):xt('Avanzar solas','Auto-advance','Avançar sozinhas'))+'</span>';
+    autoBtn.hidden=!still;autoBtn.classList.toggle('held',!auto);autoBtn.innerHTML=window.icon(auto?'pause':'play',13)+'<span>'+(auto?xt('Pausar avance','Pause advance','Pausar avanço'):xt('Avanzar solas','Auto-advance','Avançar sozinhas'))+'</span>';
     autoBtn.title=autoBtn.ariaLabel=auto?xt('Detener el avance de fotos (Espacio)','Stop advancing photos (Space)','Parar o avanço das fotos (Espaço)'):xt('Avanzar fotos solas (Espacio)','Advance photos by themselves (Space)','Avançar fotos sozinhas (Espaço)');
   };
   const toggleAuto=()=>{if(!still)return;auto=!auto;localStorage.xCarouselAuto=auto?'1':'0';paintAuto();armAuto();};
-  autoBtn.onclick=toggleAuto;window.xCarouselAuto=toggleAuto;
+  autoBtn.onclick=toggleAuto;autoBtn.onkeydown=event=>{if(event.code==='Space'||event.key==='Enter')event.stopPropagation();};   // the button presses itself: once
+  window.xCarouselAuto=toggleAuto;
   const mountPlayer=item=>{
     releaseCurrent();releaseCurrent=()=>{};
     still=Boolean(item.gif||item.photo);paintAuto();
     for(const v of stageBox.querySelectorAll('video')){v.pause();v.removeAttribute('src');v.load();}
     stageBox.replaceChildren();
     if(item.gif||item.photo){
-      const m=xPlayer(item);stageBox.append(m,xCaption(item));
+      const m=xPlayer(item);stageBox.append(m,xCaption(item),autoBtn);
       armAuto();releaseCurrent=()=>clearTimeout(autoTimer);
     }else{
       const m=makeMedia(item);m._entry=item;
@@ -537,11 +537,11 @@ function carouselMode(){
     if(now.length!==wanted.length||now.some((el,k)=>el!==wanted[k]))strip.replaceChildren(toggle,spL,...wanted,spR);
   };
   showWindow(Math.max(0,list.indexOf(entries[index])));
-  // the bar above the strip: automatic advance (photos) on the left, a grip in the middle, - Size + on the right; dragging it resizes, double click = the normal size (remembered)
-  const STEPS=[84,120,160,210,270,340];
-  const bar=document.createElement('div');bar.className='x-size-bar';bar.title=xt('Arrastra para cambiar el tamaño; doble clic = normal','Drag to resize; double click = normal','Arraste para mudar o tamanho; duplo clique = normal');
-  const pill=document.createElement('div');pill.className='x-size-pill';
-  const sizeBtn=(name,path,label,run)=>{const b=document.createElement('button');b.type='button';b.className=name;b.innerHTML='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg>';b.title=b.ariaLabel=label;b.onclick=run;return b;};
+  // the upper edge of the strip is a grip: drag it, or focus it and use the arrows; double click = the normal size (remembered)
+  const bar=document.createElement('div');bar.className='x-size-bar';bar.tabIndex=0;bar.setAttribute('role','separator');bar.setAttribute('aria-orientation','horizontal');
+  bar.title=xt('Arrastra para cambiar el tamaño; doble clic: tamaño normal','Drag to resize; double-click: normal size','Arraste para mudar o tamanho; duplo clique: tamanho normal');
+  bar.setAttribute('aria-label',xt('Tamaño de las miniaturas','Thumbnail size','Tamanho das miniaturas'));
+  bar.innerHTML='<i class="x-grip"></i>';
   const maxSize=()=>Math.max(SIZE,Math.min(340,Math.floor((root.clientHeight||700)*.45)));   // the picture always keeps more than half
   let sharpT=0;
   const setSize=(value,save=true)=>{
@@ -553,20 +553,18 @@ function carouselMode(){
       strip.scrollLeft=Math.max(0,OFF+middle*SLOT-strip.clientWidth/2);
       clearTimeout(sharpT);sharpT=setTimeout(()=>{for(const cell of cells.values())if(cell._thumb&&cell._thumb._sharpen)cell._thumb._sharpen();},250);
     }
-    smaller.disabled=size<=SIZE;bigger.disabled=size>=max;
+    bar.setAttribute('aria-valuemin',SIZE);bar.setAttribute('aria-valuemax',max);bar.setAttribute('aria-valuenow',size);
   };
-  const smaller=sizeBtn('x-smaller','M5 12h14',xt('Achicar las miniaturas','Smaller thumbnails','Diminuir as miniaturas'),()=>setSize([...STEPS].reverse().find(v=>v<size)??SIZE));
-  const bigger=sizeBtn('x-bigger','M5 12h14M12 5v14',xt('Agrandar las miniaturas','Bigger thumbnails','Aumentar as miniaturas'),()=>setSize(STEPS.find(v=>v>size)??maxSize()));
-  const grip=document.createElement('i');grip.className='x-grip';
-  const word=document.createElement('span');word.textContent=xt('Tamaño','Size','Tamanho');
-  pill.append(smaller,word,bigger);bar.append(autoBtn,grip,pill);
   let dragY=null,dragSize=0;
-  bar.addEventListener('pointerdown',event=>{if(event.button!==0||event.target.closest('button'))return;dragY=event.clientY;dragSize=size;bar.setPointerCapture(event.pointerId);bar.classList.add('dragging');event.preventDefault();});
+  bar.addEventListener('pointerdown',event=>{if(event.button!==0)return;dragY=event.clientY;dragSize=size;bar.setPointerCapture(event.pointerId);bar.classList.add('dragging');event.preventDefault();});
   bar.addEventListener('pointermove',event=>{if(dragY!==null)setSize(dragSize+dragY-event.clientY);});
   for(const type of ['pointerup','pointercancel'])bar.addEventListener(type,()=>{dragY=null;bar.classList.remove('dragging');});
-  bar.addEventListener('dblclick',event=>{event.stopPropagation();if(!event.target.closest('button'))setSize(SIZE);});
-  // Space and Enter on these buttons press them, they are not shortcuts of the player
-  for(const type of ['keydown','keyup'])bar.addEventListener(type,event=>{if(event.code==='Space'||event.key==='Enter')event.stopPropagation();});
+  bar.addEventListener('dblclick',event=>{event.stopPropagation();setSize(SIZE);});
+  bar.addEventListener('keydown',event=>{
+    const to=event.key==='ArrowUp'?size+(event.shiftKey?60:20):event.key==='ArrowDown'?size-(event.shiftKey?60:20):event.key==='Home'?SIZE:event.key==='End'?maxSize():0;
+    if(!to||event.ctrlKey||event.altKey||event.metaKey)return;
+    event.preventDefault();event.stopPropagation();setSize(to);   // the arrows size the strip while the grip has the focus, they do not change the video
+  });
   root.append(stageBox,bar,strip);
   const fitStrip=()=>{if(root.clientHeight)setSize(Number(localStorage.xCarouselSize)||SIZE,false);};   // a smaller window shrinks it, a bigger one gives the chosen size back
   const sizeWatch=new ResizeObserver(fitStrip);sizeWatch.observe(root);
@@ -1802,10 +1800,10 @@ function triageMode(){
   const bar=document.createElement('div');bar.className='x-toolbar x-bottom';
   const mk=(text,title,fn,cls)=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.title=title;if(cls)b.className=cls;b.onclick=fn;return b;};
   const counter=document.createElement('span');
-  counter.textContent=xt('✓ conservados ','✓ kept ','✓ mantidos ')+triageKept.size+' · '+xt('pendientes ','left ','pendentes ')+left;
+  {const kept=triageKept.size;counter.textContent=xt('✓ conservados '+kept+' · pendientes '+left,'✓ kept '+kept+' · left '+left,'✓ mantidos '+kept+' · pendentes '+left);}
   bar.append(
-    mk('✓ '+xt('Conservar','Keep','Manter'),'K',triageKeep,'keep'),
-    mk('⏭ '+xt('Saltar','Skip','Pular'),'S / →',()=>triageNext(1)),
+    mk(xt('✓ Conservar','✓ Keep','✓ Manter'),'K',triageKeep,'keep'),
+    mk(xt('⏭ Saltar','⏭ Skip','⏭ Pular'),'S / →',()=>triageNext(1)),
     mk(xt('Eliminar','Delete','Excluir'),'Del / D',()=>askTrash(entry,media),'danger'),
     mk('↺',xt('Olvidar conservados','Forget kept','Esquecer mantidos'),()=>{triageKept.clear();render();}),
     counter);
@@ -1896,7 +1894,7 @@ applySideView();paintSideButton();
   const dialog=document.getElementById('settingsDialog'),body=dialog?.querySelector('.settings-body');
   if(!dialog||!body)return;
   const cards=[...body.querySelectorAll(':scope>.set-card')];
-  const ICONS=['layoutApp','info','window','keyboard','github'];
+  const ICONS=['palette','layoutApp','info','window','keyboard','github'];
   const shell=document.createElement('div');shell.className='set-shell';
   const nav=document.createElement('nav');nav.className='set-nav';nav.setAttribute('role','tablist');
   body.before(shell);shell.append(nav,body);
@@ -1921,7 +1919,7 @@ applySideView();paintSideButton();
     cards.forEach((c,k)=>c.classList.toggle('active',k===i));
     tabs.forEach((b,k)=>b.setAttribute('aria-selected',String(k===i)));
     place(i);
-    body.scrollTop=0;try{localStorage.settingsTab=String(i);}catch{}
+    body.scrollTop=0;try{localStorage.settingsSection=String(i);}catch{}
     try{rails.get(body)?.measure?.();}catch{}
   }
   nav.addEventListener('keydown',e=>{
@@ -1933,52 +1931,25 @@ applySideView();paintSideButton();
   labels();
   new MutationObserver(labels).observe(body,{subtree:true,childList:true,characterData:true});
   let first=true;
-  new MutationObserver(()=>{if(dialog.open){labels();if(first){first=false;}const s=Number(localStorage.settingsTab);show(Number.isInteger(s)&&s>=0&&s<cards.length?s:0);}}).observe(dialog,{attributes:true,attributeFilter:['open']});
+  new MutationObserver(()=>{if(dialog.open){labels();if(first){first=false;}const s=Number(localStorage.settingsSection);show(Number.isInteger(s)&&s>=0&&s<cards.length?s:0);}}).observe(dialog,{attributes:true,attributeFilter:['open']});
   show(0);
   try{attachRail(body,{mount:dialog});}catch{}
 })();
 
-/* ---------- language picker (replaces the native select; the select stays as the source of truth) ---------- */
+/* ---------- language: cards in the settings (the hidden select stays as the source of truth) ---------- */
 (function langPicker(){
   const sel=$('language');if(!sel)return;
-  Object.assign(ICONS,{globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>'});
   const LANGS=[['es','ES','Español'],['en','EN','English'],['pt','PT','Português']];
-  const btn=document.createElement('button');btn.id='langBtn';btn.type='button';btn.setAttribute('aria-haspopup','menu');btn.setAttribute('aria-expanded','false');
-  const menu=document.createElement('div');menu.id='langMenu';menu.setAttribute('role','menu');menu.hidden=true;
-  sel.after(btn);document.body.append(menu);sel.style.display='none';
-  const cur=()=>LANGS.find(l=>l[0]===sel.value)||LANGS[0];
+  const grid=$('langGrid');
   function paint(){
-    const label=xt('Idioma','Language','Idioma');
-    btn.title=label;btn.setAttribute('aria-label',label+': '+cur()[2]);
-    btn.innerHTML=window.icon('globe',18)+'<span>'+cur()[1]+'</span>'+window.icon('chevron',13);
-    menu.replaceChildren(...LANGS.map(([code,short,name])=>{
-      const item=document.createElement('button');item.type='button';item.setAttribute('role','menuitemradio');item.setAttribute('aria-checked',code===sel.value);
-      item.innerHTML='<span class="lang-code">'+short+'</span><span class="lang-name">'+name+'</span>'+(code===sel.value?'<span class="tick">✓</span>':'');
-      item.onclick=()=>{close();if(sel.value!==code){sel.value=code;sel.dispatchEvent(new Event('change'));}btn.focus();};
+    grid.setAttribute('aria-label',t('langLabel'));
+    paintChoices(grid,LANGS.map(([code,short,name])=>{
+      const item=document.createElement('button');item.type='button';item.className='lang-card';item.lang=code;item.setAttribute('role','radio');item.setAttribute('aria-checked',code===sel.value);
+      item.innerHTML='<span class="lang-code">'+short+'</span><span class="lang-name">'+name+'</span><i class="tick" aria-hidden="true">✓</i>';
+      item.onclick=()=>{if(sel.value!==code){sel.value=code;sel.dispatchEvent(new Event('change'));}};
       return item;
     }));
   }
-  function close(focus){menu.hidden=true;btn.setAttribute('aria-expanded','false');if(focus)btn.focus();}
-  btn.onclick=()=>{
-    const open=menu.hidden;
-    if(open)paint();
-    menu.hidden=!open;btn.setAttribute('aria-expanded',open);
-    if(open){
-      const ui=zoom/120,r=btn.getBoundingClientRect(),vw=innerWidth/ui,vh=innerHeight/ui;
-      menu.style.top=Math.min(r.bottom/ui+8,Math.max(8,vh-menu.offsetHeight-8))+'px';
-      menu.style.left=Math.max(8,Math.min(r.right/ui-menu.offsetWidth,vw-menu.offsetWidth-8))+'px';
-      (menu.querySelector('[aria-checked=true]')||menu.firstChild).focus();
-    }
-  };
-  document.addEventListener('pointerdown',event=>{if(!menu.hidden&&!menu.contains(event.target)&&!btn.contains(event.target))close();});
-  document.addEventListener('keydown',event=>{
-    if(menu.hidden)return;
-    if(event.key==='Escape'){event.preventDefault();event.stopPropagation();close(true);return;}
-    if(event.key!=='ArrowDown'&&event.key!=='ArrowUp')return;
-    event.preventDefault();
-    const items=[...menu.querySelectorAll('button')],at=items.indexOf(document.activeElement);
-    items[(at+(event.key==='ArrowDown'?1:-1)+items.length)%items.length].focus();
-  },true);
   sel.addEventListener('change',paint);
   paint();
   // labels that used to stay in Spanish whatever the language
