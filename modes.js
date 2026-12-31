@@ -38,7 +38,7 @@ const RELABEL=[
   ['Orientación del próximo video','Orientation of the next video','Orientação do próximo vídeo'],
   ['Cualquiera','Any','Qualquer'],
   ['Cambiar solo esta tarjeta','Swap just this card','Trocar só este cartão'],
-  ['Tamaño de las miniaturas (Ctrl + rueda)','Thumbnail size (Ctrl + wheel)','Tamanho das miniaturas (Ctrl + roda)'],
+  ['Tamaño de las miniaturas ('+APP_MOD+' + rueda)','Thumbnail size ('+APP_MOD+' + wheel)','Tamanho das miniaturas ('+APP_MOD+' + roda)'],
   ['Otro video al azar (R)','Another random video (R)','Outro vídeo aleatório (R)']
 ];
 function relabelStatic(){
@@ -75,7 +75,7 @@ function buildModeMenu(){
     const name=document.createElement('strong');name.textContent=mode.name();
     const hint=document.createElement('small');hint.textContent=mode.hint();
     text.append(name,hint);item.append(icon,text);
-    {const k=document.createElement('kbd');k.className='mode-key';k.textContent='Alt+'+X_MODE_KEYS[at];item.append(k);}   // the shortcut, on the right
+    {const k=document.createElement('kbd');k.className='mode-key';k.textContent=ALT_KEY+(ON_MAC?'':'+')+X_MODE_KEYS[at];item.append(k);}   // the shortcut, on the right
     item.onclick=()=>{closeModeMenu();setMode(mode.id);};
     return item;
   }));
@@ -603,7 +603,7 @@ function carouselMode(){
   // mouse wheel moves through the videos: down = next, up = previous
   let lock=0;
   root.addEventListener('wheel',event=>{
-    if(event.ctrlKey)return;
+    if(event.ctrlKey||event.metaKey)return;
     if(Math.abs(event.deltaX)>Math.abs(event.deltaY)&&strip.contains(event.target))return;   // sideways on the strip (trackpad): it scrolls
     event.preventDefault();
     const now=performance.now();if(now-lock<380||Math.abs(event.deltaY)<8)return;
@@ -647,7 +647,7 @@ function thumbGrid(root,list,hover,kind){
   const bar=document.createElement('div');bar.className='x-zoombar';
   const slider=document.createElement('input');slider.type='range';slider.min=0;slider.max=1000;slider.step=4;slider.value=toPos(size);
   slider.setAttribute('aria-label',xt('Tamaño de tarjetas','Card size','Tamanho dos cartões'));
-  slider.title=xt('Más videos ← → menos videos (Ctrl + rueda)','More videos ← → fewer videos (Ctrl + wheel)','Mais vídeos ← → menos vídeos (Ctrl + roda)');
+  slider.title=xt('Más videos ← → menos videos ('+APP_MOD+' + rueda)','More videos ← → fewer videos ('+APP_MOD+' + wheel)','Mais vídeos ← → menos vídeos ('+APP_MOD+' + roda)');
   slider.oninput=()=>setTarget(toSize(Number(slider.value)));
   // whatever happened while it glided, letting go of the slider leaves the wall exactly at the size it shows
   slider.onchange=()=>{const v=Math.max(range[0],Math.min(range[1],toSize(Number(slider.value))));target=size=v;holdCols=0;apply();localStorage['xCell_'+kind]=Math.round(v);};
@@ -953,8 +953,8 @@ function thumbGrid(root,list,hover,kind){
           trashItem(e,el.querySelector('img'))]);
       });
       const key=event=>{
-        // Ctrl + arrows: previous / next video (plain arrows keep seeking inside the video, N / P also switch)
-        if(event.ctrlKey&&!event.altKey&&(event.key==='ArrowRight'||event.key==='ArrowLeft')){
+        // Ctrl (or Cmd: a Mac keeps Ctrl + arrows for its desktops) + arrows: previous / next video (plain arrows keep seeking inside the video, N / P also switch)
+        if((event.ctrlKey||event.metaKey)&&!event.altKey&&(event.key==='ArrowRight'||event.key==='ArrowLeft')){
           event.preventDefault();event.stopPropagation();lbStep(event.key==='ArrowRight'?1:-1);return;
         }
         if((event.key==='r'||event.key==='R')&&!event.ctrlKey&&!event.metaKey&&!event.altKey){event.preventDefault();event.stopPropagation();lbRandom();return;}
@@ -1120,7 +1120,7 @@ function thumbGrid(root,list,hover,kind){
     const rr=rails.get(root);
     if(rr){a.rail=rr;root.append(rr.rail);rr.setBounce(true);}
     const hold=()=>{a.hold=performance.now()+2500;};
-    a.wheel=event=>{if(!event.ctrlKey)hold();};
+    a.wheel=event=>{if(!event.ctrlKey&&!event.metaKey)hold();};
     root.addEventListener('wheel',a.wheel,{passive:true,capture:true});
     a.railDown=()=>{hold();};
     a.rail?.rail.addEventListener('pointerdown',a.railDown);
@@ -1220,7 +1220,7 @@ function thumbGrid(root,list,hover,kind){
     paint();requestAnimationFrame(place);
   }
   root.addEventListener('wheel',event=>{
-    if(!event.ctrlKey)return;
+    if(!event.ctrlKey&&!event.metaKey)return;
     event.preventDefault();
     setTarget(target*Math.exp(-event.deltaY*.0016));
   },{passive:false});
@@ -1804,7 +1804,7 @@ function triageMode(){
   bar.append(
     mk(xt('✓ Conservar','✓ Keep','✓ Manter'),'K',triageKeep,'keep'),
     mk(xt('⏭ Saltar','⏭ Skip','⏭ Pular'),'S / →',()=>triageNext(1)),
-    mk(xt('Eliminar','Delete','Excluir'),'Del / D',()=>askTrash(entry,media),'danger'),
+    mk(xt('Eliminar','Delete','Excluir'),ON_MAC?'⌫ / D':'Del / D',()=>askTrash(entry,media),'danger'),
     mk('↺',xt('Olvidar conservados','Forget kept','Esquecer mantidos'),()=>{triageKept.clear();render();}),
     counter);
   root.append(media,xCaption(entry,triageKept.has(entry)?'✓':''),bar);
@@ -2006,7 +2006,7 @@ applySideView();paintSideButton();
 /* ---------- side panel: thumbnail size for the Grid and Cards views ---------- */
 {
   const bar=document.createElement('div');bar.className='side-zoom';bar.hidden=true;
-  const label=xt('Tamaño de las miniaturas (Ctrl + rueda)','Thumbnail size (Ctrl + wheel)','Tamanho das miniaturas (Ctrl + roda)');
+  const label=xt('Tamaño de las miniaturas ('+APP_MOD+' + rueda)','Thumbnail size ('+APP_MOD+' + wheel)','Tamanho das miniaturas ('+APP_MOD+' + roda)');
   const dot=n=>'<svg width="'+n+'" height="'+n+'" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="1.5" width="13" height="13" rx="3" fill="currentColor" fill-opacity=".25" stroke="currentColor" stroke-width="1.5"/></svg>';
   const small=document.createElement('span');small.className='sz-s';small.innerHTML=dot(10);
   const big=document.createElement('span');big.className='sz-b';big.innerHTML=dot(16);
@@ -2027,7 +2027,7 @@ applySideView();paintSideButton();
   };
   range.oninput=()=>apply(Number(range.value));
   $('list').addEventListener('wheel',event=>{
-    if(!event.ctrlKey||!mode())return;
+    if(!(event.ctrlKey||event.metaKey)||!mode())return;
     event.preventDefault();event.stopImmediatePropagation();
     apply(sideCell(mode())*Math.exp(-event.deltaY*.0016));
   },{passive:false,capture:true});

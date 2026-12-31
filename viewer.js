@@ -318,6 +318,15 @@ document.addEventListener('keydown',event=>{
   if((tag==='INPUT'&&target.type!=='range')||tag==='SELECT'||tag==='TEXTAREA'||$('settingsDialog').open||$('resetDialog').open||$('mosaicLayoutDialog').open)return;
   runPlayerKey(event,keys,tag);
 });
+// + − [ ] \ go by what the key types, not by where it sits on a US keyboard (on a Latin American one "+" sits where the US has "]")
+const playerSymbols={'+':'zoomIn','-':'zoomOut','−':'zoomOut','[':'slower','{':'slower',']':'faster','}':'faster','\\':'resetSpeed','|':'resetSpeed'};
+function playerActionFor(event){
+  const key=event.key,code=event.code;
+  if(playerSymbols[key])return playerSymbols[key];
+  // the position only counts for the US "=" and "_" keys and for alphabets without these signs (Cyrillic, Greek...)
+  if(/^(Equal|Minus|Bracket(Left|Right)|Backslash)$/.test(code)&&!(code==='Equal'&&key==='=')&&!(code==='Minus'&&key==='_')&&(key==='Dead'||key.length===1&&key.charCodeAt(0)<0x250))return null;
+  return playerKeyActions[code];
+}
 function runPlayerKey(event,keys,tag){
   if(event.key==='Escape'){if(keys.escape())event.preventDefault();return;}
   if(event.key==='?'){event.preventDefault();showHotkeys();return;}
@@ -329,10 +338,10 @@ function runPlayerKey(event,keys,tag){
     else keys.volumeBy(event.code==='ArrowUp'?.05:-.05);
     event.preventDefault();return;
   }
-  const digit=/^(?:Digit|Numpad)([1-9])$/.exec(event.code);
+  const digit=!playerSymbols[event.key]&&/^(?:Digit|Numpad)([1-9])$/.exec(event.code);
   if(digit){event.preventDefault();keys.seekPct(Number(digit[1])/10);return;}
   if(event.code==='KeyR'&&event.shiftKey){event.preventDefault();if(!event.repeat)$('dice').click();return;}   // Shift+R: reroll everything
-  const action=playerKeyActions[event.code];
+  const action=playerActionFor(event);
   if(!action||typeof keys[action]!=='function')return;
   if(event.repeat&&!['framePrev','frameNext','slower','faster','zoomIn','zoomOut','back10','fwd10'].includes(action)){event.preventDefault();return;}
   event.preventDefault();keys[action]();
@@ -2436,15 +2445,15 @@ new ResizeObserver(()=>fitColumns()).observe($('stage'));
 $('mosaicLayoutBtn').onclick=()=>{buildMosaicLayoutGrid();$('mosaicLayoutDialog').showModal();};
 $('mosaicLayoutClose').onclick=()=>$('mosaicLayoutDialog').close();
 $('mosaicLayoutDialog').addEventListener('click',event=>{if(event.target===$('mosaicLayoutDialog'))$('mosaicLayoutDialog').close();});
-const APP_MOD=/Mac/.test(navigator.platform)?'⌘':'Ctrl';
+const ON_MAC=/Mac/.test(navigator.platform),APP_MOD=ON_MAC?'⌘':'Ctrl',ALT_KEY=ON_MAC?'⌥':'Alt',SHIFT_KEY=ON_MAC?'⇧':'Shift';
 const HOTKEYS=[
  [['Space','K'],'hkPlay'],[['←','→'],'hkSeek5'],[['J','L'],'hkSeek10'],[['↑','↓'],'hkVol'],[['M'],'mute'],
  [['N','PgDn'],'hkNext'],[['P','PgUp'],'hkPrev'],[['1','…','9'],'hkPct'],[['Home','End'],'hkEnds'],[[',','.'],'hkFrame'],
  [['[',']'],'hkSpeed'],[['\\'],'hkSpeedReset'],[['+','−'],'hkZoom'],[['0'],'hkZoomReset'],[['↑','↓','←','→'],'hkPan'],
- [['F','F11'],'fullscreen'],[['I'],'info'],[['O'],'rotate'],[['R'],'hkRerollOne'],[['Shift','R'],'hkRerollAll'],[['T'],'repeatVideo'],[['B'],'hkPanel'],[['Esc'],'hkClose'],[['?','H'],'hkMap'],
+ [ON_MAC?['F']:['F','F11'],'fullscreen'],[['I'],'info'],[['O'],'rotate'],[['R'],'hkRerollOne'],[[SHIFT_KEY,'R'],'hkRerollAll'],[['T'],'repeatVideo'],[['B'],'hkPanel'],[['Esc'],'hkClose'],[['?','H'],'hkMap'],
  [[APP_MOD,'+','−'],'hkAppZoom'],[[APP_MOD,'0'],'hkAppZoomReset'],
- [['Alt','1'],'hkGoLibrary'],[['Alt','2'],'hkGoSingle'],[['Alt','3'],'hkGoMosaic'],
- ...['4','5','6','7','8','9','0'].map((n,at)=>[['Alt',n],'@'+at])   // the extra modes, in the order of the menu (labels come from the modes themselves)
+ [[ALT_KEY,'1'],'hkGoLibrary'],[[ALT_KEY,'2'],'hkGoSingle'],[[ALT_KEY,'3'],'hkGoMosaic'],
+ ...['4','5','6','7','8','9','0'].map((n,at)=>[[ALT_KEY,n],'@'+at])   // the extra modes, in the order of the menu (labels come from the modes themselves)
 ];
 function buildHotkeys(){
   $('hotkeyMap').replaceChildren(...HOTKEYS.map(([combo,label])=>{
@@ -2452,7 +2461,7 @@ function buildHotkeys(){
     const keysBox=document.createElement('span');keysBox.className='hotkey-keys';
     for(const [at,key] of combo.entries()){
       if(key==='…'){keysBox.append('…');continue;}
-      if(at===1&&(combo[0]==='Alt'||combo[0]==='Shift'||combo[0]===APP_MOD))keysBox.append('+');
+      if(at===1&&[ALT_KEY,SHIFT_KEY,APP_MOD].includes(combo[0]))keysBox.append('+');
       const cap=document.createElement('kbd');cap.textContent=key;keysBox.append(cap);
     }
     const text=document.createElement('span');
@@ -2722,7 +2731,7 @@ function attachRail(el,{mount=document.body,label=null,bounce=false}={}){
   function stop(){mode='idle';vel=0;pos=el.scrollTop;own=pos;}
 
   el.addEventListener('wheel',event=>{
-    if(event.ctrlKey||!m.on||Math.abs(event.deltaX)>Math.abs(event.deltaY))return;
+    if(event.ctrlKey||event.metaKey||!m.on||Math.abs(event.deltaX)>Math.abs(event.deltaY))return;
     if(event.target.closest&&event.target.closest('select,textarea,input[type=range]'))return;
     event.preventDefault();
     const unit=event.deltaMode===1?40:event.deltaMode===2?m.view:1;

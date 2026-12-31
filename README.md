@@ -44,7 +44,7 @@ A shuffle-on-load option (on by default) randomizes the library, and the dice re
 - **Single:** seek, volume, mute, 90 degree rotation and loop. Photos support wheel zoom, drag to pan and double click to reset.
 - **Mosaic:** 3-8 tiles. Drag videos in from the library and drag tiles to reorder.
 - **Dice:** in Single, pick a random video; in Mosaic, shuffle the library. The order is kept when you switch views.
-- **Fullscreen:** top button or `F11`. In a vertical window the library sits below the mosaic.
+- **Fullscreen:** top button or `F11` (`F` on a Mac). In a vertical window the library sits below the mosaic.
 - **Right-click** (Single): reveal the file in your file manager.
 
 **Clear folder** closes the current selection and **Reset app** asks before clearing cache and preferences. Neither deletes your media.
@@ -53,7 +53,7 @@ A shuffle-on-load option (on by default) randomizes the library, and the dice re
 
 The mode button next to **Mosaic** opens the extra views. The last one you used is remembered.
 
-- **Masonry:** a dense bento grid with mixed card sizes; every card on screen plays and off-screen ones stay paused. Orientation filter, card-size zoom (Ctrl+wheel or pinch), hover sound with its own volume, an optional **Photos** switch (photos-only mode), a dice that reshuffles the wall, and an ambient mode that drifts down by itself in full screen with an auto-scroll switch. Double-click a card to open the viewer in place; the wall returns to the same scroll, and the video you were watching stays highlighted.
+- **Masonry:** a dense bento grid with mixed card sizes; every card on screen plays and off-screen ones stay paused. Orientation filter, card-size zoom (Ctrl+wheel, Cmd+wheel on a Mac, or pinch), hover sound with its own volume, an optional **Photos** switch (photos-only mode), a dice that reshuffles the wall, and an ambient mode that drifts down by itself in full screen with an auto-scroll switch. Double-click a card to open the viewer in place; the wall returns to the same scroll, and the video you were watching stays highlighted.
 - **Carousel, Vertical feed, Slideshow, Compare and Quick review:** one big video with a thumbnail strip, one video at a time with the wheel, auto-advance every N seconds, two videos side by side, and keep / delete with one key. Quick review keeps its "kept" list in memory only.
 - **GIF / photo wall:** tiny thumbnails of GIFs and images, with the same zoom as Masonry.
 - **Viewer extras:** progress is shared across the viewer, Individual and Masonry cards; photos zoom with the wheel and pan by dragging (double-click resets). The mini player can be detached into its own window.
