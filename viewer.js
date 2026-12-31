@@ -19,6 +19,8 @@ const ICONS={
  shrink:'<path d="M8 3v3a2 2 0 0 1-2 2H3"/><path d="M21 8h-3a2 2 0 0 1-2-2V3"/><path d="M3 16h3a2 2 0 0 1 2 2v3"/><path d="M16 21v-3a2 2 0 0 1 2-2h3"/>',
  zoomOut:'<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/><path d="M8 11h6"/>',
  zoomIn:'<circle cx="10.5" cy="10.5" r="6.6" fill="currentColor" fill-opacity=".16"/><path d="m20.2 20.2-4.9-4.9" stroke-width="2.6"/><path d="M10.5 7.6v5.8M7.6 10.5h5.8" stroke-width="2"/>',
+ open:'<path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/>',
+ skip:'<path d="M5 5v14l10-7z" fill="currentColor"/><path d="M19 5v14" stroke-width="2.6"/>',
  check:'<path d="m5 12.5 4.5 4.5L19 7"/>',
  photo:'<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="1.6"/><path d="m21 15-5-5L5 21"/>',
  gear:'<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
@@ -540,6 +542,7 @@ function individualPlayer(video,entry,tile,opts={}){
       {icon:video.paused?'play':'pause',label:video.paused?label('Reproducir','Play','Reproduzir'):label('Pausar','Pause','Pausar'),run:()=>play.onclick()},
       {icon:doc.documentElement.classList.contains('os-full')?'shrink':'expand',label:doc.documentElement.classList.contains('os-full')?label('Salir de pantalla completa','Exit full screen','Sair da tela cheia'):t('fullscreen'),run:()=>fsBtn.click()},
       {icon:'zoomIn',label:label('Zoom','Zoom','Zoom'),run:()=>zoomBtn.click()},
+      ...(extraMode==='carousel'&&tile.closest('.x-main')?[{icon:'open',label:label('Abrir en Individual','Open in Individual','Abrir em Individual'),run:()=>openSingle(entry)},{icon:'plus',label:t('ctxAdd'),run:()=>addToMosaic(entry)}]:[]),
       ...(view.z>1.001?[{icon:'reset',label:t('zoomReset'),run:()=>zoomTo(1)}]:[]),
       {icon:'rotate',label:t('rotate'),run:()=>rotate.click()},
       {icon:'repeat',label:t('repeatVideo')+(repeatVideo?' ✓':''),run:()=>repeat.click()},
@@ -1572,8 +1575,9 @@ $('trashCurrentDialog').addEventListener('close',async()=>{
   const id=pendingTrashId;pendingTrashId='';if(!id)return;
   const orderBefore=filteredEntries().map(({entry})=>entry);
   const removedAt=orderBefore.findIndex(entry=>entry.id===id);
+  const watching=entries[index];   // deleting some other file leaves the one on screen alone
   try{
-    releasePlayer();releasePlayer=()=>{};
+    xGrabProgress(watching);releasePlayer();releasePlayer=()=>{};
     for(const video of $('stage').querySelectorAll('video')){video.pause();video.removeAttribute('src');video.load();}
     const miniHeld=[...miniWins].filter(w=>w.entry&&w.entry.id===id);   // detached players may be holding that very file
     for(const w of miniHeld)for(const video of w.body.querySelectorAll('video')){video.pause();video.removeAttribute('src');video.load();}
@@ -1582,7 +1586,7 @@ $('trashCurrentDialog').addEventListener('close',async()=>{
     slots=slots.map(entry=>entry?.id===id?undefined:entry);
     const orderAfter=filteredEntries().map(({entry})=>entry);
     const next=orderAfter[removedAt<0?0:Math.min(removedAt,orderAfter.length-1)];
-    index=next?entries.indexOf(next):0;
+    index=watching&&watching.id!==id?entries.indexOf(watching):next?entries.indexOf(next):0;
     $('status').textContent=t('trashSuccess');
     render();renderList();
     for(const w of miniHeld){w.entry=null;miniDice(w);}
@@ -1625,7 +1629,7 @@ $('sort').onchange=()=>{
 
 
 /* context menu */
-let ctxMenu=null;
+let ctxMenu=null,ctxFrom=null;
 function closeCtx(){if(ctxMenu){ctxMenu.remove();ctxMenu=null;}}
 function toast(text){
   document.querySelector('.toast')?.remove();
@@ -1642,6 +1646,7 @@ function showCtx(event,title,items){
     if(item==='-'){const line=document.createElement('hr');menu.append(line);continue;}
     const button=document.createElement('button');
     button.type='button';button.setAttribute('role','menuitem');
+    if(item.icon==='trash'){button.className='ctx-danger';menu.append(document.createElement('hr'));}   // set apart: never next to a harmless item
     button.innerHTML=icon(item.icon,16)+'<span></span>';
     button.querySelector('span').textContent=item.label;
     button.onclick=()=>{closeCtx();item.run();};
@@ -1658,7 +1663,7 @@ function showCtx(event,title,items){
   if(x+w>vw-6)x=Math.max(6,x-w);           // flips to the left of the pointer when it would not fit
   y=Math.max(6,Math.min(y,vh-h-6));        // stays at the pointer; only slides up as far as it needs to fit
   menu.style.left=x+'px';menu.style.top=y+'px';menu.style.visibility='';
-  ctxMenu=menu;
+  ctxMenu=menu;ctxFrom=event.target;
   menu.querySelector('button')?.focus({preventScroll:true});
 }
 function bindCtx(d){
@@ -1669,10 +1674,13 @@ function bindCtx(d){
   d.addEventListener('click',event=>{if(swallow&&performance.now()-swallow<600){swallow=0;event.stopPropagation();event.preventDefault();}},true);
   d.addEventListener('contextmenu',event=>{ctxDoc=d;if(ctxMenu&&!ctxMenu.contains(event.target))closeCtx();},true);
   win.addEventListener('blur',closeCtx);win.addEventListener('resize',closeCtx);d.addEventListener('fullscreenchange',closeCtx);
-  d.addEventListener('scroll',closeCtx,true);
+  // only when what was clicked moves away: the side list scrolls by itself and is none of its business
+  d.addEventListener('scroll',event=>{if(ctxMenu&&!ctxMenu.contains(event.target)&&(event.target===d||!ctxFrom||event.target.contains?.(ctxFrom)))closeCtx();},true);
+  d.addEventListener('wheel',event=>{if(ctxMenu&&!ctxMenu.contains(event.target))closeCtx();},{capture:true,passive:true});
   d.addEventListener('keydown',event=>{
     if(!ctxMenu)return;
     if(event.key==='Escape'){closeCtx();event.preventDefault();event.stopPropagation();return;}
+    event.stopPropagation();   // the keys belong to the menu while it is open, not to the player behind it
     if(event.key!=='ArrowDown'&&event.key!=='ArrowUp')return;
     event.preventDefault();
     const buttons=[...ctxMenu.querySelectorAll('button')];
@@ -1715,11 +1723,13 @@ function commonItems(entry){
   const own=typeof miniWins!=='undefined'?[...miniWins].find(w=>w.os&&w.os.document===ctxDoc):null;
   if(own)detach.push({icon:'detach',label:(own.pinned?'✓ ':'')+loaderText('Siempre encima','Always on top','Sempre por cima'),run:()=>miniSetPin(own,!own.pinned)});
   return ['-',...detach,
-    {icon:'folder',label:loaderText('Cargar la carpeta de este video','Load this video\'s folder','Carregar a pasta deste vídeo'),run:()=>loadFolderOf(entry)},
+    {icon:'folder',label:entry.gif||entry.photo?loaderText('Cargar la carpeta de esta imagen','Load this image\'s folder','Carregar a pasta desta imagem'):loaderText('Cargar la carpeta de este video','Load this video\'s folder','Carregar a pasta deste vídeo'),run:()=>loadFolderOf(entry)},
     {icon:'folder',label:t('reveal'),run:()=>window.library.reveal(entry.id)},
     {icon:'copy',label:t('ctxCopyName'),run:()=>copyText(entry.name)},
     {icon:'copy',label:t('ctxCopyPath'),run:()=>copyText(entry.path)}];
 }
+// same wording and same question everywhere; the video is only used for the picture in the question
+const trashItem=(entry,video)=>({icon:'trash',label:t('trashOne'),run:()=>askTrash(entry,video)});
 function addToMosaic(entry){
   syncMosaic();
   const count=Number($('count').value);
@@ -1732,19 +1742,19 @@ function addToMosaic(entry){
 }
 function libraryMenu(event,entry,open){
   showCtx(event,entry.name,[
-    {icon:'play',label:t('ctxOpen'),run:open},
+    {icon:'open',label:t('ctxOpen'),run:open},
     {icon:'plus',label:t('ctxAdd'),run:()=>addToMosaic(entry)},
-    ...commonItems(entry)]);
+    ...commonItems(entry),trashItem(entry)]);
 }
 function tileMenu(event,tile,entry,slot){
   const items=[];
   if(mosaic){
-    items.push({icon:'play',label:t('ctxOpen'),run:()=>openIndividual(entry,'mosaic',tile.querySelector('video')?.currentTime)});
+    items.push({icon:'open',label:t('ctxOpen'),run:()=>openIndividual(entry,'mosaic',tile.querySelector('video')?.currentTime)});
     items.push({icon:'dice',label:t('ctxSwap'),run:()=>rerollSlot(slot)});
     items.push({icon:'close',label:t('ctxRemove'),run:()=>{slots[slot]=undefined;render();}});
   }
   items.push({icon:'expand',label:t('fullscreen'),run:()=>xPlayerFullscreen(true)});   // photos and GIFs too: the page goes full screen, never the tile
-  showCtx(event,entry.name,[...items,...commonItems(entry)]);
+  showCtx(event,entry.name,[...items,...commonItems(entry),trashItem(entry,tile.querySelector('video,img'))]);
 }
 let releaseList = () => {};
 let selectionMode=false;

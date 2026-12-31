@@ -210,11 +210,25 @@ function xPlayer(entry,{controls=true,loop=false}={}){
   queueMicrotask(()=>{if(media.parentElement)spinWhileLoading(media.parentElement,media);});
   return media;
 }
-function xAutoNext(media,entry,ms=7000){
+function xAutoNext(media,entry,ms=7000,next=advance){
   // videos advance when they end; GIFs/photos advance after a pause
-  if(media.tagName==='VIDEO'){media.addEventListener('ended',()=>{if(!media.loop)advance(1,false);});return;}
-  const timer=setTimeout(()=>advance(1,false),ms);
+  if(media.tagName==='VIDEO'){const ended=autoAdvance(()=>next(1,false));media.addEventListener('ended',()=>{if(!media.loop)ended(1);});media.addEventListener('play',()=>ended(0));return;}
+  const arm=autoAdvance(()=>next(1,false));
+  if(!stillHold)arm(ms);
+  xStillHold=()=>{   // Space (or the menu) holds the photos; it stays held until it is pressed again
+    stillHold=!stillHold;arm(stillHold?0:ms);
+    toast(stillHold?xt('Avance detenido','Auto-advance paused','Avanço pausado'):xt('Avance reanudado','Auto-advance resumed','Avanço retomado'));
+  };
+  xCleanup.push(()=>{xStillHold=null;});
+}
+let stillHold=false,xStillHold=null;
+// a timer that moves on by itself, but never behind an open menu or question (it would change what is being asked about)
+const uiBusy=()=>Boolean(ctxMenu||document.querySelector('dialog[open]'));
+function autoAdvance(go){
+  let timer=0;
+  const wait=ms=>{clearTimeout(timer);if(ms)timer=setTimeout(()=>{if(uiBusy())wait(1000);else go();},ms);};
   xCleanup.push(()=>clearTimeout(timer));
+  return wait;
 }
 // images load through a small queue so hundreds of big photos never choke the UI
 const imgQueue={pending:[],active:0};
@@ -349,7 +363,36 @@ function renderExtra(mode,stage){
     event.preventDefault();event.stopPropagation();
     openSingle(media._entry||entries[index]);
   },true);
+  if(mode!=='masonry'&&mode!=='wall')root.addEventListener('contextmenu',event=>modeMenu(event,root,mode));
   releasePlayer=()=>{for(const undo of xCleanup.splice(0))undo();pause(root);};
+}
+// right click in feed, carousel, compare, slideshow and quick review (a player with its own menu answers first)
+function modeMenu(event,root,mode){
+  const cell=event.target.closest('.x-cell');
+  if(!cell&&event.target.closest('button,input,select,label,.x-toolbar,.x-size-bar,.x-strip'))return;
+  const pane=event.target.closest('.x-pane');
+  if(mode==='compare'&&!(pane&&pane._entry))return;
+  const entry=cell?cell._item:pane?pane._entry:entries[index];
+  if(!entry)return;
+  const media=cell?cell._thumb:(pane||root).querySelector(':scope>video,:scope>img,:scope>.x-main>img');
+  const still=entry.gif||entry.photo,items=[],full=Boolean(document.fullscreenElement);
+  const add=(icon,label,run)=>items.push({icon,label,run});
+  if(cell){if(entry!==entries[index])add('play',xt('Ver aquí','View here','Ver aqui'),()=>cell.click());}
+  else if(mode==='slideshow')add(slidePaused?'play':'pause',slidePaused?xt('Reanudar presentación','Resume slideshow','Retomar apresentação'):xt('Pausar presentación','Pause slideshow','Pausar apresentação'),()=>xSlideToggle?.());
+  else if(media&&media.tagName==='VIDEO')add(media.paused?'play':'pause',media.paused?xt('Reproducir','Play','Reproduzir'):xt('Pausar','Pause','Pausar'),()=>{if(media.paused)media.play().catch(()=>{});else media.pause();});
+  else if(mode!=='compare'){
+    const held=mode==='carousel'?localStorage.xCarouselAuto==='0':stillHold;
+    add(held?'play':'pause',held?xt('Reanudar avance automático','Resume auto-advance','Retomar avanço automático'):xt('Pausar avance automático','Pause auto-advance','Pausar avanço automático'),()=>mode==='carousel'?window.xCarouselAuto?.():xStillHold?.());
+  }
+  if(mode==='triage'){
+    add('check',xt('Conservar','Keep','Manter'),triageKeep);
+    add('skip',xt('Saltar','Skip','Pular'),()=>triageNext(1));
+  }
+  if(mode==='compare'&&entry!==entries[index])add('dice',xt('Comparar con otro','Compare with another','Comparar com outro'),()=>root.querySelector('.x-other').click());
+  add('open',xt('Abrir en Individual','Open in Individual','Abrir em Individual'),()=>openSingle(entry));
+  if(!still)add('plus',t('ctxAdd'),()=>addToMosaic(entry));
+  if(!cell)add(full?'shrink':'expand',full?xt('Salir de pantalla completa','Exit full screen','Sair da tela cheia'):t('fullscreen'),()=>{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});else $('stage').requestFullscreen().catch(()=>{});});
+  showCtx(event,entry.name,[...items,...commonItems(entry),trashItem(entry,media)]);
 }
 
 /* ---------- 1. vertical feed ---------- */
@@ -390,10 +433,10 @@ function carouselMode(){
   const autoBtn=document.createElement('button');autoBtn.type='button';autoBtn.className='x-auto';
   const armAuto=()=>{
     clearTimeout(autoTimer);
-    if(still&&auto)autoTimer=setTimeout(()=>{if(document.querySelector('dialog[open]'))armAuto();else advance(1,false);},7000);   // never behind an open dialog
+    if(still&&auto)autoTimer=setTimeout(()=>{if(uiBusy())armAuto();else advance(1,false);},7000);   // never behind an open dialog
   };
   const paintAuto=()=>{
-    autoBtn.hidden=!still;autoBtn.innerHTML=window.icon(auto?'pause':'play',13);autoBtn.setAttribute('aria-pressed',auto);
+    autoBtn.hidden=!still;autoBtn.innerHTML=window.icon(auto?'pause':'play',13)+'<span>'+(auto?xt('Pausar avance','Pause advance','Pausar avanço'):xt('Avanzar solas','Auto-advance','Avançar sozinhas'))+'</span>';
     autoBtn.title=autoBtn.ariaLabel=auto?xt('Detener el avance de fotos (Espacio)','Stop advancing photos (Space)','Parar o avanço das fotos (Espaço)'):xt('Avanzar fotos solas (Espacio)','Advance photos by themselves (Space)','Avançar fotos sozinhas (Espaço)');
   };
   const toggleAuto=()=>{if(!still)return;auto=!auto;localStorage.xCarouselAuto=auto?'1':'0';paintAuto();armAuto();};
@@ -494,7 +537,7 @@ function carouselMode(){
     if(now.length!==wanted.length||now.some((el,k)=>el!==wanted[k]))strip.replaceChildren(toggle,spL,...wanted,spR);
   };
   showWindow(Math.max(0,list.indexOf(entries[index])));
-  // the size of the strip: the bar above it has a smaller / bigger pair and can be dragged; double click = the normal size (remembered)
+  // the bar above the strip: automatic advance (photos) on the left, a grip in the middle, - Size + on the right; dragging it resizes, double click = the normal size (remembered)
   const STEPS=[84,120,160,210,270,340];
   const bar=document.createElement('div');bar.className='x-size-bar';bar.title=xt('Arrastra para cambiar el tamaño; doble clic = normal','Drag to resize; double click = normal','Arraste para mudar o tamanho; duplo clique = normal');
   const pill=document.createElement('div');pill.className='x-size-pill';
@@ -512,9 +555,11 @@ function carouselMode(){
     }
     smaller.disabled=size<=SIZE;bigger.disabled=size>=max;
   };
-  const smaller=sizeBtn('x-smaller','M5 9l7 7 7-7',xt('Achicar las miniaturas','Smaller thumbnails','Diminuir as miniaturas'),()=>setSize([...STEPS].reverse().find(v=>v<size)??SIZE));
-  const bigger=sizeBtn('x-bigger','M5 15l7-7 7 7',xt('Agrandar las miniaturas','Bigger thumbnails','Aumentar as miniaturas'),()=>setSize(STEPS.find(v=>v>size)??maxSize()));
-  pill.append(autoBtn,smaller,bigger);bar.append(pill);
+  const smaller=sizeBtn('x-smaller','M5 12h14',xt('Achicar las miniaturas','Smaller thumbnails','Diminuir as miniaturas'),()=>setSize([...STEPS].reverse().find(v=>v<size)??SIZE));
+  const bigger=sizeBtn('x-bigger','M5 12h14M12 5v14',xt('Agrandar las miniaturas','Bigger thumbnails','Aumentar as miniaturas'),()=>setSize(STEPS.find(v=>v>size)??maxSize()));
+  const grip=document.createElement('i');grip.className='x-grip';
+  const word=document.createElement('span');word.textContent=xt('Tamaño','Size','Tamanho');
+  pill.append(smaller,word,bigger);bar.append(autoBtn,grip,pill);
   let dragY=null,dragSize=0;
   bar.addEventListener('pointerdown',event=>{if(event.button!==0||event.target.closest('button'))return;dragY=event.clientY;dragSize=size;bar.setPointerCapture(event.pointerId);bar.classList.add('dragging');event.preventDefault();});
   bar.addEventListener('pointermove',event=>{if(dragY!==null)setSize(dragSize+dragY-event.clientY);});
@@ -904,10 +949,10 @@ function thumbGrid(root,list,hover,kind){
         if(!lb||lb.release||event.target.closest('button'))return;
         const e=lb.entry;
         showCtx(event,e.name,[
-          {icon:'play',label:xt('Abrir en Individual','Open in Individual','Abrir em Individual'),run:()=>{closeLightbox();openSingle(e);}},
+          {icon:'open',label:xt('Abrir en Individual','Open in Individual','Abrir em Individual'),run:()=>{closeLightbox();openSingle(e);}},
           {icon:'close',label:xt('Cerrar visor','Close viewer','Fechar visor'),run:closeLightbox},
           ...commonItems(e),
-          {icon:'trash',label:xt('Eliminar','Delete','Excluir'),run:()=>askTrash(e,el.querySelector('img'))}]);
+          trashItem(e,el.querySelector('img'))]);
       });
       const key=event=>{
         // Ctrl + arrows: previous / next video (plain arrows keep seeking inside the video, N / P also switch)
@@ -1482,10 +1527,10 @@ function thumbGrid(root,list,hover,kind){
         const still=entry.gif||entry.photo;
         showCtx(event,entry.name,[
           {icon:'expand',label:xt('Abrir en primer plano','Open in the viewer','Abrir em primeiro plano'),run:()=>openLightbox(entry)},
-          {icon:'play',label:xt('Abrir en Individual','Open in Individual','Abrir em Individual'),run:()=>openSingle(entry)},
+          {icon:'open',label:xt('Abrir en Individual','Open in Individual','Abrir em Individual'),run:()=>openSingle(entry)},
           ...(still?[]:[{icon:'plus',label:t('ctxAdd'),run:()=>addToMosaic(entry)}]),
           ...commonItems(entry),
-          {icon:'trash',label:xt('Eliminar','Delete','Excluir'),run:()=>askTrash(entry,thumb)}]);
+          trashItem(entry,thumb)]);
       };
     return cell;
   };
@@ -1663,12 +1708,12 @@ function compareMode(){
   sync.append(check,' '+xt('Sincronizar','Sync','Sincronizar'));
   const swap=document.createElement('button');swap.type='button';
   swap.textContent=xt('Otro B ›','Other B ›','Outro B ›');
-  swap.onclick=()=>{if(list.length>2){compareOffset=(compareOffset+1)%(list.length-1);}render();};
+  swap.className='x-other';swap.onclick=()=>{if(list.length>2){compareOffset=(compareOffset+1)%(list.length-1);}render();};
   bar.append(sync,swap);
   const panes=document.createElement('div');panes.className='x-panes';
   const medias=[];
   for(const [side,entry] of [['A',a],['B',b]]){
-    const pane=document.createElement('div');pane.className='x-pane';
+    const pane=document.createElement('div');pane.className='x-pane';pane._entry=entry;
     if(!entry){pane.textContent='—';panes.append(pane);continue;}
     const media=xPlayer(entry);if(side==='B')media.muted=true;
     medias.push(media);
@@ -1694,7 +1739,7 @@ function compareMode(){
 }
 
 /* ---------- 5. slideshow ---------- */
-let slidePaused=false;
+let slidePaused=false,xSlideToggle=null;
 function slideshowMode(){
   const entry=entries[index],root=xRoot('slideshow');
   const secs=Number(localStorage.slideSecs)||10,randomStart=localStorage.slideRandom!=='false';
@@ -1704,12 +1749,12 @@ function slideshowMode(){
     if(randomStart)media.addEventListener('loadedmetadata',()=>{if(media.duration>secs*2)media.currentTime=Math.random()*(media.duration-secs);},{once:true});
     if(slidePaused)media.autoplay=false;
   }
-  let timer=0;
-  const arm=()=>{clearTimeout(timer);if(!slidePaused)timer=setTimeout(()=>advance(1,false),secs*1000);};
-  xCleanup.push(()=>clearTimeout(timer));arm();
+  const next=autoAdvance(()=>advance(1,false)),arm=()=>next(slidePaused?0:secs*1000);
+  arm();
   const bar=document.createElement('div');bar.className='x-toolbar x-bottom';
   const toggle=document.createElement('button');toggle.type='button';toggle.innerHTML=window.icon(slidePaused?'play':'pause',16);
   toggle.onclick=()=>{slidePaused=!slidePaused;toggle.innerHTML=window.icon(slidePaused?'play':'pause',16);if(media.tagName==='VIDEO'){if(slidePaused)media.pause();else media.play().catch(()=>{});}arm();};
+  xSlideToggle=()=>toggle.onclick();xCleanup.push(()=>{xSlideToggle=null;});
   const select=document.createElement('select');
   for(const value of [3,5,10,15,30,60]){const option=document.createElement('option');option.value=value;option.textContent=value+' s';select.append(option);}
   select.value=String(secs);
@@ -1750,7 +1795,7 @@ function triageKeep(){const entry=entries[index];if(!entry)return;triageKept.add
 function triageMode(){
   const entry=entries[index],root=xRoot('triage');
   const media=xPlayer(entry);
-  xAutoNext(media,entry);
+  xAutoNext(media,entry,7000,triageNext);   // skips what was already kept, like the buttons
   if(media.tagName==='VIDEO')media.loop=false;
   const list=ordered();
   const left=list.filter(item=>!triageKept.has(item)).length;
@@ -1782,8 +1827,10 @@ document.addEventListener('keydown',event=>{
   else if(extraMode==='triage'&&(event.code==='Delete'||event.code==='Backspace'||event.code==='KeyD')){const video=$('stage').querySelector('video');askTrash(entries[index],video);}
   else if(!grid&&event.code==='Space'){
     const media=$('stage').querySelector('video');
-    if(media){if(media.paused)media.play().catch(()=>{});else media.pause();}
+    if(xSlideToggle)xSlideToggle();   // the whole show stops, not just the video on screen
+    else if(media){if(media.paused)media.play().catch(()=>{});else media.pause();}
     else if(extraMode==='carousel'&&window.xCarouselAuto)window.xCarouselAuto();
+    else if(xStillHold)xStillHold();
   }
   else if(!grid&&next.includes(event.code)&&!event.repeat){if(extraMode==='triage')triageNext(1);else advance(1);}
   else if(!grid&&prev.includes(event.code)&&!event.repeat){if(extraMode==='triage')triageNext(-1);else advance(-1);}
