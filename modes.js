@@ -385,13 +385,27 @@ function carouselMode(){
     if(strip&&anim)for(const v of strip.querySelectorAll('video'))if(v._vis)v.play().catch(()=>{});
   };
   let releaseCurrent=()=>{};
+  // photos move on by themselves; Space or the button on the bar holds them (remembered)
+  let auto=localStorage.xCarouselAuto!=='0',autoTimer=0,still=false;
+  const autoBtn=document.createElement('button');autoBtn.type='button';autoBtn.className='x-auto';
+  const armAuto=()=>{
+    clearTimeout(autoTimer);
+    if(still&&auto)autoTimer=setTimeout(()=>{if(document.querySelector('dialog[open]'))armAuto();else advance(1,false);},7000);   // never behind an open dialog
+  };
+  const paintAuto=()=>{
+    autoBtn.hidden=!still;autoBtn.innerHTML=window.icon(auto?'pause':'play',13);autoBtn.setAttribute('aria-pressed',auto);
+    autoBtn.title=autoBtn.ariaLabel=auto?xt('Detener el avance de fotos (Espacio)','Stop advancing photos (Space)','Parar o avanço das fotos (Espaço)'):xt('Avanzar fotos solas (Espacio)','Advance photos by themselves (Space)','Avançar fotos sozinhas (Espaço)');
+  };
+  const toggleAuto=()=>{if(!still)return;auto=!auto;localStorage.xCarouselAuto=auto?'1':'0';paintAuto();armAuto();};
+  autoBtn.onclick=toggleAuto;window.xCarouselAuto=toggleAuto;
   const mountPlayer=item=>{
     releaseCurrent();releaseCurrent=()=>{};
+    still=Boolean(item.gif||item.photo);paintAuto();
     for(const v of stageBox.querySelectorAll('video')){v.pause();v.removeAttribute('src');v.load();}
     stageBox.replaceChildren();
     if(item.gif||item.photo){
       const m=xPlayer(item);stageBox.append(m,xCaption(item));
-      const timer=setTimeout(()=>advance(1,false),7000);releaseCurrent=()=>clearTimeout(timer);   // photos move on by themselves
+      armAuto();releaseCurrent=()=>clearTimeout(autoTimer);
     }else{
       const m=makeMedia(item);m._entry=item;
       const tile=document.createElement('div');tile.className='tile individual-player';
@@ -407,7 +421,8 @@ function carouselMode(){
   xCleanup.push(()=>{releaseCurrent();releaseCurrent=()=>{};clearTimeout(holdTimer);});
   strip=document.createElement('div');strip.className='x-strip';
   // a folder can hold tens of thousands of videos: only a window of thumbnails exists at a time, two spacers keep the strip's real length
-  const SLOT=90,HALF=100,OFF=48;   // a thumbnail is 84px + a 6px gap; OFF = padding + switch + gap before the first one
+  const HALF=100,SIZE=84;   // thumbnails are square, 84 px unless the user makes them bigger
+  let size=SIZE,SLOT=SIZE+6,OFF=48;   // SLOT = thumbnail + 6 px gap; OFF = padding (+ switch + gap) before the first one
   let list=ordered(),listIdx=new Map(),wStart=0,wEnd=0;
   const reindex=()=>{listIdx=new Map(list.map((it,i)=>[it.id,i]));};reindex();
   let listKey=list.map(item=>item.id).join();
@@ -444,6 +459,8 @@ function carouselMode(){
     for(const v of strip.querySelectorAll('video')){if(anim&&v._vis&&!hold)v.play().catch(()=>{});else v.pause();}
   };
   paint();
+  const paintToggle=()=>{toggle.hidden=!list.some(item=>!item.gif&&!item.photo);OFF=toggle.hidden?8:48;};   // with photos only there is nothing to animate
+  paintToggle();
   const spL=document.createElement('i'),spR=document.createElement('i');spL.className=spR.className='x-spacer';
   const cells=new Map();   // id -> cell, only for the window
   const makeCell=item=>{
@@ -458,6 +475,11 @@ function carouselMode(){
     near.unobserve(cell);
     const v=cell.querySelector('video');if(v){playing.unobserve(v);v.pause();v.removeAttribute('src');v.load();}
   };
+  const spacers=()=>{
+    const n=list.length;
+    spL.style.width=Math.max(0,wStart*SLOT-6)+'px';spL.hidden=wStart===0;
+    spR.style.width=Math.max(0,(n-wEnd)*SLOT-6)+'px';spR.hidden=wEnd>=n;
+  };
   const showWindow=at=>{
     const n=list.length,start=Math.max(0,Math.min(at-HALF,n-2*HALF)),end=Math.min(n,start+2*HALF);
     const wanted=[],keep=new Set();
@@ -467,14 +489,43 @@ function carouselMode(){
       wanted.push(cell);
     }
     for(const [id,cell] of cells)if(!keep.has(id)){dropCell(cell);cells.delete(id);}
-    wStart=start;wEnd=end;
-    spL.style.width=Math.max(0,start*SLOT-6)+'px';spL.hidden=start===0;
-    spR.style.width=Math.max(0,(n-end)*SLOT-6)+'px';spR.hidden=end>=n;
+    wStart=start;wEnd=end;spacers();
     const now=[...strip.children].filter(el=>el.classList.contains('x-cell'));
     if(now.length!==wanted.length||now.some((el,k)=>el!==wanted[k]))strip.replaceChildren(toggle,spL,...wanted,spR);
   };
   showWindow(Math.max(0,list.indexOf(entries[index])));
-  root.append(stageBox,strip);
+  // the size of the strip: the bar above it has a smaller / bigger pair and can be dragged; double click = the normal size (remembered)
+  const STEPS=[84,120,160,210,270,340];
+  const bar=document.createElement('div');bar.className='x-size-bar';bar.title=xt('Arrastra para cambiar el tamaño; doble clic = normal','Drag to resize; double click = normal','Arraste para mudar o tamanho; duplo clique = normal');
+  const pill=document.createElement('div');pill.className='x-size-pill';
+  const sizeBtn=(name,path,label,run)=>{const b=document.createElement('button');b.type='button';b.className=name;b.innerHTML='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg>';b.title=b.ariaLabel=label;b.onclick=run;return b;};
+  const maxSize=()=>Math.max(SIZE,Math.min(340,Math.floor((root.clientHeight||700)*.45)));   // the picture always keeps more than half
+  let sharpT=0;
+  const setSize=(value,save=true)=>{
+    const max=maxSize(),next=Math.round(Math.max(SIZE,Math.min(max,value)));
+    if(save){if(next===SIZE)localStorage.removeItem('xCarouselSize');else localStorage.xCarouselSize=next;}
+    const middle=(strip.scrollLeft+strip.clientWidth/2-OFF)/SLOT;   // what is in the middle stays in the middle
+    if(next!==size){
+      size=next;SLOT=size+6;root.style.setProperty('--strip',size+'px');spacers();
+      strip.scrollLeft=Math.max(0,OFF+middle*SLOT-strip.clientWidth/2);
+      clearTimeout(sharpT);sharpT=setTimeout(()=>{for(const cell of cells.values())if(cell._thumb&&cell._thumb._sharpen)cell._thumb._sharpen();},250);
+    }
+    smaller.disabled=size<=SIZE;bigger.disabled=size>=max;
+  };
+  const smaller=sizeBtn('x-smaller','M5 9l7 7 7-7',xt('Achicar las miniaturas','Smaller thumbnails','Diminuir as miniaturas'),()=>setSize([...STEPS].reverse().find(v=>v<size)??SIZE));
+  const bigger=sizeBtn('x-bigger','M5 15l7-7 7 7',xt('Agrandar las miniaturas','Bigger thumbnails','Aumentar as miniaturas'),()=>setSize(STEPS.find(v=>v>size)??maxSize()));
+  pill.append(autoBtn,smaller,bigger);bar.append(pill);
+  let dragY=null,dragSize=0;
+  bar.addEventListener('pointerdown',event=>{if(event.button!==0||event.target.closest('button'))return;dragY=event.clientY;dragSize=size;bar.setPointerCapture(event.pointerId);bar.classList.add('dragging');event.preventDefault();});
+  bar.addEventListener('pointermove',event=>{if(dragY!==null)setSize(dragSize+dragY-event.clientY);});
+  for(const type of ['pointerup','pointercancel'])bar.addEventListener(type,()=>{dragY=null;bar.classList.remove('dragging');});
+  bar.addEventListener('dblclick',event=>{event.stopPropagation();if(!event.target.closest('button'))setSize(SIZE);});
+  // Space and Enter on these buttons press them, they are not shortcuts of the player
+  for(const type of ['keydown','keyup'])bar.addEventListener(type,event=>{if(event.code==='Space'||event.key==='Enter')event.stopPropagation();});
+  root.append(stageBox,bar,strip);
+  const fitStrip=()=>{if(root.clientHeight)setSize(Number(localStorage.xCarouselSize)||SIZE,false);};   // a smaller window shrinks it, a bigger one gives the chosen size back
+  const sizeWatch=new ResizeObserver(fitStrip);sizeWatch.observe(root);
+  xCleanup.push(()=>{sizeWatch.disconnect();clearTimeout(sharpT);window.xCarouselAuto=null;});
   // scrolling far moves the window along
   let scrollRaf=0;
   strip.addEventListener('scroll',()=>{
@@ -491,15 +542,15 @@ function carouselMode(){
     if(!item||!root.isConnected)return false;
     const now=ordered(),nowKey=now.map(it=>it.id).join();
     let changed=false;
-    if(nowKey!==listKey){list=now;listKey=nowKey;reindex();changed=true;}   // the dice (or a shuffle) changed the order
+    if(nowKey!==listKey){list=now;listKey=nowKey;reindex();paintToggle();changed=true;}   // the dice (or a shuffle) changed the order
     const at=listIdx.get(item.id);if(at===undefined)return false;
     const was=strip.scrollLeft;
     if(changed||at<wStart||at>=wEnd)showWindow(at);
     const cell=cells.get(item.id);if(!cell)return false;
-    if(onlyStrip){strip.querySelector('.x-cell.current')?.classList.remove('current');cell.classList.add('current');if(changed)strip.scrollLeft=Math.max(0,OFF+at*SLOT+42-strip.clientWidth/2);return true;}   // a filter or the order changed: the strip follows, the video keeps playing
+    if(onlyStrip){strip.querySelector('.x-cell.current')?.classList.remove('current');cell.classList.add('current');if(changed)strip.scrollLeft=Math.max(0,OFF+at*SLOT+size/2-strip.clientWidth/2);return true;}   // a filter or the order changed: the strip follows, the video keeps playing
     mountPlayer(item);
     strip.querySelector('.x-cell.current')?.classList.remove('current');cell.classList.add('current');
-    const target=OFF+at*SLOT+42-strip.clientWidth/2;
+    const target=OFF+at*SLOT+size/2-strip.clientWidth/2;
     if(Math.abs(target-was)>strip.clientWidth*1.5)strip.scrollLeft=Math.max(0,target);   // far away: jump
     else cell.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'});
     activeId=item.id;try{markCurrent();}catch{}
@@ -510,11 +561,12 @@ function carouselMode(){
   let lock=0;
   root.addEventListener('wheel',event=>{
     if(event.ctrlKey)return;
+    if(Math.abs(event.deltaX)>Math.abs(event.deltaY)&&strip.contains(event.target))return;   // sideways on the strip (trackpad): it scrolls
     event.preventDefault();
     const now=performance.now();if(now-lock<380||Math.abs(event.deltaY)<8)return;
     lock=now;advance(event.deltaY>0?1:-1);
   },{passive:false});
-  requestAnimationFrame(()=>{const at=list.indexOf(entries[index]);if(at>=0)strip.scrollLeft=Math.max(0,OFF+at*SLOT+42-strip.clientWidth/2);});
+  requestAnimationFrame(()=>{fitStrip();const at=list.indexOf(entries[index]);if(at>=0)strip.scrollLeft=Math.max(0,OFF+at*SLOT+size/2-strip.clientWidth/2);});
   return root;
 }
 
@@ -1731,6 +1783,7 @@ document.addEventListener('keydown',event=>{
   else if(!grid&&event.code==='Space'){
     const media=$('stage').querySelector('video');
     if(media){if(media.paused)media.play().catch(()=>{});else media.pause();}
+    else if(extraMode==='carousel'&&window.xCarouselAuto)window.xCarouselAuto();
   }
   else if(!grid&&next.includes(event.code)&&!event.repeat){if(extraMode==='triage')triageNext(1);else advance(1);}
   else if(!grid&&prev.includes(event.code)&&!event.repeat){if(extraMode==='triage')triageNext(-1);else advance(-1);}

@@ -549,11 +549,12 @@ body.side-cards:not(.browsing) #list .entry span{position:relative;z-index:1;wid
 .x-progress{position:absolute;left:0;right:0;bottom:0;height:3px;background:#ffffff30;z-index:3}
 .x-progress i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent-2))}
 .xmode-carousel,.xmode-triage{display:grid;grid-template-rows:minmax(0,1fr) auto}
+.xmode-carousel{grid-template-rows:minmax(0,1fr) auto auto}
 .xmode-triage>video,.xmode-triage>img{width:100%;height:100%;min-height:0;object-fit:contain}
 .x-main{position:relative;min-height:0;display:grid}
 .x-main>video,.x-main>img{width:100%;height:100%;min-height:0;object-fit:contain}
 .x-strip{display:flex;gap:6px;padding:8px;overflow-x:auto;background:var(--panel-2)}
-.x-cell{flex:none;width:84px;height:84px;padding:0;overflow:hidden;border-radius:8px;border:2px solid transparent}
+.x-cell{flex:none;width:var(--strip,84px);height:var(--strip,84px);padding:0;overflow:hidden;border-radius:8px;border:2px solid transparent}
 .x-cell.current{border-color:var(--accent)}
 .x-cell video,.x-cell img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
 .xmode-masonry,.xmode-wall{overflow-y:auto;padding:8px;background:var(--bg)}
@@ -1378,11 +1379,20 @@ html.cursor-idle.os-full *{cursor:none!important}
 @media(hover:none){.entry-dice{opacity:.85;transform:none}}
 
 /* Carousel: switch for the strip's animated thumbnails */
-.x-anim-toggle{position:sticky;left:0;z-index:5;flex:none;align-self:center;display:inline-flex;align-items:center;justify-content:center;gap:6px;width:34px;height:84px;padding:0;border-radius:10px;border:1px solid var(--accent-line);background:color-mix(in srgb,var(--panel) 82%,transparent);color:var(--text-muted);font:inherit;font-size:.8rem;cursor:pointer;backdrop-filter:blur(6px);transition:background .15s,color .15s}
+.x-anim-toggle{position:sticky;left:0;z-index:5;flex:none;align-self:center;display:inline-flex;align-items:center;justify-content:center;gap:6px;width:34px;height:var(--strip,84px);padding:0;border-radius:10px;border:1px solid var(--accent-line);background:color-mix(in srgb,var(--panel) 82%,transparent);color:var(--text-muted);font:inherit;font-size:.8rem;cursor:pointer;backdrop-filter:blur(6px);transition:background .15s,color .15s}
 .x-anim-toggle:hover{color:var(--text);background:color-mix(in srgb,var(--accent) 22%,var(--panel))}
 .x-anim-toggle[aria-pressed=true]{color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent-2,var(--accent)))}
 .x-anim-toggle:focus-visible{outline:2px solid var(--accent-2,var(--accent));outline-offset:2px}
-.x-anim-toggle span{display:none}
+.x-anim-toggle span,.x-anim-toggle[hidden]{display:none}
+/* carousel: the bar over the strip (drag = size) with its smaller / bigger pair */
+.x-size-bar{position:relative;height:28px;display:grid;place-items:center;cursor:ns-resize;touch-action:none;user-select:none;background:var(--panel-2);border-top:1px solid var(--line-soft)}
+.x-size-bar:hover,.x-size-bar.dragging{border-top-color:var(--accent)}
+.x-size-pill{display:flex;gap:6px;height:22px}
+.x-size-pill button{width:44px;height:100%;padding:0;display:grid;place-items:center;border:1px solid var(--accent-line);border-radius:7px;background:var(--panel);color:var(--text);cursor:pointer}
+.x-size-pill button[hidden]{display:none}
+.x-size-pill button:hover:not(:disabled){background:color-mix(in srgb,var(--accent) 30%,var(--panel-2))}
+.x-size-pill button:disabled{opacity:.35;cursor:default}
+.x-size-pill button:focus-visible{outline:2px solid var(--accent-2,var(--accent));outline-offset:-2px}
 .x-main .tile.individual-player{width:100%;height:100%;min-height:0;border:0;border-radius:0;overflow:hidden}
 .x-spacer{flex:none;height:1px;display:block}
 .x-spacer[hidden]{display:none}
