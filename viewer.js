@@ -215,6 +215,7 @@ function paintMaster(){
   $('masterMute').setAttribute('aria-pressed',masterMuted);
   $('masterMute').title=$('masterMute').ariaLabel=t('mute');
   $('master').ariaLabel=t('master');
+  $('masterLabel').title=$('master').title=t('master')+': '+Math.round(shown*10)+'%';   // tells it apart from the player's own volume
   if(masterGain)masterGain.gain.value=masterLevel();
 }
 $('master').ondblclick=()=>{$('master').value='10';$('master').oninput();};   // double click: back to 100 %
@@ -2826,7 +2827,12 @@ attachRail($('mosaicLayoutDialog'),{mount:$('mosaicLayoutDialog')});
     const dt=event.dataTransfer;if(!dt||![...(dt.types||[])].includes('Files'))return null;
     for(const [i,item] of [...(dt.items||[])].entries()){
       const entry=item.kind==='file'&&item.webkitGetAsEntry&&item.webkitGetAsEntry();
-      if(entry&&entry.isDirectory){const file=dt.files[i];const p=file&&window.library.pathOf(file);if(p)return p;}
+      if(entry&&entry.isDirectory){const file=dt.files[i];const p=file&&window.library.pathOf(file);if(p)return {path:p,dir:p,isFile:false};}
+    }
+    // no folder: a dropped file opens the folder it lives in
+    for(const [i,item] of [...(dt.items||[])].entries()){
+      const entry=item.kind==='file'&&item.webkitGetAsEntry&&item.webkitGetAsEntry();
+      if(entry&&entry.isFile&&/\.(mp4|m4v|webm|mov|mkv|avi|mpe?g|wmv|flv|m2ts|ogv|3gp|vob|asf|rmvb|gif|jpe?g|png|webp|avif|bmp)$/i.test(entry.name)){const file=dt.files[i];const p=file&&window.library.pathOf(file);if(p)return {path:p,dir:p.replace(/[\\/][^\\/]*$/,''),isFile:true,name:p.split(/[\\/]/).pop()};}
     }
     return null;
   };
@@ -2844,19 +2850,28 @@ attachRail($('mosaicLayoutDialog'),{mount:$('mosaicLayoutDialog')});
   const showVeil=()=>{
     if(!document.body.classList.contains('folder-drop')){
       const has=($('path').dataset.full||'')||entries.length;
-      veil.querySelector('.dv-title').textContent=loaderText('Suelta la carpeta para abrirla','Drop the folder to open it','Solte a pasta para abri-la');
-      veil.querySelector('.dv-sub').textContent=has?loaderText('Reemplazará la carpeta actual','It will replace the current folder','Substituirá a pasta atual'):loaderText('Se cargarán todos sus videos y fotos','All its videos and photos will load','Todos os vídeos e fotos serão carregados');
+      veil.querySelector('.dv-title').textContent=loaderText('Suelta una carpeta o un archivo','Drop a folder or a file','Solte uma pasta ou um arquivo');
+      veil.querySelector('.dv-sub').textContent=has?loaderText('Se abrirá su carpeta y reemplazará la actual','Its folder will open and replace the current one','A pasta será aberta e substituirá a atual'):loaderText('Se cargarán todos los videos y fotos de la carpeta','All the videos and photos of the folder will load','Todos os vídeos e fotos da pasta serão carregados');
       document.body.classList.add('folder-drop');
     }
     clearTimeout(veilTimer);veilTimer=setTimeout(hideVeil,260);   // dragover repeats while it is held; when it stops, the veil goes
   };
   const hideVeil=()=>{clearTimeout(veilTimer);document.body.classList.remove('folder-drop');};
   let pending='';
-  async function openDropped(folder){
-    if(!folder)return;
-    if(($('path').dataset.full||'')||entries.length)await clearSelection(false);
-    const target=await window.library.dropFolder(folder);
-    if(target){setPath(target);$('clear').disabled=false;await scan();}
+  async function openDropped(dropped){
+    if(!dropped)return;
+    if(($('path').dataset.full||'')||entries.length){
+      if(typeof miniWins!=='undefined'&&typeof miniClose==='function')for(const w of [...miniWins])miniClose(w);   // detached players of the old folder would be empty shells
+      await clearSelection(false);
+    }
+    const r=await window.library.dropFolder(dropped);
+    if(r&&r.dir){setPath(r.dir);$('clear').disabled=false;await scan();showDropped(r.file);}
+  }
+  // a dropped file: once its folder is loaded, show that file
+  function showDropped(name){
+    if(!name)return;
+    const e=entries.find(x=>x.name===name);
+    if(e&&typeof openSingle==='function')openSingle(e);
   }
   dlg.onclose=()=>{if(dlg.returnValue==='open')openDropped(pending);pending='';};
   document.addEventListener('dragover',event=>{
@@ -2867,22 +2882,26 @@ attachRail($('mosaicLayoutDialog'),{mount:$('mosaicLayoutDialog')});
   document.addEventListener('drop',event=>{
     hideVeil();
     if(!hasFiles(event))return;
-    const folder=folderDropped(event);
+    const drop=folderDropped(event);
     event.preventDefault();
-    if(!folder)return;
+    if(!drop)return;
     event.stopPropagation();
     if(dlg.open)return;
+    const folder=drop.path;
     const norm=p=>String(p||'').replace(/[\\/]+$/,'').replace(/\\/g,'/').toLowerCase();
-    if(norm(folder)===norm($('path').dataset.full)){toast(loaderText('Esa carpeta ya está abierta','That folder is already open','Essa pasta já está aberta'));return;}   // dropping the open folder again: nothing to replace
-    const name=folder.split(/[\\/]/).filter(Boolean).pop()||folder;
+    if(norm(drop.dir)===norm($('path').dataset.full)){   // the folder is already open: a file is just shown, a folder needs nothing
+      if(drop.isFile)showDropped(drop.name);else toast(loaderText('Esa carpeta ya está abierta','That folder is already open','Essa pasta já está aberta'));
+      return;
+    }
+    const name=drop.dir.split(/[\\/]/).filter(Boolean).pop()||drop.dir;
     if(!(($('path').dataset.full||'')||entries.length)){openDropped(folder);return;}
     pending=folder;
     $('dropFolderTitle').textContent=loaderText('¿Abrir otra carpeta?','Open another folder?','Abrir outra pasta?');
-    $('dropFolderText').textContent=loaderText('Se limpiará lo que tienes abierto y se cargará la nueva carpeta.','What you have open will be cleared and the new folder will load.','O que está aberto será limpo e a nova pasta será carregada.');
+    $('dropFolderText').textContent=drop.isFile?loaderText('Ese archivo está en otra carpeta: se limpiará lo que tienes abierto y se abrirá esa carpeta.','That file is in another folder: what you have open will be cleared and that folder will open.','Esse arquivo está em outra pasta: o que está aberto será limpo e essa pasta será aberta.'):loaderText('Se limpiará lo que tienes abierto y se cargará la nueva carpeta.','What you have open will be cleared and the new folder will load.','O que está aberto será limpo e a nova pasta será carregada.');
     const cur=($('path').dataset.full||'').split(/[\\/]/).filter(Boolean).pop()||'—';
     const [fromSmall,toSmall]=dlg.querySelectorAll('.df-path small'),[fromName,toName]=dlg.querySelectorAll('.df-path b');
     fromSmall.textContent=loaderText('Ahora','Now','Agora');toSmall.textContent=loaderText('Nueva','New','Nova');
-    fromName.textContent=cur;toName.textContent=name;fromName.title=$('path').dataset.full||'';toName.title=folder;
+    fromName.textContent=cur;toName.textContent=name;fromName.title=$('path').dataset.full||'';toName.title=drop.dir;
     const [cancel,open]=dlg.querySelectorAll('button');
     cancel.textContent=loaderText('Cancelar','Cancel','Cancelar');open.textContent=loaderText('Limpiar y abrir','Clear and open','Limpar e abrir');
     dlg.returnValue='';dlg.showModal();

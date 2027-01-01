@@ -1,7 +1,7 @@
 const { app, BrowserWindow, Menu, dialog, ipcMain, nativeImage, protocol, screen, shell } = require('electron');
 const { createReadStream, readFileSync, writeFileSync, statSync } = require('node:fs');
 const { readdir, stat, realpath } = require('node:fs/promises');
-const { join, extname, basename, isAbsolute, resolve, relative, sep } = require('node:path');
+const { join, extname, basename, dirname, isAbsolute, resolve, relative, sep } = require('node:path');
 const { randomUUID } = require('node:crypto');
 const { spawn } = require('node:child_process');
 const { Readable } = require('node:stream');
@@ -384,10 +384,12 @@ else app.whenReady().then(() => {
   ipcMain.handle('drop-folder',async (event,folder) => {
     const library = libraries.get(event.sender.id);
     if (!library || typeof folder !== 'string' || !isAbsolute(folder)) return null;
-    try { if (!(await stat(folder)).isDirectory()) return null; } catch { return null; }
+    // a folder opens itself; a file opens the folder it lives in (and tells which file, so it can be shown)
+    let dir = folder, file = null;
+    try { if (!(await stat(folder)).isDirectory()) { dir = dirname(folder); file = basename(folder); } } catch { return null; }
     library.generation++;
-    library.target = folder;
-    return folder;
+    library.target = dir;
+    return { dir, file };
   });
   ipcMain.handle('initial-folder', event => {
     const library = libraries.get(event.sender.id);
