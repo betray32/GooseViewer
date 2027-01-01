@@ -180,7 +180,7 @@ function advance(step,manual=true){
 }
 
 let audio,masterGain,compressor,limiter;
-let playerVolume=Math.max(0,Math.min(1.25,Number(localStorage.playerVolume??1)||0));   // 0 to 125 %: above 100 % the sound is boosted through the audio graph (video.volume itself stops at 1)
+let playerVolume=(v=>Number.isFinite(v)?Math.max(0,Math.min(1.25,v)):1)(Number(localStorage.playerVolume??1));   // a damaged saved value falls back to 100 %, not to silence   // 0 to 125 %: above 100 % the sound is boosted through the audio graph (video.volume itself stops at 1)
 let playerMuted=localStorage.playerMuted==='true';
 let repeatVideo=localStorage.repeatVideo==='true';
 const rotations=new Map();
@@ -2872,6 +2872,8 @@ attachRail($('mosaicLayoutDialog'),{mount:$('mosaicLayoutDialog')});
     if(!folder)return;
     event.stopPropagation();
     if(dlg.open)return;
+    const norm=p=>String(p||'').replace(/[\\/]+$/,'').replace(/\\/g,'/').toLowerCase();
+    if(norm(folder)===norm($('path').dataset.full)){toast(loaderText('Esa carpeta ya está abierta','That folder is already open','Essa pasta já está aberta'));return;}   // dropping the open folder again: nothing to replace
     const name=folder.split(/[\\/]/).filter(Boolean).pop()||folder;
     if(!(($('path').dataset.full||'')||entries.length)){openDropped(folder);return;}
     pending=folder;
