@@ -1651,3 +1651,7 @@ html:is([data-skin="neon"],[data-skin="midnight"],[data-skin="electric"]) .playe
 html.mac .tile-dice,html.mac .tile-vol,html.mac .entry-dice,html.mac .x-lightbox{backdrop-filter:none}
 html.mac .tile:hover .tile-dice,html.mac .tile:focus-within .tile-dice,html.mac .tile-dice:focus-visible,html.mac .photo-tools .tile-dice,html.mac .tile:hover .tile-vol,html.mac .tile:focus-within .tile-vol,html.mac .tile-vol.on,html.mac .entry:hover .entry-dice,html.mac .entry:focus-visible .entry-dice{backdrop-filter:blur(4px)}
 html.mac .xmode-masonry .x-zoomwrap .x-zoombar{background:color-mix(in srgb,var(--panel,#14101f) 92%,transparent);backdrop-filter:none}
+html:is([data-skin="neon"],[data-skin="midnight"],[data-skin="electric"]) .x-cell{border-radius:8px;background:#000;border:2px solid transparent}
+html:is([data-skin="neon"],[data-skin="midnight"],[data-skin="electric"]) .x-cell.current{border-color:var(--accent)}
+html:is([data-skin="neon"],[data-skin="midnight"],[data-skin="electric"]) .x-cell:hover:not(:disabled){background:#000;border-color:var(--accent-line)}
+html:is([data-skin="neon"],[data-skin="midnight"],[data-skin="electric"]) .x-cell.current:hover{border-color:var(--accent)}
