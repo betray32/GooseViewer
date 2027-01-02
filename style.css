@@ -1556,3 +1556,31 @@ html[data-skin="midnight"] aside{background-image:var(--sky-img);background-size
   html body div.control-dock nav #masterLabel{padding-right:8px;gap:5px}
   html body div.control-dock nav #browse,html body div.control-dock nav #single,html body div.control-dock nav #mosaic{min-width:5.6rem;padding:8px 10px}
 }
+
+/* nothing open yet: a folder that breathes, one clear action; controls that need files are dimmed (and inert) */
+.lib-hero{grid-column:1/-1;display:grid;justify-items:center;align-content:center;gap:.8rem;min-height:min(60vh,540px);padding:2rem 1rem;text-align:center}
+.lib-hero h2{margin:.9rem 0 0;font-size:clamp(1.4rem,2.6vw,2.1rem);font-weight:850;letter-spacing:-.02em}
+.lib-hero p{margin:0;max-width:34ch;color:var(--text-muted);line-height:1.5}
+.lib-hero .es-pick{margin-top:.5rem;min-height:46px;padding:.7rem 1.9rem;font-size:1.02rem;border-radius:14px;box-shadow:0 10px 30px color-mix(in srgb,var(--accent) 35%,transparent);animation:ehCta 5.2s ease-in-out infinite}
+.lib-hero .es-pick:hover{filter:brightness(1.12);transform:translateY(-1px)}
+.eh-drag{margin-top:.6rem;padding:.45rem 1rem;border:1px dashed color-mix(in srgb,var(--text) 28%,transparent);border-radius:999px;color:var(--text-muted);font-size:.86rem}
+.eh-art{position:relative;width:170px;height:134px;margin-bottom:.4rem;animation:ehBreath 5.2s ease-in-out infinite}
+.eh-art::before{content:'';position:absolute;inset:-55%;z-index:-1;pointer-events:none;background:radial-gradient(closest-side,color-mix(in srgb,var(--accent) 42%,transparent),transparent);animation:ehHalo 5.2s ease-in-out infinite}
+.eh-art i{position:absolute;display:block;border-radius:11px}
+.eh-back{inset:14px 0 0 0;background:linear-gradient(160deg,color-mix(in srgb,var(--accent) 75%,#000),color-mix(in srgb,var(--accent-2,var(--accent)) 70%,#000))}
+.eh-back::before{content:'';position:absolute;left:0;top:-13px;width:60px;height:18px;border-radius:9px 9px 0 0;background:inherit}
+.eh-front{inset:40px 0 0 0;background:linear-gradient(160deg,var(--accent),var(--accent-2,var(--accent)));transform-origin:50% 100%;animation:ehFlap 5.2s ease-in-out infinite;box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 35%,transparent)}
+.eh-pic{width:50px;height:64px;bottom:26px;background:var(--panel,#1c1c2a);border:1px solid color-mix(in srgb,var(--text) 24%,transparent);box-shadow:inset 0 0 0 4px color-mix(in srgb,var(--accent) 24%,transparent)}
+.eh-pic.p1{left:22px;transform:rotate(-9deg);animation:ehRise1 5.2s ease-in-out infinite}
+.eh-pic.p2{left:60px;animation:ehRise2 5.2s ease-in-out infinite}
+.eh-pic.p3{right:22px;transform:rotate(9deg);animation:ehRise3 5.2s ease-in-out infinite}
+@keyframes ehBreath{0%,100%{transform:scale(1)}50%{transform:scale(1.045)}}
+@keyframes ehHalo{0%,100%{opacity:.35;transform:scale(.88)}50%{opacity:.95;transform:scale(1.1)}}
+@keyframes ehFlap{0%,100%{transform:perspective(500px) rotateX(0)}50%{transform:perspective(500px) rotateX(-14deg)}}
+@keyframes ehRise1{0%,100%{transform:translateY(0) rotate(-9deg)}50%{transform:translateY(-16px) rotate(-12deg)}}
+@keyframes ehRise2{0%,100%{transform:translateY(0)}50%{transform:translateY(-26px)}}
+@keyframes ehRise3{0%,100%{transform:translateY(0) rotate(9deg)}50%{transform:translateY(-18px) rotate(13deg)}}
+@keyframes ehCta{0%,100%{box-shadow:0 8px 22px color-mix(in srgb,var(--accent) 24%,transparent)}50%{box-shadow:0 12px 38px color-mix(in srgb,var(--accent) 52%,transparent)}}
+body.no-library #single,body.no-library #mosaic,body.no-library #modeWrap,body.no-library #count,body.no-library #dice,body.no-library #previous,body.no-library #next,body.no-library nav label,body.no-library #masterLabel,body.no-library #status,body.no-library .filters,body.no-library #total{opacity:.32;filter:saturate(.5);transition:opacity .4s}
+body.no-library .filters,body.no-library #total{visibility:hidden}
+@media (prefers-reduced-motion:reduce){.eh-art,.eh-art::before,.eh-front,.eh-pic,.lib-hero .es-pick{animation:none}.eh-pic.p2{transform:translateY(-14px)}.eh-art::before{opacity:.7}}

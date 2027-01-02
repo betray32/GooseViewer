@@ -1103,11 +1103,31 @@ const EMPTY_TEXT={
   en:{title:'Nothing to play yet',sub:'Pick a folder with videos and they will show up here.',pick:'Choose folder',slot:'A video will show up here'},
   pt:{title:'Nada para reproduzir por enquanto',sub:'Escolha uma pasta com vídeos e eles aparecem aqui.',pick:'Escolher pasta',slot:'Um vídeo vai aparecer aqui'}
 };
+const HERO_TEXT={
+  es:{title:'Abre una carpeta para empezar',sub:'Tus videos y fotos aparecerán aquí, listos para ver.',drag:'o arrastra una carpeta o un archivo a esta ventana'},
+  en:{title:'Open a folder to begin',sub:'Your videos and photos will show up here, ready to watch.',drag:'or drag a folder or a file onto this window'},
+  pt:{title:'Abra uma pasta para começar',sub:'Seus vídeos e fotos aparecem aqui, prontos para assistir.',drag:'ou arraste uma pasta ou um arquivo para esta janela'}
+};
 function emptyText(){return EMPTY_TEXT[$('language').value]||EMPTY_TEXT.es;}
+// first impression with nothing open: a folder that breathes, one clear action, and the controls that need files sit out
+function folderArt(){const a=document.createElement('div');a.className='eh-art';a.setAttribute('aria-hidden','true');a.innerHTML='<i class="eh-back"></i><i class="eh-pic p1"></i><i class="eh-pic p2"></i><i class="eh-pic p3"></i><i class="eh-front"></i>';return a;}
+function libraryHero(){
+  const h=HERO_TEXT[$('language').value]||HERO_TEXT.es,box=document.createElement('div');box.className='lib-hero';box.setAttribute('role','status');
+  const title=document.createElement('h2');title.textContent=h.title;
+  const sub=document.createElement('p');sub.textContent=h.sub;
+  const hint=document.createElement('span');hint.className='eh-drag';hint.textContent=h.drag;
+  box.append(folderArt(),title,sub,pickButton(),hint);return box;
+}
+const NO_LIB_SEL='#single,#mosaic,#modeWrap,#count,#dice,#previous,#next,#mosaicLayoutBtn,#mosaicDice,nav label,#masterLabel,#status,.filters,#total';
+function syncNoLibrary(){
+  const on=!($('path').dataset.full||'')&&!entries.length;
+  document.body.classList.toggle('no-library',on);
+  for(const el of document.querySelectorAll(NO_LIB_SEL))el.inert=on;
+}
 function pickButton(){const b=document.createElement('button');b.type='button';b.className='es-pick';b.textContent=emptyText().pick;b.onclick=()=>$('choose').click();return b;}
 function emptyStage(){
   const box=document.createElement('div');box.className='empty-state';box.setAttribute('role','status');
-  const art=document.createElement('div');art.className='es-art';art.innerHTML=icon('play',34);
+  const art=($('path').dataset.full||'')?(()=>{const a=document.createElement('div');a.className='es-art';a.innerHTML=icon('play',34);return a;})():folderArt();
   const h=document.createElement('h2');h.textContent=emptyText().title;
   const p=document.createElement('p');p.textContent=emptyText().sub;
   box.append(art,h,p,pickButton());return box;
@@ -1996,7 +2016,8 @@ function renderList(){
   if(!matching.length){
     const empty=document.createElement('p');
     empty.className='library-empty';empty.textContent=entries.length?'0':t('empty');
-    list.replaceChildren(empty);
+    list.replaceChildren(!entries.length&&!($('path').dataset.full||'')?libraryHero():empty);
+    syncNoLibrary();
   }else{
     update();
     if(keepTop&&!center){list.scrollTop=keepTop;update();}
@@ -2206,6 +2227,7 @@ function setPath(target){
   const box=$('path');
   box.replaceChildren();
   box.dataset.full=target||'';
+  syncNoLibrary();
   if(!target)lastAdaptPath='';   // a cleared folder opened again counts as a new one
   $('dockHandle').hidden=!target;
   if(!target)setDock(false);
