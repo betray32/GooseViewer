@@ -1,5 +1,5 @@
 const { app, BrowserWindow, Menu, dialog, ipcMain, nativeImage, protocol, screen, shell } = require('electron');
-const { createReadStream, readFileSync, writeFileSync, statSync } = require('node:fs');
+const { createReadStream, open: openFile, read: readFile, close: closeFile, readFileSync, writeFileSync, statSync } = require('node:fs');
 const { readdir, stat, realpath } = require('node:fs/promises');
 const { join, extname, basename, dirname, isAbsolute, resolve, relative, sep } = require('node:path');
 const { randomUUID } = require('node:crypto');
@@ -81,6 +81,41 @@ async function scan(folder, nested, includeImages, output, progress, isCurrent, 
 }
 const ffmpeg = process.env.GOOSE_FFMPEG || (app.isPackaged ? join(process.resourcesPath, process.platform === 'win32' ? 'ffmpeg.exe' : 'ffmpeg') : 'ffmpeg');
 const contentTypes={mp4:'video/mp4',m4v:'video/mp4',webm:'video/webm',mov:'video/quicktime',mkv:'video/x-matroska',ogv:'video/ogg',gif:'image/gif',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',avif:'image/avif',bmp:'image/bmp',ico:'image/x-icon'};
+// macOS: the file is read only as the player asks for it: small blocks first (a thumbnail needs little), bigger ones once it keeps reading.
+// A Node stream reads about 1 MB ahead on every request, and a wall of thumbnails makes hundreds of requests.
+function fileStream(path,start,end,signal){
+  let fd=null,at=start,block=65536,busy=false,over=false,idle=0;
+  // the descriptor is never closed in the middle of a read: its number could already belong to another file
+  const shut=()=>{clearTimeout(idle);if(fd!==null&&!busy){const old=fd;fd=null;closeFile(old,()=>{});}};
+  const release=()=>{over=true;shut();};
+  signal?.addEventListener('abort',release,{once:true});
+  return new ReadableStream({
+    pull:controller=>new Promise(resolve=>{
+      const finish=error=>{
+        busy=false;release();
+        try{if(error)controller.error(error);else controller.close();}catch{}   // already cancelled by the page
+        resolve();
+      };
+      const next=()=>{
+        if(over)return finish();
+        const want=Math.min(block,end-at+1);
+        readFile(fd,Buffer.allocUnsafeSlow(want),0,want,at,(error,count,data)=>{
+          if(error||over||!count)return finish(over?null:error);
+          busy=false;at+=count;block=Math.min(524288,block*2);
+          try{controller.enqueue(new Uint8Array(data.buffer,data.byteOffset,count));}catch{return finish();}
+          if(at>end)return finish();
+          idle=setTimeout(shut,30000);   // a request the page forgot (or a long pause) does not keep the file open; the next read opens it again
+          resolve();
+        });
+      };
+      clearTimeout(idle);
+      if(over)return finish();
+      busy=true;
+      if(fd===null)openFile(path,'r',(error,opened)=>{if(error)return finish(error);fd=opened;next();});else next();
+    }),
+    cancel:release
+  },{highWaterMark:0});
+}
 function fileResponse(entry, request){
   const size=entry.bytes;
   const range=request.headers.get('range');
@@ -99,8 +134,8 @@ function fileResponse(entry, request){
   }
   headers['Content-Length']=String(Math.max(0,end-start+1));
   if(request.method==='HEAD'||size===0)return new Response(null,{status:range?206:200,headers});
-  const stream=createReadStream(entry.path,{start,end,signal:request.signal,highWaterMark:524288});
-  return new Response(Readable.toWeb(stream),{status:range?206:200,headers});
+  const stream=process.platform==='darwin'?fileStream(entry.path,start,end,request.signal):Readable.toWeb(createReadStream(entry.path,{start,end,signal:request.signal,highWaterMark:524288}));
+  return new Response(stream,{status:range?206:200,headers});
 }
 // Small JPEG previews of photos (24 MP originals would choke grids). Decoded 3 at a time, cached in memory.
 const thumbCache = new Map();

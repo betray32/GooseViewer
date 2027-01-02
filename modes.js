@@ -261,8 +261,24 @@ function pumpImages(){
   }
 }
 // video thumbnails in big grids load lazily (only near the viewport) and a few at a time
-const vidQueue={pending:[],active:0};
+const vidQueue={pending:[],active:0,limit:8};
+// macOS: while a wall is being flung, its cards leave the screen before their video can load: opening them all only to drop them costs a lot of
+// disk, memory and video decoders. Only a couple load meanwhile; the moment it slows down the full queue is back, nearest card first.
+const X_FAST=2.2;   // px per ms (about three screens a second)
+function watchFling(root){
+  let top=root.scrollTop,at=performance.now(),calm=0;
+  const settle=()=>{clearTimeout(calm);if(vidQueue.limit!==8){vidQueue.limit=8;pumpVideos();}};
+  const scroll=()=>{
+    const now=performance.now(),dt=now-at;if(dt<40)return;
+    const speed=Math.abs(root.scrollTop-top)/dt;top=root.scrollTop;at=now;
+    if(dt<200&&speed>X_FAST){vidQueue.limit=2;clearTimeout(calm);calm=setTimeout(settle,90);}else settle();
+    if(vidQueue.pending.length)pumpVideos();   // cards that were waiting for room may be on screen now
+  };
+  root.addEventListener('scroll',scroll,{passive:true});
+  return ()=>{root.removeEventListener('scroll',scroll);clearTimeout(calm);vidQueue.limit=8;};
+}
 function queueVideo(el,url,ready){
+  const again=ON_MAC?vidQueue.pending.findIndex(p=>p[0]===el):-1;if(again>=0)vidQueue.pending.splice(again,1);   // it left and came back before its turn: one place in the queue
   vidQueue.pending.push([el,url,ready]);pumpVideos();
 }
 // always serve the thumbnail closest to the middle of the view first, so a fast scroll never leaves the visible cards waiting behind old ones
@@ -277,11 +293,31 @@ function nearestPending(){
   }
   return best;
 }
+// macOS gives an app about 32 hardware video decoders; past that the rest are decoded by the processor, which doubles the cost of the wall.
+// So a Masonry wall keeps a limited number of videos open: the ones on screen always load, and the farthest one off screen makes room for them.
+const X_OPEN_MAX=24;
+function roomFor(el){
+  const root=ON_MAC&&el.closest('.xmode-masonry');if(!root)return true;
+  const open=[...root.querySelectorAll('.x-item video[src]')];if(open.length<X_OPEN_MAX)return true;
+  const box=root.getBoundingClientRect();
+  const away=v=>{const r=v.getBoundingClientRect();return Math.max(box.top-r.bottom,r.top-box.bottom,0);};   // 0 = on screen
+  const mine=away(el);let far=null,most=mine;
+  for(const v of open){const d=away(v);if(d>most){most=d;far=v;}}
+  if(!far)return mine===0;            // nothing farther to close: only a card on screen may go over the limit
+  if(mine>0&&most<mine+200)return false;   // both off screen and about as far: not worth swapping
+  far.pause();far.removeAttribute('src');far.load();far._tries=0;
+  if(far._release){const free=far._release;far._release=null;free();}
+  far._rearm&&far._rearm();
+  vidQueue.pending.push([far,far._again[0],far._again[1]]);   // it waits its turn again, and loads when the wall comes back to it
+  return true;
+}
 function pumpVideos(){
-  while(vidQueue.active<8&&vidQueue.pending.length){
+  while(vidQueue.active<vidQueue.limit&&vidQueue.pending.length){
     const at=nearestPending();
     if(at<0){for(const p of vidQueue.pending)p[0]._queued=false;vidQueue.pending.length=0;break;}
+    if(!roomFor(vidQueue.pending[at][0]))break;
     const [el,url,ready]=vidQueue.pending.splice(at,1)[0];
+    el._again=[url,ready];
     vidQueue.active++;
     let done=false;
     // the slot frees as soon as the metadata is in (cheap); the poster frame can arrive later
@@ -293,6 +329,7 @@ function pumpVideos(){
     // a preview that has not produced a frame after a few seconds is loaded again (up to 3 times)
     const watch=setTimeout(()=>{if(el.readyState>=2||!el.paused||!el.isConnected||(el._tries||0)>=3)return;el._tries=(el._tries||0)+1;el.removeAttribute('src');el.load();vidQueue.pending.push([el,url,ready]);pumpVideos();},6000);
     el.addEventListener('loadeddata',()=>clearTimeout(watch),{once:true});
+    if(ON_MAC)el._release=()=>{clearTimeout(watch);queueMicrotask(finish);};   // a card that leaves the screen while it loads frees its slot at once
   }
 }
 function xThumb(entry,hover,lazy){
@@ -1261,7 +1298,7 @@ function thumbGrid(root,list,hover,kind){
     $('preview').addEventListener('change',schedule);
     xCleanup.push(()=>{vo.disconnect();clearTimeout(tick);$('preview').removeEventListener('change',schedule);});
   }
-  xCleanup.push(()=>{cancelAnimationFrame(raf);imgQueue.pending.length=0;vidQueue.pending.length=0;closeLightbox(extraMode!=='masonry'||browsing||mosaic,true);exitAmbient();});
+  xCleanup.push(()=>{cancelAnimationFrame(raf);imgQueue.pending.length=0;vidQueue.pending.length=0;for(const c of cells)c._thumb?._release?.();closeLightbox(extraMode!=='masonry'||browsing||mosaic,true);exitAmbient();});
   // Entering the wall starts only the videos on screen (and just past it): dozens of videos starting at once stall the GPU for half a second.
   // Once the wall has settled, the wide preload (well past the screen) takes over, so scrolling still finds the videos ready.
   const lazyWatched=new Set();
@@ -1292,7 +1329,7 @@ function thumbGrid(root,list,hover,kind){
     if(!cell._on)return;
     cell._on=false;cell.remove();
     const th=cell._thumb;
-    if(th&&th.tagName==='VIDEO'&&th.getAttribute('src')){th.pause();th.removeAttribute('src');th.load();th._queued=false;th._tries=0;th._unloaded=true;}
+    if(th&&th.tagName==='VIDEO'&&th.getAttribute('src')){th.pause();th.removeAttribute('src');th.load();th._queued=false;th._tries=0;th._unloaded=true;if(th._release){const free=th._release;th._release=null;free();}}
     else if(th&&th.tagName==='VIDEO'&&th._queued){th._queued=false;th._unloaded=true;}
     else if(th&&th.tagName==='IMG'&&th._load&&!(th.complete&&th.naturalWidth>0)){   // a photo that never arrived: its request is cancelled (the browser aborts it) and asked again if the card comes back
       if(th.getAttribute('src'))th.removeAttribute('src');
@@ -1322,6 +1359,7 @@ function thumbGrid(root,list,hover,kind){
   };
   if(kind==='masonry'){
     root.addEventListener('scroll',winSoon,{passive:true});xCleanup.push(()=>cancelAnimationFrame(winRaf));
+    if(ON_MAC)xCleanup.push(watchFling(root));
     // the window changing size (full screen on or off) comes before anything else: the card in the middle is remembered from then on
     // remembers the card in the middle of what was on screen the instant before the window changes size (once per change)
     const captureMid=()=>{
@@ -1562,7 +1600,7 @@ function thumbGrid(root,list,hover,kind){
     list.splice(0,list.length,...next);
     const videos=new Set([...grid.querySelectorAll('video'),...cells.map(c=>c.querySelector('video')).filter(Boolean)]);
     for(const video of videos){
-      lazyVideos.unobserve(video);vo.unobserve(video);vis.delete(video);playing.delete(video);video.pause();video.removeAttribute('src');video.load();
+      lazyVideos.unobserve(video);vo.unobserve(video);vis.delete(video);playing.delete(video);video.pause();video.removeAttribute('src');video.load();video._release?.();
     }
     imgQueue.pending.length=0;vidQueue.pending.length=0;
     cells.length=0;curCell=null;anchor=null;trackCell=null;hoveredThumb=null;shown=0;

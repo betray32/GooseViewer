@@ -1646,3 +1646,8 @@ html:is([data-skin="neon"],[data-skin="midnight"],[data-skin="electric"]) .es-pi
 html:is([data-skin="neon"],[data-skin="midnight"],[data-skin="electric"]) .player-controls button{min-width:32px;height:32px}
 html:is([data-skin="neon"],[data-skin="midnight"],[data-skin="electric"]) .player-controls .dice-orient button{width:30px;height:30px;min-width:30px}
 @media (max-width:1500px){html:is([data-skin="neon"],[data-skin="midnight"],[data-skin="electric"]) .player-controls button{min-width:30px;height:30px}}
+/* ---------- macOS only: lighter on the GPU of a laptop ----------
+   A blurred background is worked out again on every frame of the video under it, even when the button is invisible (opacity 0). */
+html.mac .tile-dice,html.mac .tile-vol,html.mac .entry-dice,html.mac .x-lightbox{backdrop-filter:none}
+html.mac .tile:hover .tile-dice,html.mac .tile:focus-within .tile-dice,html.mac .tile-dice:focus-visible,html.mac .photo-tools .tile-dice,html.mac .tile:hover .tile-vol,html.mac .tile:focus-within .tile-vol,html.mac .tile-vol.on,html.mac .entry:hover .entry-dice,html.mac .entry:focus-visible .entry-dice{backdrop-filter:blur(4px)}
+html.mac .xmode-masonry .x-zoomwrap .x-zoombar{background:color-mix(in srgb,var(--panel,#14101f) 92%,transparent);backdrop-filter:none}

@@ -2472,6 +2472,7 @@ $('mosaicLayoutBtn').onclick=()=>{buildMosaicLayoutGrid();$('mosaicLayoutDialog'
 $('mosaicLayoutClose').onclick=()=>$('mosaicLayoutDialog').close();
 $('mosaicLayoutDialog').addEventListener('click',event=>{if(event.target===$('mosaicLayoutDialog'))$('mosaicLayoutDialog').close();});
 const ON_MAC=/Mac/.test(navigator.platform),APP_MOD=ON_MAC?'⌘':'Ctrl',ALT_KEY=ON_MAC?'⌥':'Alt',SHIFT_KEY=ON_MAC?'⇧':'Shift';
+document.documentElement.classList.toggle('mac',ON_MAC);   // macOS-only styles
 const HOTKEYS=[
  [['Space','K'],'hkPlay'],[['←','→'],'hkSeek5'],[['J','L'],'hkSeek10'],[['↑','↓'],'hkVol'],[['M'],'mute'],
  [['N','PgDn'],'hkNext'],[['P','PgUp'],'hkPrev'],[['1','…','9'],'hkPct'],[['Home','End'],'hkEnds'],[[',','.'],'hkFrame'],
