@@ -420,11 +420,11 @@ function carouselMode(){
   // the big player: a photo gets the simple viewer, a video the very same player as Individual (seek bar, speed, zoom, frame step, rotate, dice, volume memory, shortcuts)
   // while the big video is still loading, the strip steps aside (thumbnails stop and the one for this very video waits): nothing competes for the disk
   let anim=localStorage.xCarouselAnim!=='0';
-  let hold=false,held=[],holdTimer=0,strip=null;
+  let hold=false,held=[],holdTimer=0,strip=null,rankStrip=()=>{};
   const endHold=()=>{
     if(!hold)return;hold=false;clearTimeout(holdTimer);
     const todo=held;held=[];for(const run of todo)run();
-    if(strip&&anim)for(const v of strip.querySelectorAll('video'))if(v._vis)v.play().catch(()=>{});
+    if(strip&&anim)rankStrip();
   };
   let releaseCurrent=()=>{};
   // photos move on by themselves; Space or the button on the bar holds them (remembered)
@@ -470,17 +470,30 @@ function carouselMode(){
   const reindex=()=>{listIdx=new Map(list.map((it,i)=>[it.id,i]));};reindex();
   let listKey=list.map(item=>item.id).join();
   // the thumbnails in view play (muted) while the strip toggle is on; the ones scrolled out of view stop
+  // only the few thumbnails nearest the middle of the strip move at once (same cost budget as the grids): a wide window shows ~20 and they cost more than the big video
+  let rankTimer=0;
+  rankStrip=()=>{
+    clearTimeout(rankTimer);rankTimer=0;
+    const sr=strip.getBoundingClientRect(),mid=sr.left+sr.width/2,all=[...strip.querySelectorAll('video')];
+    const dist=v=>{const r=v.getBoundingClientRect();return Math.abs(r.left+r.width/2-mid);};
+    const vis=anim&&!hold?all.filter(v=>v._vis&&v.readyState>=1).sort((a,b)=>dist(a)-dist(b)):[];
+    const want=new Set();let spent=0;
+    for(const v of vis){const c=xPreviewCost(v);if(spent+c>X_PREVIEW_BUDGET&&want.size)continue;spent+=c;want.add(v);}
+    for(const v of all){if(want.has(v)){if(v.paused)v.play().catch(()=>{});}else if(!v.paused)v.pause();}
+  };
+  const rankSoon=()=>{if(!rankTimer)rankTimer=setTimeout(rankStrip,120);};
   const playing=new IntersectionObserver(items=>{
-    for(const e of items){const v=e.target;v._vis=e.isIntersecting;if(v._vis&&anim&&!hold)v.play().catch(()=>{});else v.pause();}
+    for(const e of items)e.target._vis=e.isIntersecting;
+    rankSoon();
   },{root:strip,rootMargin:'0px'});
   const watch=thumb=>{
     if(thumb.tagName!=='VIDEO')return;
-    for(const ev of ['loadeddata','loadedmetadata','canplay'])thumb.addEventListener(ev,()=>{if(anim&&!hold&&thumb._vis&&thumb.paused)thumb.play().catch(()=>{});});
+    for(const ev of ['loadeddata','loadedmetadata','canplay'])thumb.addEventListener(ev,rankSoon);
     playing.observe(thumb);
   };
   // a thumbnail that was reloaded (the load queue retries slow ones) picks the animation up again by itself
-  const sweep=setInterval(()=>{if(!anim||hold)return;for(const v of strip.querySelectorAll('video'))if(v._vis&&v.paused&&v.readyState>=1)v.play().catch(()=>{});},1500);
-  xCleanup.push(()=>{playing.disconnect();clearInterval(sweep);});
+  const sweep=setInterval(()=>{if(anim&&!hold)rankStrip();},1500);
+  xCleanup.push(()=>{playing.disconnect();clearInterval(sweep);clearTimeout(rankTimer);});
   // thumbnails are only made (through the load queue) while their cell is near the visible part
   const near=new IntersectionObserver(items=>{
     for(const e of items){
@@ -499,7 +512,7 @@ function carouselMode(){
   };
   toggle.onclick=event=>{
     event.stopPropagation();anim=!anim;localStorage.xCarouselAnim=anim?'1':'0';paint();
-    for(const v of strip.querySelectorAll('video')){if(anim&&v._vis&&!hold)v.play().catch(()=>{});else v.pause();}
+    rankStrip();
   };
   paint();
   const paintToggle=()=>{toggle.hidden=!list.some(item=>!item.gif&&!item.photo);OFF=toggle.hidden?8:48;};   // with photos only there is nothing to animate
@@ -572,6 +585,7 @@ function carouselMode(){
   // scrolling far moves the window along
   let scrollRaf=0;
   strip.addEventListener('scroll',()=>{
+    rankSoon();
     if(scrollRaf)return;
     scrollRaf=requestAnimationFrame(()=>{
       scrollRaf=0;
