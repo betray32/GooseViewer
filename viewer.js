@@ -251,9 +251,10 @@ function audioFor(video){
   return off;
 }
 
+const CONTROL_KEYS={play:'Space',mute:'M',rotate:'O',repeatVideo:'T',ctxSwap:'R',fullscreen:'F',info:'I',speed:'[  ]',zoom:'+  −'};   // shown in the tooltip, next to the name
 function control(tag,label,text){
   const el=document.createElement(tag);
-  el.title=t(label);
+  el.title=t(label)+(CONTROL_KEYS[label]?'  ('+CONTROL_KEYS[label]+')':'');
   el.setAttribute('aria-label',t(label));
   if(text)el.textContent=text;
   return el;
