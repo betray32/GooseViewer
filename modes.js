@@ -471,15 +471,15 @@ function carouselMode(){
   let listKey=list.map(item=>item.id).join();
   // the thumbnails in view play (muted) while the strip toggle is on; the ones scrolled out of view stop
   // only the few thumbnails nearest the middle of the strip move at once (same cost budget as the grids): a wide window shows ~20 and they cost more than the big video
-  let rankTimer=0;
+  let rankTimer=0;const STRIP_BUDGET=X_PREVIEW_BUDGET+4;   // the 12 nearest the middle; the rest wake up when the mouse passes over them
   rankStrip=()=>{
     clearTimeout(rankTimer);rankTimer=0;
     const sr=strip.getBoundingClientRect(),mid=sr.left+sr.width/2,all=[...strip.querySelectorAll('video')];
     const dist=v=>{const r=v.getBoundingClientRect();return Math.abs(r.left+r.width/2-mid);};
     const vis=anim&&!hold?all.filter(v=>v._vis&&v.readyState>=1).sort((a,b)=>dist(a)-dist(b)):[];
     const want=new Set();let spent=0;
-    for(const v of vis){const c=xPreviewCost(v);if(spent+c>X_PREVIEW_BUDGET&&want.size)continue;spent+=c;want.add(v);}
-    for(const v of all){if(want.has(v)){if(v.paused)v.play().catch(()=>{});}else if(!v.paused)v.pause();}
+    for(const v of vis){const c=xPreviewCost(v);if(spent+c>STRIP_BUDGET&&want.size)continue;spent+=c;want.add(v);}
+    for(const v of all){if(want.has(v)){if(v.paused)v.play().catch(()=>{});}else if(!v.paused&&!v.matches(':hover'))v.pause();}   // the one under the mouse always moves
   };
   const rankSoon=()=>{if(!rankTimer)rankTimer=setTimeout(rankStrip,120);};
   const playing=new IntersectionObserver(items=>{
@@ -499,7 +499,7 @@ function carouselMode(){
     for(const e of items){
       if(!e.isIntersecting)continue;
       near.unobserve(e.target);
-      const cell=e.target,make=()=>{if(!cell.isConnected||cell._thumb)return;const thumb=xThumb(cell._item,false,()=>{});cell._thumb=thumb;cell.append(thumb);if(thumb._load)thumb._load();watch(thumb);};
+      const cell=e.target,make=()=>{if(!cell.isConnected||cell._thumb)return;const thumb=xThumb(cell._item,false,()=>{});cell._thumb=thumb;if(thumb.tagName==='VIDEO'){cell.addEventListener('pointerenter',()=>thumb.play().catch(()=>{}));cell.addEventListener('pointerleave',rankSoon);}cell.append(thumb);if(thumb._load)thumb._load();watch(thumb);};
       if(hold&&cell.classList.contains('current'))held.push(make);else make();
     }
   },{root:strip,rootMargin:'0px 600px'});

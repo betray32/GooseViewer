@@ -1966,8 +1966,8 @@ function renderList(){
       const priority=browsing&&hovered===row;
       // every card on screen moves, even the half-cut ones, also while scrolling; rows that leave the view are unmounted above, so only the visible ones cost anything
       const animate=!document.hidden&&(priority||previews);
-      const cost=xPreviewCost(video);   // beside an extra mode (it animates its own cards) the side list moves with half the budget
-      if(animate&&(priority||spend+cost<=(extraMode?X_PREVIEW_BUDGET>>1:X_PREVIEW_BUDGET)||spend===0)){if(!priority){playing++;spend+=cost;}if(video.paused)video.play().catch(()=>{});}
+      const cost=xPreviewCost(video);
+      if(animate&&(priority||spend+cost<=X_PREVIEW_BUDGET||spend===0)){if(!priority){playing++;spend+=cost;}if(video.paused)video.play().catch(()=>{});}
       else {video.pause();if(video.readyState===1&&video.currentTime===0)video.currentTime=0.05;}
     }
     if(pending){clearTimeout(idleTimer);idleTimer=setTimeout(schedule,scrolling?120:40);}
