@@ -1,6 +1,6 @@
 {
   "name": "gooseviewer",
-  "version": "0.1.246",
+  "version": "0.1.247",
   "license": "PolyForm-Noncommercial-1.0.0",
   "main": "main.cjs",
   "private": true,
