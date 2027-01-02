@@ -415,7 +415,9 @@ function individualPlayer(video,entry,tile,opts={}){
   paintVol();
   position.className='position';volume.className='volume';
   const tools=document.createElement('div');tools.className='player-tools';
-  tools.append(speedBtn,speedReset,zoomBtn,zoomReset,mute,volume,volPct,repeat,rotate,diceBtn,orientGroup,reveal,trash,infoBtn,fsBtn);
+  const grp=(cls,...items)=>{const g=document.createElement('span');g.className='pg '+cls;g.append(...items);return g;};   // related controls share a soft capsule
+  const sep=document.createElement('i');sep.className='pg-sep';sep.setAttribute('aria-hidden','true');
+  tools.append(grp('pg-view',speedBtn,speedReset,zoomBtn,zoomReset),grp('pg-vol',mute,volume,volPct),grp('pg-act',repeat,rotate,diceBtn),orientGroup,grp('pg-file',reveal,infoBtn),sep,trash,fsBtn);
   bar.append(play,position,time,tools);
   const pop=document.createElement('div');pop.className='player-pop';pop.hidden=true;
   viewport.append(pop);
@@ -475,7 +477,7 @@ function individualPlayer(video,entry,tile,opts={}){
     const length=duration();
     const elapsed=wanted??(offset+video.currentTime);
     position.disabled=!Number.isFinite(length)||length<=0;
-    if(!position.disabled){position.max=length;position.value=elapsed;}
+    if(!position.disabled){position.max=length;position.value=elapsed;position.style.setProperty('--fill',Math.min(100,elapsed/length*100)+'%');}
     time.textContent=clock(elapsed)+' / '+clock(Number.isFinite(length)?length:0);
     setIcon(play,video.paused?'play':'pause',16);
     setIcon(mute,video.muted?'mute':'volume',16);
@@ -516,7 +518,7 @@ function individualPlayer(video,entry,tile,opts={}){
     if(fallback)convert(start,!video.paused);
     else video.currentTime=start;
   }
-  position.oninput=()=>{wanted=Number(position.value);refresh();};
+  position.oninput=()=>{wanted=Number(position.value);position.style.setProperty('--fill',(position.max>0?wanted/position.max*100:0)+'%');refresh();};
   position.onchange=()=>{const value=Number(position.value);wanted=null;seek(value);refresh();};
   video.addEventListener('ended',()=>{
     if(repeatVideo&&fallback){convert(0,true);return;}
